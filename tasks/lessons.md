@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-02 — Module 3 Parts Quotation (Mecanizou stub)
+
+- **What went well:** All 5 FRs shipped in one pass. Backend (test-writer → implementer) and frontend (test-writer → implementer) ran sequentially — backend was clean in one shot (14/14), frontend was clean in one shot (7/7). The `CotacaoService` abstraction introduced by the test-writer (patching `mecaniko.os.routes.CotacaoService`) was a clean fit for the route handler pattern.
+- **What went well (Vitest timing):** Frontend tests completed in 962ms — much faster than the 37-min suite runs. Running a single targeted test file avoids the slow import chain in test_ai.py.
+- **No schema migration needed:** FR-03 ("Adicionar") reuses `POST /api/os/{os_id}/itens` unchanged. No new DB columns required for the stub implementation.
+- **Rule:** When a new "Add to OS" flow reuses an existing items endpoint, do not create a duplicate route — wire the frontend button to the existing `addItem` API call via a prop callback.
+
+---
+
 ## 2026-05-02 — Dashboard gaps (Module 6 polish)
 
 - **What went well:** All 4 gaps closed in one pass. The two-agent parallel approach (backend implementer + frontend implementer) worked cleanly since the changes were independent.
