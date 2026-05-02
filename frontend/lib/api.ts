@@ -225,3 +225,23 @@ export async function updateCliente(
   })
   return _json(resp)
 }
+
+export async function getCotacao(osId: string, q: string): Promise<import('./types').CotacaoResponse> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/cotacao?q=${encodeURIComponent(q)}`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function pedirPeca(
+  osId: string,
+  body: { part_number: string; supplier_name: string; part_description: string; price: string },
+): Promise<import('./types').PedirResponse> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/cotacao/pedir`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}

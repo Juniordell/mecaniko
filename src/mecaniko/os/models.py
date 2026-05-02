@@ -128,3 +128,29 @@ class PixResponse(BaseModel):
     qr_image_base64: str
     valor: Decimal
     os_numero: str
+
+
+class CotacaoResult(BaseModel):
+    supplier_name: str
+    part_description: str
+    part_number: str
+    price: Decimal
+    availability: str
+
+
+class CotacaoResponse(BaseModel):
+    query: str
+    os_id: str
+    results: list[CotacaoResult]
+
+
+class PedirRequest(BaseModel):
+    part_number: str
+    supplier_name: str
+    part_description: str
+    price: Decimal = Field(..., gt=0)
+
+
+class PedirResponse(BaseModel):
+    pedido_id: str
+    status: Literal["solicitado"]

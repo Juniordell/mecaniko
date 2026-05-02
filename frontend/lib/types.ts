@@ -123,3 +123,22 @@ export interface DashboardResponse {
   periodo_inicio: string
   periodo_fim: string
 }
+
+export interface CotacaoResult {
+  supplier_name: string
+  part_description: string
+  part_number: string
+  price: string
+  availability: string
+}
+
+export interface CotacaoResponse {
+  query: string
+  os_id: string
+  results: CotacaoResult[]
+}
+
+export interface PedirResponse {
+  pedido_id: string
+  status: 'solicitado'
+}

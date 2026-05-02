@@ -21,6 +21,7 @@ import { VozUpload } from '@/components/os/VozUpload'
 import { ItemRow } from '@/components/os/ItemRow'
 import { PixModal } from '@/components/os/PixModal'
 import { LembreteList } from '@/components/os/LembreteList'
+import { CotacaoPanel } from '@/components/os/CotacaoPanel'
 import { Button } from '@/components/primitives/Button'
 import { Input } from '@/components/primitives/Input'
 import { Spinner } from '@/components/primitives/Spinner'
@@ -218,6 +219,13 @@ export default function OSDetailPage() {
           </div>
         )}
       </div>
+
+      <CotacaoPanel
+        osId={os.id}
+        onAdicionarItem={({ tipo, descricao, quantidade, preco_unitario }) => {
+          addItem(os.id, { tipo, descricao, quantidade, preco_unitario: parseFloat(preco_unitario) }).then(fetchOS)
+        }}
+      />
 
       {sendError && <p className="text-sm text-red-400">{sendError}</p>}
 

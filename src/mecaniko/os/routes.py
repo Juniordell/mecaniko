@@ -15,12 +15,16 @@ from mecaniko.nfse import make_nfse_client
 from mecaniko.os.models import (
     AdicionarItemRequest,
     AprovarOSRequest,
+    CotacaoResponse,
+    CotacaoResult,
     CriarOSRequest,
     OSStatus,
+    PedirRequest,
+    PedirResponse,
     PixResponse,
 )
 from mecaniko.os.repository import LembreteRepository, OSRepository
-from mecaniko.os.service import OSService
+from mecaniko.os.service import CotacaoService, OSService
 from mecaniko.pix import build_pix_payload, build_pix_qr
 from mecaniko.storage import Storage
 from mecaniko.whatsapp import make_whatsapp_client
@@ -649,6 +653,56 @@ async def cancelar_lembrete(
     if not lembrete.cancelado:
         await lembrete_repo.cancel(session, lembrete_id)
     return {"id": str(lembrete_id), "cancelado": True}
+
+
+# ---------------------------------------------------------------------------
+# Module 3 — Parts Quotation (FR-01, FR-04)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/os/{os_id}/cotacao")
+async def get_cotacao(
+    os_id: UUID,
+    q: str,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_id(session, os_id)
+    if os_row is None or str(os_row.oficina_id) != str(oficina.id):
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+    svc = CotacaoService()
+    results = await svc.buscar(q)
+    return CotacaoResponse(
+        query=q,
+        os_id=str(os_id),
+        results=[
+            CotacaoResult(
+                supplier_name=r.supplier_name,
+                part_description=r.part_description,
+                part_number=r.part_number,
+                price=r.price,
+                availability=r.availability,
+            )
+            for r in results
+        ],
+    )
+
+
+@router.post("/os/{os_id}/cotacao/pedir")
+async def pedir_cotacao(
+    os_id: UUID,
+    body: PedirRequest,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_id(session, os_id)
+    if os_row is None or str(os_row.oficina_id) != str(oficina.id):
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+    svc = CotacaoService()
+    result = await svc.pedir(os_row, body)
+    return PedirResponse(pedido_id=result["pedido_id"], status=result["status"])
 
 
 # ---------------------------------------------------------------------------

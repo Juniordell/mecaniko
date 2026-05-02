@@ -296,3 +296,19 @@ class OSService:
                 )
 
         return nfse_numero
+
+
+class CotacaoService:
+    async def buscar(self, query: str):
+        from mecaniko.config import get_settings
+        from mecaniko.mecanizou import make_mecanizou_client
+
+        settings = get_settings()
+        client = make_mecanizou_client(settings)
+        return client.buscar(query)
+
+    async def pedir(self, os_row, req) -> dict:
+        return {
+            "pedido_id": f"PED-{os_row.numero}-{req.part_number}",
+            "status": "solicitado",
+        }
