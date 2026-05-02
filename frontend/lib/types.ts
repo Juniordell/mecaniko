@@ -1,0 +1,109 @@
+export type OSStatus =
+  | 'rascunho'
+  | 'aguardando_aprovacao'
+  | 'aprovada'
+  | 'em_andamento'
+  | 'concluida'
+  | 'cancelada'
+
+export interface ItemOS {
+  id: string
+  descricao: string
+  tipo: 'mao_obra' | 'peca'
+  quantidade: string
+  valor_unitario: string
+  valor_total: string
+  aprovado: boolean | null
+}
+
+export interface OrdemServico {
+  id: string
+  numero: string
+  status: OSStatus
+  criado_em: string
+  veiculo_id: string
+  fotos: string[]
+  voz_url: string | null
+  descricao_transcrita: string | null
+  tipo_servico: string | null
+  descricao_estruturada: string | null
+  itens: ItemOS[]
+  total_mao_obra: string
+  total_pecas: string
+  total: string
+  token_aprovacao: string | null
+  token_expira_em: string | null
+  aprovado_em: string | null
+}
+
+export interface AprovacaoView {
+  os_id: string
+  numero: string
+  status: OSStatus
+  descricao: string | null
+  tipo_servico: string | null
+  total: string
+  expira_em: string | null
+}
+
+export interface TraceEvent {
+  tools_called: string[]
+  total_steps: number
+  latency_ms: number
+  hallucinated: boolean
+  confidence: number
+}
+
+export interface ItemInput {
+  descricao: string
+  tipo: 'mao_obra' | 'peca'
+  quantidade: number
+  valor_unitario: string
+}
+
+export interface Veiculo {
+  id: string
+  placa: string
+  marca: string
+  modelo: string
+  ano: number
+}
+
+export interface ClienteListItem {
+  id: string
+  nome: string
+  telefone: string
+  ultima_visita: string | null
+  total_gasto: string
+  total_os: number
+}
+
+export interface ClienteDetalhe {
+  id: string
+  nome: string
+  telefone: string
+  email: string | null
+  veiculos: (Veiculo & { total_os: number; ultima_visita: string | null })[]
+}
+
+export interface PixResponse {
+  pix_copia_cola: string
+  qr_image_base64: string
+  valor: string
+  os_numero: string
+}
+
+export interface DashboardResponse {
+  faturamento_mes: string
+  faturamento_mes_anterior: string
+  ticket_medio: string
+  total_mao_obra_mes: string
+  total_pecas_mes: string
+  os_abertas: number
+  os_em_andamento: number
+  os_concluidas_mes: number
+  top_clientes: { cliente_id: string; cliente_nome: string; total_gasto: string; total_os: number }[]
+  servicos_mes: { tipo_servico: string; total_os: number }[]
+  periodo_inicio: string
+  periodo_fim: string
+}

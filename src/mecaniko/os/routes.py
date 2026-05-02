@@ -1,0 +1,599 @@
+"""FastAPI router for OS Digital endpoints."""
+
+import logging
+from collections.abc import AsyncGenerator
+from uuid import UUID
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from mecaniko.auth import Oficina, get_current_oficina
+from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
+from mecaniko.config import get_settings
+from mecaniko.database import get_db, get_engine
+from mecaniko.nfse import make_nfse_client
+from mecaniko.os.models import (
+    AdicionarItemRequest,
+    AprovarOSRequest,
+    CriarOSRequest,
+    OSStatus,
+    PixResponse,
+)
+from mecaniko.os.repository import OSRepository
+from mecaniko.os.service import OSService
+from mecaniko.pix import build_pix_payload, build_pix_qr
+from mecaniko.storage import Storage
+from mecaniko.whatsapp import make_whatsapp_client
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api")
+
+
+async def get_session() -> AsyncGenerator[AsyncSession, None]:
+    """FastAPI dependency — yields an async DB session from the locked settings URL."""
+    settings = get_settings()
+    engine = get_engine(settings.database_url)
+    async for session in get_db(engine):
+        yield session
+
+
+def _service() -> OSService:
+    settings = get_settings()
+    return OSService(
+        os_repo=OSRepository(),
+        cliente_repo=ClienteRepository(),
+        veiculo_repo=VeiculoRepository(),
+        whatsapp=make_whatsapp_client(settings),
+        nfse_client=make_nfse_client(settings),
+        base_url=settings.base_url,
+    )
+
+
+# ---------------------------------------------------------------------------
+# GET /api/os — list all OS for the current oficina
+# ---------------------------------------------------------------------------
+
+
+@router.get("/os")
+async def listar_os(
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    rows = await repo.list_by_oficina(session, oficina.id)
+    return [
+        {
+            "id": str(r.id),
+            "numero": r.numero,
+            "status": r.status,
+            "criado_em": r.criado_em,
+            "veiculo_id": str(r.veiculo_id),
+            "fotos": r.fotos,
+            "voz_url": r.voz_url,
+            "descricao_transcrita": r.descricao_transcrita,
+            "tipo_servico": r.tipo_servico,
+            "descricao_estruturada": r.descricao_estruturada,
+            "itens": [
+                {
+                    "id": str(i.id),
+                    "descricao": i.descricao,
+                    "tipo": i.tipo,
+                    "quantidade": str(i.quantidade),
+                    "valor_unitario": str(i.valor_unitario),
+                    "valor_total": str(i.valor_total),
+                    "aprovado": i.aprovado,
+                }
+                for i in (r.itens or [])
+            ],
+            "total_mao_obra": str(r.total_mao_obra),
+            "total_pecas": str(r.total_pecas),
+            "total": str(r.total),
+            "token_aprovacao": str(r.token_aprovacao) if r.token_aprovacao else None,
+            "token_expira_em": r.token_expira_em,
+            "aprovado_em": r.aprovado_em,
+        }
+        for r in rows
+    ]
+
+
+# ---------------------------------------------------------------------------
+# GET /api/os/{os_id} — fetch a single OS
+# ---------------------------------------------------------------------------
+
+
+@router.get("/os/{os_id}")
+async def get_os(
+    os_id: UUID,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    row = await repo.find_by_id(session, os_id)
+    if row is None or str(row.oficina_id) != str(oficina.id):
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+    return {
+        "id": str(row.id),
+        "numero": row.numero,
+        "status": row.status,
+        "criado_em": row.criado_em,
+        "veiculo_id": str(row.veiculo_id),
+        "fotos": row.fotos,
+        "voz_url": row.voz_url,
+        "descricao_transcrita": row.descricao_transcrita,
+        "tipo_servico": row.tipo_servico,
+        "descricao_estruturada": row.descricao_estruturada,
+        "itens": [
+            {
+                "id": str(i.id),
+                "descricao": i.descricao,
+                "tipo": i.tipo,
+                "quantidade": str(i.quantidade),
+                "valor_unitario": str(i.valor_unitario),
+                "valor_total": str(i.valor_total),
+                "aprovado": i.aprovado,
+            }
+            for i in (row.itens or [])
+        ],
+        "total_mao_obra": str(row.total_mao_obra),
+        "total_pecas": str(row.total_pecas),
+        "total": str(row.total),
+        "token_aprovacao": str(row.token_aprovacao) if row.token_aprovacao else None,
+        "token_expira_em": row.token_expira_em,
+        "aprovado_em": row.aprovado_em,
+    }
+
+
+# ---------------------------------------------------------------------------
+# POST /api/os — create a new Ordem de Servico
+# ---------------------------------------------------------------------------
+
+
+@router.post("/os", status_code=201)
+async def criar_os(
+    body: CriarOSRequest,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    svc = _service()
+    try:
+        row = await svc.criar_os(
+            session,
+            oficina_id=oficina.id,
+            oficina_nome=getattr(oficina, "nome", "Oficina"),
+            mecanico_id=oficina.id,
+            telefone_cliente=body.telefone_cliente,
+            placa=body.placa,
+            marca=body.marca,
+            modelo=body.modelo,
+            ano=body.ano,
+            nome_cliente=body.nome_cliente,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"id": str(row.id), "numero": row.numero, "status": row.status}
+
+
+# ---------------------------------------------------------------------------
+# POST /api/os/{os_id}/fotos — attach a photo
+# ---------------------------------------------------------------------------
+
+
+@router.post("/os/{os_id}/fotos")
+async def upload_foto(
+    os_id: UUID,
+    file: UploadFile,
+    request: Request,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    storage_path = getattr(request.app.state, "storage_path", get_settings().storage_path)
+    storage = Storage(storage_path)
+    content = await file.read()
+    url = storage.save_file(content, f"os/{os_id}/fotos", file.filename or "foto.jpg")
+    repo = OSRepository()
+    row = await repo.add_foto(session, os_id, url)
+    return {"foto_url": url, "total_fotos": len(row.fotos)}
+
+
+# ---------------------------------------------------------------------------
+# POST /api/os/{os_id}/voz — attach voice note and kick off AI processing
+# ---------------------------------------------------------------------------
+
+
+@router.post("/os/{os_id}/voz", status_code=202)
+async def upload_voz(
+    os_id: UUID,
+    file: UploadFile,
+    background_tasks: BackgroundTasks,
+    request: Request,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    storage_path = getattr(request.app.state, "storage_path", get_settings().storage_path)
+    storage = Storage(storage_path)
+    content = await file.read()
+    url = storage.save_file(content, f"os/{os_id}/voz", file.filename or "voz.ogg")
+    repo = OSRepository()
+    await repo.set_voz_url(session, os_id, url)
+    background_tasks.add_task(_processar_voz, os_id, url)
+    return {"status": "processando"}
+
+
+async def _processar_voz(os_id: UUID, file_path: str) -> None:
+    from mecaniko.os import ai
+
+    settings = get_settings()
+    engine = get_engine(settings.database_url)
+    repo = OSRepository()
+    try:
+        transcript = await ai.transcrever_voz(file_path)
+        tipo, descricao = await ai.gerar_descricao(transcript)
+        from mecaniko.database import get_session_factory
+
+        factory = get_session_factory(engine)
+        session = factory()
+        try:
+            await repo.set_ai_fields(
+                session,
+                os_id,
+                transcript=transcript,
+                tipo_servico=tipo.value,
+                descricao=descricao,
+            )
+        finally:
+            await session.close()
+    except Exception as exc:
+        logger.error("processar_voz failed os_id=%s: %s", os_id, exc)
+    finally:
+        await engine.dispose()
+
+
+# ---------------------------------------------------------------------------
+# POST /api/os/{os_id}/enviar-aprovacao — send WhatsApp approval link
+# ---------------------------------------------------------------------------
+
+
+@router.post("/os/{os_id}/enviar-aprovacao")
+async def enviar_aprovacao(
+    os_id: UUID,
+    request: Request,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_id(session, os_id)
+    if os_row is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    cliente_telefone = await _get_cliente_telefone(session, os_row.veiculo_id)
+
+    svc = _service()
+    try:
+        await svc.enviar_aprovacao(
+            session,
+            os_id=os_id,
+            cliente_telefone=cliente_telefone,
+            oficina_nome=getattr(oficina, "nome", "Oficina"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    updated = await repo.find_by_id(session, os_id)
+    assert updated is not None
+    base_url = getattr(request.app.state, "base_url", get_settings().base_url)
+    link = f"{base_url}/aprovacao/{updated.token_aprovacao}"
+    return {
+        "token": str(updated.token_aprovacao),
+        "link": link,
+        "whatsapp_enviado": True,
+        "expira_em": updated.token_expira_em,
+    }
+
+
+# ---------------------------------------------------------------------------
+# GET /api/aprovacao/{token} — public client-facing view (no auth)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/aprovacao/{token}")
+async def get_aprovacao(
+    token: UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_token(session, token)
+    if os_row is None:
+        raise HTTPException(status_code=404, detail="Link de aprovação inválido ou expirado")
+    return {
+        "os_id": str(os_row.id),
+        "numero": os_row.numero,
+        "status": os_row.status,
+        "descricao": os_row.descricao_estruturada,
+        "tipo_servico": os_row.tipo_servico,
+        "total": str(os_row.total),
+        "expira_em": os_row.token_expira_em,
+    }
+
+
+# ---------------------------------------------------------------------------
+# POST /api/aprovacao/{token} — client submits approval
+# ---------------------------------------------------------------------------
+
+
+@router.post("/aprovacao/{token}")
+async def submit_aprovacao(
+    token: UUID,
+    body: AprovarOSRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_token(session, token)
+    if os_row is None:
+        raise HTTPException(status_code=404, detail="Link de aprovação inválido ou expirado")
+
+    client_ip = request.client.host if request.client else "unknown"
+    svc = _service()
+    try:
+        await svc.registrar_aprovacao(
+            session,
+            os_id=os_row.id,
+            assinatura=body.assinatura_digital,
+            ip=client_ip,
+            itens_aprovados=body.itens_aprovados,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return {
+        "status": "aprovada",
+        "total_aprovado": str(os_row.total),
+        "aprovado_em": os_row.aprovado_em,
+    }
+
+
+# ---------------------------------------------------------------------------
+# POST /api/os/{os_id}/iniciar — transition to em_andamento
+# ---------------------------------------------------------------------------
+
+
+@router.post("/os/{os_id}/iniciar")
+async def iniciar_os(
+    os_id: UUID,
+    request: Request,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_id(session, os_id)
+    if os_row is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    svc = _service()
+    try:
+        await svc.iniciar(
+            session,
+            os_id=os_id,
+            oficina_nome=getattr(oficina, "nome", "Oficina"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return {"status": "em_andamento", "os_id": str(os_id)}
+
+
+# ---------------------------------------------------------------------------
+# POST /api/os/{os_id}/concluir — transition to concluida
+# ---------------------------------------------------------------------------
+
+
+@router.post("/os/{os_id}/concluir")
+async def concluir_os(
+    os_id: UUID,
+    request: Request,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_id(session, os_id)
+    if os_row is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    cliente_telefone = await _get_cliente_telefone(session, os_row.veiculo_id)
+
+    svc = _service()
+    try:
+        await svc.concluir(
+            session,
+            os_id=os_id,
+            oficina_nome=getattr(oficina, "nome", "Oficina"),
+            cliente_telefone=cliente_telefone,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return {"status": "concluida", "os_id": str(os_id), "lembretes_agendados": 3}
+
+
+# ---------------------------------------------------------------------------
+# POST /api/os/{os_id}/pagar — transition to pago
+# ---------------------------------------------------------------------------
+
+
+@router.post("/os/{os_id}/pagar")
+async def pagar_os(
+    os_id: UUID,
+    request: Request,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_id(session, os_id)
+    if os_row is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    cliente_telefone = await _get_cliente_telefone(session, os_row.veiculo_id)
+
+    svc = _service()
+    try:
+        nfse_numero = await svc.pagar(
+            session,
+            os_id=os_id,
+            cliente_telefone=cliente_telefone,
+            oficina_cnpj=getattr(oficina, "cnpj", None),
+            oficina_nome=getattr(oficina, "nome", ""),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return {"status": "pago", "os_id": str(os_id), "nfse_numero": nfse_numero}
+
+
+# ---------------------------------------------------------------------------
+# GET /api/os/{os_id}/pix — generate Pix payment QR code
+# ---------------------------------------------------------------------------
+
+
+@router.get("/os/{os_id}/pix")
+async def get_pix(
+    os_id: UUID,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    row = await repo.find_by_id(session, os_id)
+    if row is None or row.oficina_id != oficina.id:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+    if row.status != "concluida":
+        raise HTTPException(status_code=422, detail="OS deve estar em concluida para gerar Pix")
+    settings = get_settings()
+    pix_key = getattr(oficina, "pix_key", None) or settings.pix_key or "mecaniko@pix"
+    payload = build_pix_payload(
+        pix_key=pix_key,
+        valor=row.total,
+        nome_beneficiario=oficina.nome,
+        cidade="Brasil",
+        referencia=row.numero,
+    )
+    qr_b64 = build_pix_qr(payload)
+    return PixResponse(
+        pix_copia_cola=payload,
+        qr_image_base64=qr_b64,
+        valor=row.total,
+        os_numero=row.numero,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Module 3 — Items (pecas / mao_obra)
+# ---------------------------------------------------------------------------
+
+EDITABLE_STATUSES = {OSStatus.RASCUNHO, OSStatus.APROVADA, OSStatus.EM_ANDAMENTO}
+
+
+async def _get_editable_os(
+    os_id: UUID,
+    oficina_id: UUID,
+    session: AsyncSession,
+):
+    repo = OSRepository()
+    row = await repo.find_by_id(session, os_id)
+    if row is None or row.oficina_id != oficina_id:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+    if row.status not in {s.value for s in EDITABLE_STATUSES}:
+        raise HTTPException(status_code=409, detail="OS não pode ser editada neste status")
+    return row
+
+
+@router.post("/os/{os_id}/itens", status_code=201)
+async def adicionar_item(
+    os_id: UUID,
+    body: AdicionarItemRequest,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    await _get_editable_os(os_id, oficina.id, session)
+    valor_total = body.quantidade * body.valor_unitario
+    repo = OSRepository()
+    item = await repo.add_item(session, os_id, {
+        "descricao": body.descricao,
+        "tipo": body.tipo,
+        "quantidade": body.quantidade,
+        "valor_unitario": body.valor_unitario,
+        "valor_total": valor_total,
+    })
+    await repo.recalculate_totals(session, os_id)
+    return {
+        "id": str(item.id),
+        "descricao": item.descricao,
+        "tipo": item.tipo,
+        "quantidade": str(item.quantidade),
+        "valor_unitario": str(item.valor_unitario),
+        "valor_total": str(item.valor_total),
+        "aprovado": item.aprovado,
+    }
+
+
+@router.put("/os/{os_id}/itens/{item_id}")
+async def atualizar_item(
+    os_id: UUID,
+    item_id: UUID,
+    body: AdicionarItemRequest,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    await _get_editable_os(os_id, oficina.id, session)
+    valor_total = body.quantidade * body.valor_unitario
+    repo = OSRepository()
+    item = await repo.update_item(
+        session,
+        item_id,
+        os_id,
+        descricao=body.descricao,
+        tipo=body.tipo,
+        quantidade=body.quantidade,
+        valor_unitario=body.valor_unitario,
+        valor_total=valor_total,
+    )
+    if item is None:
+        raise HTTPException(status_code=404, detail="Item não encontrado")
+    await repo.recalculate_totals(session, os_id)
+    return {
+        "id": str(item.id),
+        "descricao": item.descricao,
+        "tipo": item.tipo,
+        "quantidade": str(item.quantidade),
+        "valor_unitario": str(item.valor_unitario),
+        "valor_total": str(item.valor_total),
+        "aprovado": item.aprovado,
+    }
+
+
+@router.delete("/os/{os_id}/itens/{item_id}", status_code=204)
+async def remover_item(
+    os_id: UUID,
+    item_id: UUID,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    await _get_editable_os(os_id, oficina.id, session)
+    repo = OSRepository()
+    deleted = await repo.delete_item(session, item_id, os_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Item não encontrado")
+    await repo.recalculate_totals(session, os_id)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+async def _get_cliente_telefone(session: AsyncSession, veiculo_id: UUID) -> str:
+    from mecaniko.clientes.db import ClienteTable, VeiculoTable
+
+    veiculo = await session.get(VeiculoTable, veiculo_id)
+    if veiculo is None:
+        return ""
+    cliente = await session.get(ClienteTable, veiculo.cliente_id)
+    return cliente.telefone if cliente else ""

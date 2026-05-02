@@ -1,0 +1,32 @@
+from datetime import datetime
+from decimal import Decimal
+from uuid import UUID
+
+from pydantic import BaseModel
+
+
+class TopCliente(BaseModel):
+    cliente_id: UUID
+    cliente_nome: str
+    total_gasto: Decimal
+    total_os: int
+
+
+class TipoServicoItem(BaseModel):
+    tipo_servico: str
+    total_os: int
+
+
+class DashboardResponse(BaseModel):
+    faturamento_mes: Decimal
+    faturamento_mes_anterior: Decimal
+    ticket_medio: Decimal
+    total_mao_obra_mes: Decimal
+    total_pecas_mes: Decimal
+    os_abertas: int
+    os_em_andamento: int
+    os_concluidas_mes: int
+    top_clientes: list[TopCliente]
+    servicos_mes: list[TipoServicoItem]
+    periodo_inicio: datetime
+    periodo_fim: datetime

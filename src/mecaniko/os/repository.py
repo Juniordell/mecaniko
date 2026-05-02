@@ -1,0 +1,314 @@
+"""Repository class for OrdemServico ORM operations."""
+
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from mecaniko.os.db import ItemOSTable, LembreteRevisaoTable, OSTable
+
+
+class OSRepository:
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        oficina_id: UUID,
+        mecanico_id: UUID,
+        veiculo_id: UUID,
+    ) -> OSTable:
+        count_result = await session.execute(
+            select(func.count()).select_from(OSTable)
+        )
+        count = count_result.scalar_one()
+        numero = f"OS-{count + 1:04d}"
+        now = datetime.now(timezone.utc)
+        row = OSTable(
+            id=uuid4(),
+            numero=numero,
+            status="rascunho",
+            criado_em=now,
+            atualizado_em=now,
+            oficina_id=oficina_id,
+            mecanico_id=mecanico_id,
+            veiculo_id=veiculo_id,
+            fotos=[],
+        )
+        session.add(row)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def find_by_id(self, session: AsyncSession, id: UUID) -> OSTable | None:
+        result = await session.execute(
+            select(OSTable)
+            .options(selectinload(OSTable.itens))
+            .where(OSTable.id == id)
+        )
+        return result.scalar_one_or_none()
+
+    async def find_by_token(self, session: AsyncSession, token: UUID) -> OSTable | None:
+        result = await session.execute(
+            select(OSTable)
+            .options(selectinload(OSTable.itens))
+            .where(OSTable.token_aprovacao == token)
+        )
+        return result.scalar_one_or_none()
+
+    async def list_by_oficina(self, session: AsyncSession, oficina_id: UUID) -> list[OSTable]:
+        result = await session.execute(
+            select(OSTable)
+            .options(selectinload(OSTable.itens))
+            .where(OSTable.oficina_id == oficina_id)
+            .order_by(OSTable.criado_em.desc())
+        )
+        return list(result.scalars().all())
+
+    async def add_foto(self, session: AsyncSession, os_id: UUID, url: str) -> OSTable:
+        row = await session.get(OSTable, os_id)
+        assert row is not None
+        row.fotos = (row.fotos or []) + [url]
+        row.atualizado_em = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def set_voz_url(self, session: AsyncSession, os_id: UUID, url: str) -> OSTable:
+        row = await session.get(OSTable, os_id)
+        assert row is not None
+        row.voz_url = url
+        row.atualizado_em = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def set_ai_fields(
+        self,
+        session: AsyncSession,
+        os_id: UUID,
+        *,
+        transcript: str,
+        tipo_servico: str,
+        descricao: str,
+    ) -> OSTable:
+        row = await session.get(OSTable, os_id)
+        assert row is not None
+        row.descricao_transcrita = transcript
+        row.tipo_servico = tipo_servico
+        row.descricao_estruturada = descricao
+        row.atualizado_em = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def add_item(
+        self,
+        session: AsyncSession,
+        os_id: UUID,
+        item_data: dict,
+    ) -> ItemOSTable:
+        item = ItemOSTable(
+            id=uuid4(),
+            os_id=os_id,
+            descricao=item_data["descricao"],
+            tipo=item_data["tipo"],
+            quantidade=item_data["quantidade"],
+            valor_unitario=item_data["valor_unitario"],
+            valor_total=item_data["valor_total"],
+        )
+        session.add(item)
+        await session.commit()
+        await session.refresh(item)
+        return item
+
+    async def update_totals(
+        self,
+        session: AsyncSession,
+        os_id: UUID,
+        *,
+        mao_obra: Decimal,
+        pecas: Decimal,
+        total: Decimal,
+    ) -> OSTable:
+        row = await session.get(OSTable, os_id)
+        assert row is not None
+        row.total_mao_obra = mao_obra
+        row.total_pecas = pecas
+        row.total = total
+        row.atualizado_em = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def set_aprovacao_token(
+        self,
+        session: AsyncSession,
+        os_id: UUID,
+        token: UUID,
+        expira_em: datetime,
+    ) -> OSTable:
+        row = await session.get(OSTable, os_id)
+        assert row is not None
+        row.token_aprovacao = token
+        row.token_expira_em = expira_em
+        row.status = "aguardando_aprovacao"
+        row.atualizado_em = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def registrar_aprovacao(
+        self,
+        session: AsyncSession,
+        os_id: UUID,
+        *,
+        assinatura: str,
+        ip: str,
+        itens_aprovados: list[UUID],
+    ) -> OSTable:
+        row = await session.get(OSTable, os_id)
+        assert row is not None
+        row.status = "aprovada"
+        row.assinatura_digital = assinatura
+        row.ip_aprovacao = ip
+        row.aprovado_em = datetime.now(timezone.utc)
+        row.atualizado_em = datetime.now(timezone.utc)
+        for item_id in itens_aprovados:
+            item = await session.get(ItemOSTable, item_id)
+            if item and str(item.os_id) == str(os_id):
+                item.aprovado = True
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def set_status(self, session: AsyncSession, os_id: UUID, status: str) -> OSTable:
+        row = await session.get(OSTable, os_id)
+        assert row is not None
+        row.status = status
+        row.atualizado_em = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def update_item(
+        self,
+        session: AsyncSession,
+        item_id: UUID,
+        os_id: UUID,
+        *,
+        descricao: str,
+        tipo: str,
+        quantidade: Decimal,
+        valor_unitario: Decimal,
+        valor_total: Decimal,
+    ) -> ItemOSTable | None:
+        item = await session.get(ItemOSTable, item_id)
+        if item is None or item.os_id != os_id:
+            return None
+        item.descricao = descricao
+        item.tipo = tipo
+        item.quantidade = quantidade
+        item.valor_unitario = valor_unitario
+        item.valor_total = valor_total
+        await session.commit()
+        await session.refresh(item)
+        return item
+
+    async def delete_item(
+        self,
+        session: AsyncSession,
+        item_id: UUID,
+        os_id: UUID,
+    ) -> bool:
+        item = await session.get(ItemOSTable, item_id)
+        if item is None or item.os_id != os_id:
+            return False
+        await session.delete(item)
+        await session.commit()
+        return True
+
+    async def store_nfse(
+        self,
+        session: AsyncSession,
+        os_id: UUID,
+        *,
+        numero: str,
+        pdf_url: str | None,
+        emitida_em: datetime,
+    ) -> OSTable:
+        row = await session.get(OSTable, os_id)
+        assert row is not None
+        row.nfse_numero = numero
+        row.nfse_pdf_url = pdf_url
+        row.nfse_emitida_em = emitida_em
+        row.atualizado_em = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def recalculate_totals(
+        self,
+        session: AsyncSession,
+        os_id: UUID,
+    ) -> OSTable:
+        result = await session.execute(
+            select(ItemOSTable).where(ItemOSTable.os_id == os_id)
+        )
+        items = list(result.scalars().all())
+        mao_obra = sum(
+            (i.valor_total for i in items if i.tipo == "mao_obra"), Decimal("0.00")
+        )
+        pecas = sum(
+            (i.valor_total for i in items if i.tipo == "peca"), Decimal("0.00")
+        )
+        total = mao_obra + pecas
+        return await self.update_totals(
+            session, os_id, mao_obra=mao_obra, pecas=pecas, total=total
+        )
+
+
+class LembreteRepository:
+    async def create_batch(
+        self,
+        session: AsyncSession,
+        *,
+        os_id: UUID,
+        cliente_telefone: str,
+        veiculo_descricao: str,
+        concluida_em: datetime,
+    ) -> list[LembreteRevisaoTable]:
+        rows = []
+        for dias in (30, 60, 90):
+            row = LembreteRevisaoTable(
+                id=uuid4(),
+                os_id=os_id,
+                cliente_telefone=cliente_telefone,
+                veiculo_descricao=veiculo_descricao,
+                dias=dias,
+                enviar_em=concluida_em + timedelta(days=dias),
+                enviado=False,
+            )
+            session.add(row)
+            rows.append(row)
+        await session.commit()
+        return rows
+
+    async def list_pending(
+        self, session: AsyncSession, now: datetime
+    ) -> list[LembreteRevisaoTable]:
+        result = await session.execute(
+            select(LembreteRevisaoTable)
+            .where(LembreteRevisaoTable.enviar_em <= now)
+            .where(LembreteRevisaoTable.enviado == False)  # noqa: E712
+        )
+        return list(result.scalars().all())
+
+    async def mark_sent(self, session: AsyncSession, lembrete_id: UUID) -> None:
+        row = await session.get(LembreteRevisaoTable, lembrete_id)
+        assert row is not None
+        row.enviado = True
+        row.enviado_em = datetime.now(timezone.utc)
+        await session.commit()

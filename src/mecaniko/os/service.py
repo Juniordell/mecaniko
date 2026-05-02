@@ -1,0 +1,284 @@
+from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from mecaniko.os.repository import LembreteRepository
+from mecaniko.os.templates import (
+    TEMPLATE_APROVACAO_LINK,
+    TEMPLATE_APROVADO,
+    TEMPLATE_CHEGADA,
+    TEMPLATE_EM_ANDAMENTO,
+    TEMPLATE_PAGO,
+    TEMPLATE_PRONTO,
+    build_vars,
+)
+
+
+class OSService:
+    def __init__(
+        self,
+        os_repo,
+        cliente_repo,
+        veiculo_repo,
+        whatsapp=None,
+        lembrete_repo=None,
+        base_url: str = "",
+        nfse_client=None,
+    ):
+        self.os_repo = os_repo
+        self.cliente_repo = cliente_repo
+        self.veiculo_repo = veiculo_repo
+        self.whatsapp = whatsapp
+        self.lembrete_repo = lembrete_repo
+        self.base_url = base_url
+        self.nfse_client = nfse_client
+
+    async def criar_os(
+        self,
+        session: AsyncSession,
+        *,
+        oficina_id,
+        oficina_nome: str = "Oficina",
+        mecanico_id,
+        telefone_cliente: str,
+        placa: str,
+        marca: str,
+        modelo: str,
+        ano: int,
+        nome_cliente: str | None = None,
+    ):
+        cliente = await self.cliente_repo.find_by_telefone_and_oficina(
+            session, telefone_cliente, oficina_id
+        )
+        if cliente is None:
+            cliente = await self.cliente_repo.create(
+                session,
+                nome=nome_cliente if nome_cliente is not None else telefone_cliente,
+                telefone=telefone_cliente,
+                oficina_id=oficina_id,
+            )
+
+        veiculo = await self.veiculo_repo.find_by_placa_and_oficina(session, placa, oficina_id)
+        if veiculo is None:
+            veiculo = await self.veiculo_repo.create(
+                session,
+                placa=placa,
+                marca=marca,
+                modelo=modelo,
+                ano=ano,
+                cliente_id=cliente.id,
+                oficina_id=oficina_id,
+            )
+
+        row = await self.os_repo.create(
+            session,
+            oficina_id=oficina_id,
+            mecanico_id=mecanico_id,
+            veiculo_id=veiculo.id,
+        )
+
+        if self.whatsapp is not None:
+            self.whatsapp.send_template(
+                to=telefone_cliente,
+                template=TEMPLATE_CHEGADA,
+                variables=build_vars(
+                    TEMPLATE_CHEGADA,
+                    row,
+                    oficina_nome=oficina_nome,
+                ),
+            )
+
+        return row
+
+    async def enviar_aprovacao(
+        self,
+        session: AsyncSession,
+        *,
+        os_id,
+        cliente_telefone: str,
+        oficina_nome: str = "Oficina",
+    ) -> None:
+        os_row = await self.os_repo.find_by_id(session, os_id)
+        if not os_row.itens:
+            raise ValueError("OS sem itens para aprovação")
+        if not os_row.descricao_estruturada:
+            raise ValueError("OS sem descrição estruturada")
+        if os_row.status != "rascunho":
+            raise ValueError("OS deve estar em status rascunho para envio")
+
+        token = uuid4()
+        expira_em = datetime.now(timezone.utc) + timedelta(days=7)
+        await self.os_repo.set_aprovacao_token(
+            session, os_id, token=token, expira_em=expira_em
+        )
+
+        if self.whatsapp is not None:
+            # Patch the token onto the row so build_vars can use it
+            os_row.token_aprovacao = token
+            variables = build_vars(
+                TEMPLATE_APROVACAO_LINK,
+                os_row,
+                oficina_nome=oficina_nome,
+                base_url=self.base_url,
+            )
+            self.whatsapp.send_template(
+                to=cliente_telefone,
+                template=TEMPLATE_APROVACAO_LINK,
+                variables=variables,
+            )
+
+    async def registrar_aprovacao(
+        self,
+        session: AsyncSession,
+        *,
+        os_id,
+        assinatura: str,
+        ip: str,
+        itens_aprovados: list[UUID] | None = None,
+        cliente_telefone: str = "",
+    ) -> None:
+        os_row = await self.os_repo.find_by_id(session, os_id)
+        if os_row.token_expira_em < datetime.now(timezone.utc):
+            raise ValueError("Link de aprovação expirado")
+        if os_row.status != "aguardando_aprovacao":
+            raise ValueError("OS não está em aguardando_aprovacao")
+        if not assinatura.strip():
+            raise ValueError("assinatura inválida")
+
+        await self.os_repo.registrar_aprovacao(
+            session,
+            os_id,
+            assinatura=assinatura,
+            ip=ip,
+            itens_aprovados=itens_aprovados or [],
+        )
+
+        if self.whatsapp is not None:
+            variables = build_vars(
+                TEMPLATE_APROVADO,
+                os_row,
+                oficina_nome="",
+            )
+            self.whatsapp.send_template(
+                to=cliente_telefone,
+                template=TEMPLATE_APROVADO,
+                variables=variables,
+            )
+
+    async def iniciar(
+        self,
+        session: AsyncSession,
+        *,
+        os_id,
+        oficina_nome: str = "Oficina",
+        mecanico_nome: str = "Mecânico",
+        cliente_telefone: str = "",
+    ) -> None:
+        os_row = await self.os_repo.find_by_id(session, os_id)
+        if os_row.status != "aprovada":
+            raise ValueError("OS deve estar em aprovada para iniciar")
+
+        await self.os_repo.set_status(session, os_id, "em_andamento")
+
+        if self.whatsapp is not None:
+            variables = build_vars(
+                TEMPLATE_EM_ANDAMENTO,
+                os_row,
+                oficina_nome=oficina_nome,
+                mecanico_nome=mecanico_nome,
+            )
+            self.whatsapp.send_template(
+                to=cliente_telefone,
+                template=TEMPLATE_EM_ANDAMENTO,
+                variables=variables,
+            )
+
+    async def concluir(
+        self,
+        session: AsyncSession,
+        *,
+        os_id,
+        oficina_nome: str = "Oficina",
+        cliente_telefone: str = "",
+    ) -> None:
+        os_row = await self.os_repo.find_by_id(session, os_id)
+        if os_row.status != "em_andamento":
+            raise ValueError("OS deve estar em em_andamento para concluir")
+
+        await self.os_repo.set_status(session, os_id, "concluida")
+
+        if self.whatsapp is not None:
+            variables = build_vars(
+                TEMPLATE_PRONTO,
+                os_row,
+                oficina_nome=oficina_nome,
+            )
+            self.whatsapp.send_template(
+                to=cliente_telefone,
+                template=TEMPLATE_PRONTO,
+                variables=variables,
+            )
+
+        lembrete_repo = LembreteRepository()
+        veiculo_desc = getattr(os_row, "veiculo_descricao", None) or ""
+        await lembrete_repo.create_batch(
+            session,
+            os_id=os_id,
+            cliente_telefone=cliente_telefone,
+            veiculo_descricao=str(veiculo_desc),
+            concluida_em=datetime.now(timezone.utc),
+        )
+
+    async def pagar(
+        self,
+        session: AsyncSession,
+        *,
+        os_id,
+        cliente_telefone: str = "",
+        oficina_cnpj: str | None = None,
+        oficina_nome: str = "",
+    ) -> str | None:
+        os_row = await self.os_repo.find_by_id(session, os_id)
+        if os_row.status != "concluida":
+            raise ValueError("OS deve estar em concluida para pagar")
+
+        await self.os_repo.set_status(session, os_id, "pago")
+
+        if self.whatsapp is not None:
+            variables = build_vars(
+                TEMPLATE_PAGO,
+                os_row,
+                oficina_nome="",
+            )
+            self.whatsapp.send_template(
+                to=cliente_telefone,
+                template=TEMPLATE_PAGO,
+                variables=variables,
+            )
+
+        nfse_numero = None
+        if self.nfse_client is not None:
+            try:
+                result = self.nfse_client.emitir(
+                    os_numero=os_row.numero,
+                    cnpj_prestador=oficina_cnpj,
+                    valor=os_row.total,
+                    descricao=os_row.descricao_estruturada or os_row.numero,
+                    tomador_nome=oficina_nome,
+                )
+                await self.os_repo.store_nfse(
+                    session,
+                    os_id,
+                    numero=result.numero_protocolo,
+                    pdf_url=result.pdf_url,
+                    emitida_em=result.emitida_em,
+                )
+                nfse_numero = result.numero_protocolo
+            except Exception:
+                import logging as _logging
+                _logging.getLogger(__name__).exception(
+                    "NFS-e emission failed for OS %s", os_id
+                )
+
+        return nfse_numero

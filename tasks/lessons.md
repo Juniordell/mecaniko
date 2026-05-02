@@ -1,0 +1,118 @@
+# Lessons Learned
+
+> Updated automatically after every correction.
+> Format: date, feature, what went wrong, rule to prevent it.
+
+---
+
+## 2026-05-01 — mypy INTERNAL ERROR is transient
+
+- **What went wrong:** `mypy src/mecaniko/` crashed with `INTERNAL ERROR` (exit 2) on one run, but re-running with `--show-traceback` produced "Success: no issues found in 33 source files". The crash was a one-off mypy 1.20.2 bug.
+- **Rule:** On a mypy INTERNAL ERROR exit, re-run with `--show-traceback`. If the second run passes, treat it as clean. Only investigate further if the crash reproduces consistently.
+
+---
+
+## 2026-05-01 — WhatsApp Automation (Module 5)
+
+- **What went wrong (scope):** `LembreteRevisaoTable` is passed to `build_vars` in the scheduler, but the table has `veiculo_descricao` while `build_vars` was initially written to call `_veiculo_desc(os_row)` which reads `marca`/`modelo`/`ano`. Fixed via `getattr(os_row, "veiculo_descricao", None) or _veiculo_desc(os_row)` fallback.
+- **Rule:** When a helper function receives different row types (ORM table vs Pydantic model), use `getattr` with a fallback instead of assuming a fixed attribute set.
+
+---
+
+## 2026-05-01 — OS repository UNIQUE constraint on numero
+
+- **What went wrong:** `OSRepository.create` generated `numero` using `COUNT(*) WHERE oficina_id = X`, but the DB constraint is `UNIQUE(numero)` globally. Two shops both get `OS-0001`, causing `IntegrityError` in tests that create OS for multiple oficinas.
+- **Rule:** When a column has a global UNIQUE constraint, the value generator must use a global counter (or UUID-based). Per-partition counters require a composite unique constraint `(oficina_id, numero)` — enforce both or neither.
+
+---
+
+## 2026-05-01 — sse_starlette AppStatus event loop binding
+
+- **What went wrong:** `sse_starlette.AppStatus.should_exit_event` is a class-level `asyncio.Event` created at import time. When pytest-asyncio creates a new event loop for each test, the second and third SSE tests fail with `RuntimeError: bound to a different event loop`.
+- **Rule:** Add an `autouse=True` fixture in `tests/conftest.py` that resets `AppStatus.should_exit_event = asyncio.Event()` before each test. Any class-level asyncio primitives from third-party libs need this treatment.
+
+---
+
+## 2026-05-01 — OS Digital (Phase 4 Build)
+
+- **What went wrong:** `tests/os/` directory name shadowed Python's stdlib `os` module. Pytest added `tests/` to `sys.path` (because `tests/__init__.py` was missing), making `tests/os/` importable as bare `os`, which conflicted with `import os`.
+- **Rule:** Always create `tests/__init__.py` when any test subdirectory has the same name as a stdlib module. Alternatively, never name test subdirectories after stdlib modules.
+
+---
+
+## 2026-05-01 — OS Digital service tests
+
+- **What went wrong:** The `service` pytest fixture in `test_service.py` did not inject a `whatsapp` mock, causing `test_enviar_aprovacao_calls_whatsapp` to fail with `AttributeError` because `service.whatsapp` was `None`.
+- **Rule:** Every external collaborator (WhatsApp, email, HTTP client) that `__init__` accepts must be: (1) injected via constructor, (2) mocked in the test fixture. Never let it default to `None` without a test double.
+
+---
+
+## 2026-05-01 — pytest langsmith plugin timeout
+
+- **What went wrong:** `langsmith` installs a pytest plugin that loads `pydantic` schemas during startup, which triggered filesystem I/O timeouts on the uv-managed Python path.
+- **Rule:** Add `-p no:langsmith` (and any other non-essential pytest plugins) to `addopts` in `pyproject.toml` to prevent flaky startup failures.
+
+---
+
+## 2026-05-01 — accidental openai version bump
+
+- **What went wrong:** Running `uv pip install --force-reinstall openai` to fix a filesystem timeout ignored `pyproject.toml` constraints and installed `openai==2.33.0` (breaking `httpx` compatibility). Fixed with `uv sync`.
+- **Rule:** Never use `uv pip install` for packages already locked in `pyproject.toml`. Always use `uv sync` to restore the environment. Use `uv sync --reinstall-package <pkg>` to reinstall a specific locked package.
+
+---
+
+## 2026-05-01 — fastapi as optional dependency
+
+- **What went wrong:** FastAPI was in `[project.optional-dependencies].frontend` but `src/mecaniko/api/main.py` (a core module) imports it unconditionally. Tests that import `app` failed with `ModuleNotFoundError: No module named 'fastapi'` on a plain `uv sync`.
+- **Rule:** If any code under `src/` imports a package, that package belongs in core `dependencies`, not optional groups. Optional groups are for deployment-only extras (e.g. drivers for a specific DB).
+
+---
+
+## 2026-05-01 — lazy import pattern for heavy packages
+
+- **What went wrong:** `import openai` at module level in `ai.py` caused `TimeoutError: [Errno 60]` during pytest COLLECTION (not just test execution), blocking ALL tests in the suite.
+- **Rule:** Any package that may timeout on import must use the Python module `__getattr__` pattern to defer the import until first access. Tests can still patch `"module.openai.ClassName"` — `patch()` triggers `__getattr__` when entering the context manager. Function bodies must use `import pkg as _pkg` (local import) instead of referencing the module-level name. This moves any timeout from collection-time (fatal for the whole suite) to execution-time (only affects that specific test).
+
+---
+
+## 2026-05-01 — root .gitignore bare `lib/` rule
+
+- **What went wrong:** Root `.gitignore` had `lib/` (Python packaging convention) which recursively matched `frontend/lib/`, silently excluding the entire typed API client from version control.
+- **Rule:** In a monorepo with both Python and Node.js, scope Python-specific gitignore entries with a leading `/` (e.g. `/lib/`) to prevent them from matching frontend subdirectories.
+
+---
+
+## 2026-05-01 — src-layout import paths vs pytest pythonpath
+
+- **What went wrong:** Code used `from src.mecaniko.X import Y` (namespace package style) because `pythonpath = ["."]` put the project root on sys.path. This worked for pytest but broke mypy (same file found as `src.mecaniko.X` AND `mecaniko.X` via installed editable package).
+- **Rule:** Always use `from mecaniko.X import Y` (proper package imports) with `pythonpath = ["src"]`. The `src.mecaniko.*` namespace style causes mypy "found twice" errors and is not portable.
+
+---
+
+## 2026-05-01 — test_guardrails.py template imports not updated
+
+- **What went wrong:** `tests/test_guardrails.py` had `from src.test_project.X import Y` — a template placeholder that sed couldn't fix (it only replaced `src.mecaniko.*`), causing collection failure.
+- **Rule:** After any bulk import refactor, grep for ALL `src.` prefixes (not just `src.mecaniko`) to catch template remnants.
+
+---
+
+## 2026-05-01 — test_ai.py triggers slow openai+anthropic imports during execution
+
+- **What went wrong:** `tests/os/test_ai.py` patches openai and anthropic, which triggers their lazy imports during test execution. On Nelson's slow filesystem, openai takes ~15 min and anthropic takes ~45+ min to load (hundreds of type files at 30-60s each). Running the full suite takes 2+ hours.
+- **Rule:** On this machine, run the standard CI suite with `--ignore=tests/os/test_ai.py` for gate checks. Run `test_ai.py` separately when needed. Consider marking it `@pytest.mark.slow`.
+
+---
+
+## 2026-05-02 — Frontend PWA (Modules 1–6 + Landing)
+
+- **What went wrong (build output capture):** Running `npm run build` via background task IDs produced empty output files. Multiple parallel builds stacked up and competed, causing `index.lock` timeouts on git operations.
+- **Rule:** Never start more than one `next build` process. Kill existing builds (`pkill -f "next build"`) before retrying. For CI gate, trust GitHub Actions — local build output capture is unreliable on this machine.
+
+- **What went wrong (qrcode format kwarg):** `build_pix_qr` called `img.save(buf, format="PNG")` — `qrcode` uses `PyPNGImage` (pure Python backend with no Pillow), which doesn't accept a `format` kwarg.
+- **Rule:** When using `qrcode` without Pillow, call `img.save(buf)` with no extra arguments.
+
+- **What went wrong (test runner assumption):** Test-writer prompt said "Jest" but the project uses Vitest. The agent correctly detected this from existing test files and switched — but the brief was wrong.
+- **Rule:** Always specify "Vitest" (not Jest) in frontend test-writer prompts for this project.
+
+- **What went wrong (route conflict):** Flat `app/os/` pages conflict with `app/(app)/os/` after adding the route group. Old pages must be deleted when moving into a group.
+- **Rule:** When creating an `(app)` route group, explicitly delete the old flat pages in the same step.

@@ -1,0 +1,211 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
+const API_KEY = process.env.NEXT_PUBLIC_API_KEY ?? 'pilot-secret-key'
+
+const _auth = () => ({ Authorization: `Bearer ${API_KEY}` })
+
+async function _json<T>(resp: Response): Promise<T> {
+  if (!resp.ok) {
+    const detail = await resp.text()
+    throw new Error(`${resp.status}: ${detail}`)
+  }
+  return resp.json() as Promise<T>
+}
+
+export async function criarOS(body: {
+  telefone_cliente: string
+  placa: string
+  marca: string
+  modelo: string
+  ano: number
+  nome_cliente?: string
+}): Promise<{ id: string; numero: string; status: string }> {
+  const resp = await fetch(`${API_URL}/api/os`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function uploadFoto(
+  osId: string,
+  file: File,
+): Promise<{ foto_url: string; total_fotos: number }> {
+  const form = new FormData()
+  form.append('file', file)
+  const resp = await fetch(`${API_URL}/api/os/${osId}/fotos`, {
+    method: 'POST',
+    headers: _auth(),
+    body: form,
+  })
+  return _json(resp)
+}
+
+export async function uploadVoz(
+  osId: string,
+  file: File,
+): Promise<{ status: string }> {
+  const form = new FormData()
+  form.append('file', file)
+  const resp = await fetch(`${API_URL}/api/os/${osId}/voz`, {
+    method: 'POST',
+    headers: _auth(),
+    body: form,
+  })
+  return _json(resp)
+}
+
+export async function enviarAprovacao(
+  osId: string,
+): Promise<{ token: string; link: string; expira_em: string }> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/enviar-aprovacao`, {
+    method: 'POST',
+    headers: _auth(),
+  })
+  return _json(resp)
+}
+
+export async function getAprovacao(token: string): Promise<import('./types').AprovacaoView> {
+  const resp = await fetch(`${API_URL}/api/aprovacao/${token}`)
+  return _json(resp)
+}
+
+export async function submitAprovacao(
+  token: string,
+  body: { itens_aprovados: string[]; assinatura_digital: string },
+): Promise<{ status: string; total_aprovado: string; aprovado_em: string }> {
+  const resp = await fetch(`${API_URL}/api/aprovacao/${token}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function getOSList(): Promise<import('./types').OrdemServico[]> {
+  const resp = await fetch(`${API_URL}/api/os`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function getOS(id: string): Promise<import('./types').OrdemServico> {
+  const resp = await fetch(`${API_URL}/api/os/${id}`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function addItem(
+  osId: string,
+  body: Record<string, unknown>,
+): Promise<import('./types').ItemOS> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/itens`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function updateItem(
+  osId: string,
+  itemId: string,
+  body: Record<string, unknown>,
+): Promise<import('./types').ItemOS> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/itens/${itemId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function deleteItem(osId: string, itemId: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/itens/${itemId}`, {
+    method: 'DELETE',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) {
+    const detail = await resp.text()
+    throw new Error(`${resp.status}: ${detail}`)
+  }
+}
+
+export async function iniciarOS(osId: string): Promise<{ status: string }> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/iniciar`, {
+    method: 'POST',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function concluirOS(osId: string): Promise<{ status: string }> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/concluir`, {
+    method: 'POST',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function pagarOS(osId: string): Promise<{ status: string; nfse_numero: string | null }> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/pagar`, {
+    method: 'POST',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function getPixOS(osId: string): Promise<import('./types').PixResponse> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/pix`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function getDashboard(): Promise<import('./types').DashboardResponse> {
+  const resp = await fetch(`${API_URL}/api/dashboard`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function getClientes(): Promise<import('./types').ClienteListItem[]> {
+  const resp = await fetch(`${API_URL}/api/clientes`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function getClientesRetorno(): Promise<import('./types').ClienteListItem[]> {
+  const resp = await fetch(`${API_URL}/api/clientes/retorno`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function getCliente(id: string): Promise<import('./types').ClienteDetalhe> {
+  const resp = await fetch(`${API_URL}/api/clientes/${id}`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function updateCliente(
+  id: string,
+  body: Partial<{ nome: string; telefone: string; email: string }>,
+): Promise<import('./types').ClienteDetalhe> {
+  const resp = await fetch(`${API_URL}/api/clientes/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}

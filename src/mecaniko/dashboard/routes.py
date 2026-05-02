@@ -1,0 +1,64 @@
+from collections.abc import AsyncGenerator
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from mecaniko.auth import Oficina, get_current_oficina
+from mecaniko.config import get_settings
+from mecaniko.dashboard.models import DashboardResponse, TipoServicoItem, TopCliente
+from mecaniko.dashboard.repository import DashboardRepository
+from mecaniko.database import get_db, get_engine
+
+router = APIRouter(prefix="/api")
+
+
+async def get_session() -> AsyncGenerator[AsyncSession, None]:
+    settings = get_settings()
+    engine = get_engine(settings.database_url)
+    async for session in get_db(engine):
+        yield session
+
+
+@router.get("/dashboard", response_model=DashboardResponse)
+async def get_dashboard(
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+) -> DashboardResponse:
+    repo = DashboardRepository()
+    data = await repo.get_dashboard(session, oficina.id)
+
+    ticket_medio = (
+        data.faturamento_mes / data.os_count_pago_mes
+        if data.os_count_pago_mes > 0
+        else Decimal("0.00")
+    )
+
+    return DashboardResponse(
+        faturamento_mes=data.faturamento_mes,
+        faturamento_mes_anterior=data.faturamento_mes_anterior,
+        ticket_medio=ticket_medio,
+        total_mao_obra_mes=data.total_mao_obra_mes,
+        total_pecas_mes=data.total_pecas_mes,
+        os_abertas=data.os_abertas,
+        os_em_andamento=data.os_em_andamento,
+        os_concluidas_mes=data.os_concluidas_mes,
+        top_clientes=[
+            TopCliente(
+                cliente_id=c[0],
+                cliente_nome=c[1],
+                total_gasto=c[2],
+                total_os=c[3],
+            )
+            for c in data.top_clientes
+        ],
+        servicos_mes=[
+            TipoServicoItem(
+                tipo_servico=s[0] if s[0] is not None else "sem_categoria",
+                total_os=s[1],
+            )
+            for s in data.servicos_mes
+        ],
+        periodo_inicio=data.periodo_inicio,
+        periodo_fim=data.periodo_fim,
+    )

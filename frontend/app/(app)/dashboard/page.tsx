@@ -1,0 +1,76 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { getDashboard } from '@/lib/api'
+import { KpiCard } from '@/components/dashboard/KpiCard'
+import { Spinner } from '@/components/primitives/Spinner'
+import type { DashboardResponse } from '@/lib/types'
+
+export default function DashboardPage() {
+  const [data, setData] = useState<DashboardResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    getDashboard()
+      .then(setData)
+      .catch((e) => setError(String(e)))
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) return <div className="p-8"><Spinner /></div>
+  if (error) return <div className="p-8 text-red-400">Erro: {error}</div>
+  if (!data) return null
+
+  return (
+    <main className="min-h-screen bg-gunmetal text-offwhite p-4 max-w-lg mx-auto space-y-6">
+      <h1 className="text-lg font-semibold">Dashboard</h1>
+
+      <section className="grid grid-cols-2 gap-3">
+        <KpiCard label="Faturamento do Mês" value={data.faturamento_mes} />
+        <KpiCard label="Mês Anterior" value={data.faturamento_mes_anterior} />
+        <KpiCard label="Ticket Médio" value={data.ticket_medio} />
+        <KpiCard label="Mão de Obra" value={data.total_mao_obra_mes} />
+        <KpiCard label="Peças" value={data.total_pecas_mes} />
+      </section>
+
+      <section>
+        <h2 className="text-sm font-semibold mb-2 text-offwhite/70">Pipeline</h2>
+        <div className="grid grid-cols-3 gap-3">
+          <KpiCard label="Abertas" value={String(data.os_abertas)} />
+          <KpiCard label="Em andamento" value={String(data.os_em_andamento)} />
+          <KpiCard label="Concluídas" value={String(data.os_concluidas_mes)} />
+        </div>
+      </section>
+
+      {data.top_clientes.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold mb-2 text-offwhite/70">Top Clientes</h2>
+          <div className="space-y-1">
+            {data.top_clientes.map((c) => (
+              <div key={c.cliente_id} className="flex justify-between text-sm bg-white/5 rounded p-2">
+                <span>{c.cliente_nome}</span>
+                <span className="text-yellow">{c.total_gasto}</span>
+                <span className="text-offwhite/50">{c.total_os} OS</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {data.servicos_mes.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold mb-2 text-offwhite/70">Serviços do Mês</h2>
+          <ul className="space-y-1">
+            {data.servicos_mes.map((s) => (
+              <li key={s.tipo_servico} className="flex justify-between text-sm bg-white/5 rounded p-2">
+                <span>{s.tipo_servico}</span>
+                <span className="text-offwhite/50">{s.total_os} OS</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  )
+}

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          version: "latest"
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Lint (ruff)
+        run: uv run ruff check src/ tests/
+
+      - name: Type check (mypy)
+        run: uv run mypy src/mecaniko/
+
+      - name: Run tests
+        run: uv run pytest --ignore=tests/os/test_ai.py --tb=short -q --cov=src --cov-report=term-missing
+        env:
+          ANTHROPIC_API_KEY: dummy
+          OPENAI_API_KEY: dummy
+
+      - name: Coverage gate
+        run: uv run pytest --ignore=tests/os/test_ai.py --cov=src --cov-fail-under=80 -q
+        env:
+          ANTHROPIC_API_KEY: dummy
+          OPENAI_API_KEY: dummy
+
+      - name: Frontend tests
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        run: npm ci && npm run test -- --run
+        working-directory: frontend
