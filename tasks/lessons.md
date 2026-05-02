@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-02 — Module 5 WhatsApp automation
+
+- **What went well:** All 5 FRs shipped cleanly in one pass. The implementer created a `conftest.py` with a custom `_LifespanASGITransport` to properly trigger ASGI lifespan events in tests — httpx 0.27 doesn't natively fire lifespan, so a subclass was needed. This is the correct pattern for testing FastAPI lifespan hooks.
+- **Rule:** When testing FastAPI lifespan startup/shutdown, httpx `ASGITransport` does not trigger lifespan events by default. Use a subclass that calls `app.router.startup()` / `app.router.shutdown()` or use `asgi-lifespan` library. The implementer's conftest pattern is the project standard.
+- **What went wrong (scheduler double-guard):** The implementer added a `if lembrete.cancelado is True: continue` guard inside `send_pending_lembretes` IN ADDITION to the `list_pending` DB filter. Both guards are correct — the DB filter is the primary gate, the in-loop guard is defensive. Keep both.
+- **Rule:** Scheduler loop guards and DB query filters are not redundant — keep both. The DB filter reduces work; the in-loop guard protects against race conditions or stale cache.
+
+---
+
 ## 2026-05-02 — Module 4 Pix+NFS-e payment loop
 
 - **What went well:** All five FRs shipped cleanly. Backend: `TEMPLATE_PIX` in templates, `pix_copia_cola` param in `concluir()`, pix payload computed in route, nfse fields in `GET /os/{id}`. Frontend: copy button in PixModal, pago panel with NFS-e, `pago` added to `OSStatus` type.
