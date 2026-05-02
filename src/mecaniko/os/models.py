@@ -18,6 +18,17 @@ class LembreteRevisao(BaseModel):
     enviado_em: datetime | None = None
 
 
+class LembreteResponse(BaseModel):
+    id: UUID
+    os_id: UUID
+    dias: Literal[30, 60, 90]
+    enviar_em: datetime
+    enviado: bool
+    enviado_em: datetime | None
+    cancelado: bool
+    veiculo_descricao: str
+
+
 class OSStatus(str, Enum):
     RASCUNHO = "rascunho"
     AGUARDANDO_APROVACAO = "aguardando_aprovacao"

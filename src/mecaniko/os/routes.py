@@ -19,7 +19,7 @@ from mecaniko.os.models import (
     OSStatus,
     PixResponse,
 )
-from mecaniko.os.repository import OSRepository
+from mecaniko.os.repository import LembreteRepository, OSRepository
 from mecaniko.os.service import OSService
 from mecaniko.pix import build_pix_payload, build_pix_qr
 from mecaniko.storage import Storage
@@ -596,6 +596,59 @@ async def remover_item(
     if not deleted:
         raise HTTPException(status_code=404, detail="Item não encontrado")
     await repo.recalculate_totals(session, os_id)
+
+
+# ---------------------------------------------------------------------------
+# Module 5 — Lembretes
+# ---------------------------------------------------------------------------
+
+
+@router.get("/os/{os_id}/lembretes")
+async def listar_lembretes(
+    os_id: UUID,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_id(session, os_id)
+    if os_row is None or os_row.oficina_id != oficina.id:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+    lembrete_repo = LembreteRepository()
+    rows = await lembrete_repo.list_by_os(session, os_id)
+    return [
+        {
+            "id": str(r.id),
+            "os_id": str(r.os_id),
+            "dias": r.dias,
+            "enviar_em": r.enviar_em,
+            "enviado": r.enviado,
+            "enviado_em": r.enviado_em,
+            "cancelado": r.cancelado,
+            "veiculo_descricao": r.veiculo_descricao,
+        }
+        for r in rows
+    ]
+
+
+@router.delete("/lembretes/{lembrete_id}")
+async def cancelar_lembrete(
+    lembrete_id: UUID,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    lembrete_repo = LembreteRepository()
+    result = await lembrete_repo.find_by_id_with_os(session, lembrete_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Lembrete não encontrado")
+    lembrete = result if not isinstance(result, tuple) else result[0]
+    os_row = lembrete.os if not isinstance(result, tuple) else result[1]
+    if os_row.oficina_id != oficina.id:
+        raise HTTPException(status_code=404, detail="Lembrete não encontrado")
+    if lembrete.enviado:
+        raise HTTPException(status_code=409, detail="Lembrete já enviado")
+    if not lembrete.cancelado:
+        await lembrete_repo.cancel(session, lembrete_id)
+    return {"id": str(lembrete_id), "cancelado": True}
 
 
 # ---------------------------------------------------------------------------

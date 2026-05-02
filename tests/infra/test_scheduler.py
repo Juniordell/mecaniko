@@ -165,3 +165,53 @@ class TestSendPendingLembretes:
         # Error must be logged
         error_records = [r for r in caplog.records if r.levelno >= logging.ERROR]
         assert len(error_records) >= 1
+
+
+# ---------------------------------------------------------------------------
+# TestSendPendingLembretesCancelado
+# ---------------------------------------------------------------------------
+
+
+class TestSendPendingLembretesCancelado:
+    """send_pending_lembretes must not send cancelled lembretes.
+
+    RED: list_pending does not yet filter by cancelado=False, so the scheduler
+    would attempt to call send_template for a cancelled lembrete.
+    """
+
+    async def test_skips_cancelled_lembrete(self):
+        """A lembrete with cancelado=True must never trigger send_template, even if
+        enviado=False and enviar_em is in the past.
+        """
+        from datetime import datetime, timedelta, timezone
+
+        past = datetime.now(timezone.utc) - timedelta(days=1)
+
+        lembrete = MagicMock()
+        lembrete.id = "lembrete-cancelled-1"
+        lembrete.cancelado = True
+        lembrete.enviado = False
+        lembrete.enviar_em = past
+        lembrete.cliente_telefone = "+5511999999999"
+        lembrete.veiculo_descricao = "Gol 2018"
+        lembrete.dias = 30
+
+        mock_whatsapp = MagicMock()
+        mock_lembrete_repo = AsyncMock()
+        mock_lembrete_repo.list_pending.return_value = [lembrete]
+        mock_lembrete_repo.mark_sent = AsyncMock()
+
+        settings = _make_settings()
+
+        with (
+            patch("mecaniko.scheduler.LembreteRepository", return_value=mock_lembrete_repo),
+            patch("mecaniko.scheduler.make_whatsapp_client", return_value=mock_whatsapp),
+            patch("mecaniko.scheduler.get_engine"),
+            patch("mecaniko.scheduler.get_session_factory") as mock_factory,
+        ):
+            mock_session = AsyncMock()
+            mock_factory.return_value.return_value = mock_session
+
+            await send_pending_lembretes(settings)
+
+        mock_whatsapp.send_template.assert_not_called()

@@ -166,6 +166,22 @@ export async function getPixOS(osId: string): Promise<import('./types').PixRespo
   return _json(resp)
 }
 
+export async function getLembretes(osId: string): Promise<import('./types').LembreteResponse[]> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/lembretes`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function cancelLembrete(id: string): Promise<{ id: string; cancelado: boolean }> {
+  const resp = await fetch(`${API_URL}/api/lembretes/${id}`, {
+    method: 'DELETE',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
 export async function getDashboard(): Promise<import('./types').DashboardResponse> {
   const resp = await fetch(`${API_URL}/api/dashboard`, {
     method: 'GET',

@@ -16,21 +16,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from mecaniko.api.routes.chat import router as chat_router
 from mecaniko.api.routes.health import router as health_router
 from mecaniko.clientes.routes import router as clientes_router
+from mecaniko.config import get_settings
 from mecaniko.dashboard.routes import router as dashboard_router
 from mecaniko.os.routes import router as os_router
+from mecaniko.scheduler import make_scheduler
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Configure your agent here before the server accepts requests.
-    # Example:
-    #   from mecaniko.agent import build_agent
-    #   app.state.agent = build_agent()
+    settings = get_settings()
+    scheduler = make_scheduler(settings)
+    scheduler.start()
     app.state.agent = None
-    logger.info("API started — set app.state.agent in lifespan to enable /chat")
+    logger.info("API started")
     yield
+    scheduler.shutdown()
     logger.info("API shutting down")
 
 

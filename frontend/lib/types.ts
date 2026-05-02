@@ -90,6 +90,17 @@ export interface ClienteDetalhe {
   veiculos: (Veiculo & { total_os: number; ultima_visita: string | null })[]
 }
 
+export interface LembreteResponse {
+  id: string
+  os_id: string
+  dias: 30 | 60 | 90
+  enviar_em: string
+  enviado: boolean
+  enviado_em: string | null
+  cancelado: boolean
+  veiculo_descricao: string
+}
+
 export interface PixResponse {
   pix_copia_cola: string
   qr_image_base64: string

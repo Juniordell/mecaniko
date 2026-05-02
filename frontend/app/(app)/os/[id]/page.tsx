@@ -12,16 +12,19 @@ import {
   pagarOS,
   getPixOS,
   getOS,
+  getLembretes,
+  cancelLembrete,
 } from '@/lib/api'
 import { StatusBadge } from '@/components/os/StatusBadge'
 import { FotoUpload } from '@/components/os/FotoUpload'
 import { VozUpload } from '@/components/os/VozUpload'
 import { ItemRow } from '@/components/os/ItemRow'
 import { PixModal } from '@/components/os/PixModal'
+import { LembreteList } from '@/components/os/LembreteList'
 import { Button } from '@/components/primitives/Button'
 import { Input } from '@/components/primitives/Input'
 import { Spinner } from '@/components/primitives/Spinner'
-import type { OrdemServico, ItemOS, PixResponse } from '@/lib/types'
+import type { OrdemServico, ItemOS, PixResponse, LembreteResponse } from '@/lib/types'
 
 export default function OSDetailPage() {
   const params = useParams()
@@ -35,6 +38,7 @@ export default function OSDetailPage() {
   const [sendError, setSendError] = useState<string | null>(null)
   const [pix, setPix] = useState<PixResponse | null>(null)
   const [pixOpen, setPixOpen] = useState(false)
+  const [lembretes, setLembretes] = useState<LembreteResponse[]>([])
 
   const [newItem, setNewItem] = useState({ descricao: '', tipo: 'mao_obra' as const, quantidade: '1', valor_unitario: '0' })
   const [editingItem, setEditingItem] = useState<ItemOS | null>(null)
@@ -48,9 +52,18 @@ export default function OSDetailPage() {
     }
   }
 
+  const fetchLembretes = async () => {
+    try {
+      const data = await getLembretes(id)
+      setLembretes(data)
+    } catch {
+      // lembretes are non-critical; silent failure
+    }
+  }
+
   useEffect(() => {
     setLoading(true)
-    fetchOS().finally(() => setLoading(false))
+    Promise.all([fetchOS(), fetchLembretes()]).finally(() => setLoading(false))
   }, [id])
 
   const handleSendAprovacao = async () => {
@@ -251,6 +264,19 @@ export default function OSDetailPage() {
           </div>
         )}
       </div>
+
+      {lembretes.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-offwhite/50 uppercase tracking-wide">Lembretes</h2>
+          <LembreteList
+            lembretes={lembretes}
+            onCancel={async (lembreteId) => {
+              await cancelLembrete(lembreteId)
+              fetchLembretes()
+            }}
+          />
+        </section>
+      )}
 
       <PixModal open={pixOpen} onClose={() => setPixOpen(false)} pix={pix} />
     </main>

@@ -303,8 +303,36 @@ class LembreteRepository:
             select(LembreteRevisaoTable)
             .where(LembreteRevisaoTable.enviar_em <= now)
             .where(LembreteRevisaoTable.enviado == False)  # noqa: E712
+            .where(LembreteRevisaoTable.cancelado == False)  # noqa: E712
         )
         return list(result.scalars().all())
+
+    async def list_by_os(self, session: AsyncSession, os_id: UUID) -> list[LembreteRevisaoTable]:
+        result = await session.execute(
+            select(LembreteRevisaoTable)
+            .where(LembreteRevisaoTable.os_id == os_id)
+            .order_by(LembreteRevisaoTable.enviar_em)
+        )
+        return list(result.scalars().all())
+
+    async def find_by_id_with_os(
+        self, session: AsyncSession, lembrete_id: UUID
+    ) -> tuple[LembreteRevisaoTable, OSTable] | None:
+        result = await session.execute(
+            select(LembreteRevisaoTable, OSTable)
+            .join(OSTable, OSTable.id == LembreteRevisaoTable.os_id)
+            .where(LembreteRevisaoTable.id == lembrete_id)
+        )
+        row = result.first()
+        if row is None:
+            return None
+        return row[0], row[1]
+
+    async def cancel(self, session: AsyncSession, lembrete_id: UUID) -> None:
+        row = await session.get(LembreteRevisaoTable, lembrete_id)
+        assert row is not None
+        row.cancelado = True
+        await session.commit()
 
     async def mark_sent(self, session: AsyncSession, lembrete_id: UUID) -> None:
         row = await session.get(LembreteRevisaoTable, lembrete_id)

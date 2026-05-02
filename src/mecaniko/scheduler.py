@@ -36,6 +36,8 @@ async def send_pending_lembretes(settings) -> None:
     try:
         pending = await repo.list_pending(session, now)
         for lembrete in pending:
+            if lembrete.cancelado is True:
+                continue
             try:
                 variables = build_vars(
                     TEMPLATE_LEMBRETE,

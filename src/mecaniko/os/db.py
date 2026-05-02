@@ -67,3 +67,4 @@ class LembreteRevisaoTable(Base):
     enviar_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     enviado: Mapped[bool] = mapped_column(Boolean, default=False)
     enviado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelado: Mapped[bool] = mapped_column(Boolean, default=False)
