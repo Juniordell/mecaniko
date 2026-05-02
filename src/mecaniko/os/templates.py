@@ -9,6 +9,7 @@ TEMPLATE_EM_ANDAMENTO = "os_diagnostico_iniciado"
 TEMPLATE_PRONTO = "os_veiculo_pronto"
 TEMPLATE_PAGO = "os_pagamento_confirmado"
 TEMPLATE_LEMBRETE = "os_lembrete_revisao"
+TEMPLATE_PIX = "os_pix_cobranca"
 
 _ALL = {
     TEMPLATE_CHEGADA,
@@ -18,6 +19,7 @@ _ALL = {
     TEMPLATE_PRONTO,
     TEMPLATE_PAGO,
     TEMPLATE_LEMBRETE,
+    TEMPLATE_PIX,
 }
 
 
@@ -36,6 +38,7 @@ def build_vars(
     base_url: str = "",
     mecanico_nome: str = "Mecânico",
     dias: int | None = None,
+    pix_copia_cola: str = "",
 ) -> dict:
     if template not in _ALL:
         raise ValueError(f"Unknown template: {template!r}")
@@ -64,6 +67,9 @@ def build_vars(
         row_dias = getattr(os_row, "dias", None)
         effective_dias = dias if dias is not None else row_dias
         return {"1": veiculo, "2": str(effective_dias or 30)}
+    if template == TEMPLATE_PIX:
+        total = _fmt_brl(getattr(os_row, "total", 0))
+        return {"1": veiculo, "2": total, "3": pix_copia_cola}
     raise ValueError(f"Unhandled template: {template!r}")
 
 

@@ -140,6 +140,9 @@ async def get_os(
         "token_aprovacao": str(row.token_aprovacao) if row.token_aprovacao else None,
         "token_expira_em": row.token_expira_em,
         "aprovado_em": row.aprovado_em,
+        "nfse_numero": row.nfse_numero,
+        "nfse_pdf_url": row.nfse_pdf_url,
+        "nfse_emitida_em": row.nfse_emitida_em,
     }
 
 
@@ -401,6 +404,16 @@ async def concluir_os(
 
     cliente_telefone = await _get_cliente_telefone(session, os_row.veiculo_id)
 
+    settings = get_settings()
+    pix_key = getattr(oficina, "pix_key", None) or settings.pix_key or "mecaniko@pix"
+    pix_copia_cola = build_pix_payload(
+        pix_key=pix_key,
+        valor=os_row.total,
+        nome_beneficiario=oficina.nome,
+        cidade="Brasil",
+        referencia=os_row.numero,
+    )
+
     svc = _service()
     try:
         await svc.concluir(
@@ -408,6 +421,7 @@ async def concluir_os(
             os_id=os_id,
             oficina_nome=getattr(oficina, "nome", "Oficina"),
             cliente_telefone=cliente_telefone,
+            pix_copia_cola=pix_copia_cola,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

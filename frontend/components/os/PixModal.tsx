@@ -20,6 +20,12 @@ export function PixModal({ open, onClose, pix }: PixModalProps) {
         />
         <code className="block text-xs break-all">{pix.pix_copia_cola}</code>
         <button
+          onClick={() => navigator.clipboard.writeText(pix.pix_copia_cola)}
+          className="w-full bg-offwhite text-gunmetal font-semibold py-2 rounded"
+        >
+          Copiar código
+        </button>
+        <button
           onClick={onClose}
           className="w-full bg-yellow text-gunmetal font-semibold py-2 rounded"
         >

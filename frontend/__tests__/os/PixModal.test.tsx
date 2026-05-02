@@ -11,11 +11,15 @@ const mockPix: PixResponse = {
   os_numero: 'OS-0042',
 }
 
+// Mock clipboard — FR-04
+const writeTextMock = vi.fn().mockResolvedValue(undefined)
+
 describe('PixModal', () => {
   const onClose = vi.fn()
 
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.stubGlobal('navigator', { clipboard: { writeText: writeTextMock } })
   })
 
   it('renders nothing when open is false', () => {
@@ -62,5 +66,18 @@ describe('PixModal', () => {
     )
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(container.querySelector('[data-testid="pix-modal"]')).toBeNull()
+  })
+
+  // FR-04: "Copiar código" button — RED tests (button not yet implemented)
+  it('renders a "Copiar código" button when open is true', () => {
+    render(<PixModal open={true} onClose={onClose} pix={mockPix} />)
+    expect(screen.getByRole('button', { name: /copiar/i })).toBeInTheDocument()
+  })
+
+  it('copies pix_copia_cola to clipboard when "Copiar código" is clicked', async () => {
+    render(<PixModal open={true} onClose={onClose} pix={mockPix} />)
+    const copyBtn = screen.getByRole('button', { name: /copiar/i })
+    await userEvent.click(copyBtn)
+    expect(writeTextMock).toHaveBeenCalledWith(mockPix.pix_copia_cola)
   })
 })

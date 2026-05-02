@@ -10,6 +10,7 @@ from mecaniko.os.templates import (
     TEMPLATE_CHEGADA,
     TEMPLATE_EM_ANDAMENTO,
     TEMPLATE_PAGO,
+    TEMPLATE_PIX,
     TEMPLATE_PRONTO,
     build_vars,
 )
@@ -201,6 +202,7 @@ class OSService:
         os_id,
         oficina_nome: str = "Oficina",
         cliente_telefone: str = "",
+        pix_copia_cola: str | None = None,
     ) -> None:
         os_row = await self.os_repo.find_by_id(session, os_id)
         if os_row.status != "em_andamento":
@@ -219,6 +221,18 @@ class OSService:
                 template=TEMPLATE_PRONTO,
                 variables=variables,
             )
+            if pix_copia_cola is not None:
+                variables = build_vars(
+                    TEMPLATE_PIX,
+                    os_row,
+                    oficina_nome=oficina_nome,
+                    pix_copia_cola=pix_copia_cola,
+                )
+                self.whatsapp.send_template(
+                    to=cliente_telefone,
+                    template=TEMPLATE_PIX,
+                    variables=variables,
+                )
 
         lembrete_repo = LembreteRepository()
         veiculo_desc = getattr(os_row, "veiculo_descricao", None) or ""

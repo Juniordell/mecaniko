@@ -241,6 +241,15 @@ export default function OSDetailPage() {
             </Button>
           </>
         )}
+
+        {os.status === 'pago' && (
+          <div className="rounded-lg bg-gunmetal/60 p-4 space-y-1 text-sm">
+            <p className="text-yellow font-semibold">Pagamento registrado</p>
+            {os.nfse_numero && (
+              <p className="text-offwhite/70">NFS-e: {os.nfse_numero}</p>
+            )}
+          </div>
+        )}
       </div>
 
       <PixModal open={pixOpen} onClose={() => setPixOpen(false)} pix={pix} />
