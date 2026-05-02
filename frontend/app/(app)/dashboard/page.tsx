@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { getDashboard } from '@/lib/api'
+import { formatBRL } from '@/lib/utils'
 import { KpiCard } from '@/components/dashboard/KpiCard'
 import { Spinner } from '@/components/primitives/Spinner'
 import type { DashboardResponse } from '@/lib/types'
@@ -22,16 +23,23 @@ export default function DashboardPage() {
   if (error) return <div className="p-8 text-red-400">Erro: {error}</div>
   if (!data) return null
 
+  const mesAnterior = parseFloat(data.faturamento_mes_anterior)
+  const meAtual = parseFloat(data.faturamento_mes)
+  const trend = mesAnterior > 0
+    ? `${meAtual >= mesAnterior ? '+' : ''}${(((meAtual - mesAnterior) / mesAnterior) * 100).toFixed(0)}% vs mês anterior`
+    : undefined
+
   return (
     <main className="min-h-screen bg-gunmetal text-offwhite p-4 max-w-lg mx-auto space-y-6">
       <h1 className="text-lg font-semibold">Dashboard</h1>
 
       <section className="grid grid-cols-2 gap-3">
-        <KpiCard label="Faturamento do Mês" value={data.faturamento_mes} />
-        <KpiCard label="Mês Anterior" value={data.faturamento_mes_anterior} />
-        <KpiCard label="Ticket Médio" value={data.ticket_medio} />
-        <KpiCard label="Mão de Obra" value={data.total_mao_obra_mes} />
-        <KpiCard label="Peças" value={data.total_pecas_mes} />
+        <KpiCard label="Faturamento do Mês" value={formatBRL(data.faturamento_mes)} trend={trend} />
+        <KpiCard label="Mês Anterior" value={formatBRL(data.faturamento_mes_anterior)} />
+        <KpiCard label="Ticket Médio" value={formatBRL(data.ticket_medio)} />
+        <KpiCard label="Mão de Obra" value={formatBRL(data.total_mao_obra_mes)} />
+        <KpiCard label="Peças" value={formatBRL(data.total_pecas_mes)} />
+        <KpiCard label="Taxa de Retorno" value={`${parseFloat(data.taxa_retorno).toFixed(0)}%`} />
       </section>
 
       <section>

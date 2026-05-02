@@ -61,4 +61,5 @@ async def get_dashboard(
         ],
         periodo_inicio=data.periodo_inicio,
         periodo_fim=data.periodo_fim,
+        taxa_retorno=data.taxa_retorno,
     )

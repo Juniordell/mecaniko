@@ -539,3 +539,134 @@ class TestPeriodo:
         assert data.periodo_inicio.day == 1
         assert data.periodo_inicio.hour == 0
         assert data.periodo_inicio.minute == 0
+
+
+# ---------------------------------------------------------------------------
+# TestReturnRate — FR-07
+# ---------------------------------------------------------------------------
+
+
+class TestReturnRate:
+    """DashboardData taxa_retorno — percentage of this-month clients who also had
+    a paid OS in the 90-day window immediately before the current month.
+
+    Formula: returning_clients / max(1, distinct_clients_this_month) * 100
+    rounded to 2 decimal places.
+
+    RED: DashboardData has no taxa_retorno field yet — all three tests will fail
+    with AttributeError (or ValidationError if Pydantic rejects extra fields)
+    until the implementer adds the field and the query.
+    """
+
+    @pytest.mark.fast
+    async def test_taxa_retorno_zero_when_no_returning_clients(self, db_session):
+        """Client A has an OS this month but no prior OS → taxa_retorno must be 0.00."""
+        oficina_id = uuid4()
+        cliente_a = _make_cliente(oficina_id, nome="Cliente A")
+        veiculo_a = _make_veiculo(cliente_a.id, oficina_id)
+        db_session.add(cliente_a)
+        db_session.add(veiculo_a)
+
+        # One paid OS this month, no history
+        now = _now()
+        db_session.add(_make_os(
+            oficina_id=oficina_id,
+            veiculo_id=veiculo_a.id,
+            status="pago",
+            criado_em=now,
+        ))
+        await db_session.commit()
+
+        repo = DashboardRepository()
+        data = await repo.get_dashboard(db_session, oficina_id)
+
+        assert data.taxa_retorno == Decimal("0.00")
+
+    @pytest.mark.fast
+    async def test_taxa_retorno_100_when_all_clients_returning(self, db_session):
+        """Client A has a paid OS last month AND one this month → taxa_retorno must be 100.00."""
+        oficina_id = uuid4()
+        cliente_a = _make_cliente(oficina_id, nome="Cliente A")
+        veiculo_a = _make_veiculo(cliente_a.id, oficina_id)
+        db_session.add(cliente_a)
+        db_session.add(veiculo_a)
+
+        now = _now()
+        # Prior OS: 30 days ago (within the 90-day window before this month)
+        prior_dt = _dt(
+            now.year if now.month > 1 else now.year - 1,
+            now.month - 1 if now.month > 1 else 12,
+            15,
+        )
+        db_session.add(_make_os(
+            oficina_id=oficina_id,
+            veiculo_id=veiculo_a.id,
+            status="pago",
+            criado_em=prior_dt,
+        ))
+        # Current-month OS
+        db_session.add(_make_os(
+            oficina_id=oficina_id,
+            veiculo_id=veiculo_a.id,
+            status="pago",
+            criado_em=now,
+        ))
+        await db_session.commit()
+
+        repo = DashboardRepository()
+        data = await repo.get_dashboard(db_session, oficina_id)
+
+        assert data.taxa_retorno == Decimal("100.00")
+
+    @pytest.mark.fast
+    async def test_taxa_retorno_50_when_half_returning(self, db_session):
+        """Client A returns (prior + current OS), Client B is new (current only) → 50.00."""
+        oficina_id = uuid4()
+
+        # --- Client A: returning ---
+        cliente_a = _make_cliente(oficina_id, nome="Cliente A")
+        veiculo_a = _make_veiculo(cliente_a.id, oficina_id)
+        db_session.add(cliente_a)
+        db_session.add(veiculo_a)
+
+        # --- Client B: first visit ---
+        cliente_b = _make_cliente(oficina_id, nome="Cliente B")
+        veiculo_b = _make_veiculo(cliente_b.id, oficina_id)
+        db_session.add(cliente_b)
+        db_session.add(veiculo_b)
+
+        now = _now()
+        prior_dt = _dt(
+            now.year if now.month > 1 else now.year - 1,
+            now.month - 1 if now.month > 1 else 12,
+            10,
+        )
+
+        # Client A prior OS
+        db_session.add(_make_os(
+            oficina_id=oficina_id,
+            veiculo_id=veiculo_a.id,
+            status="pago",
+            criado_em=prior_dt,
+        ))
+        # Client A current OS
+        db_session.add(_make_os(
+            oficina_id=oficina_id,
+            veiculo_id=veiculo_a.id,
+            status="pago",
+            criado_em=now,
+        ))
+        # Client B current OS only
+        db_session.add(_make_os(
+            oficina_id=oficina_id,
+            veiculo_id=veiculo_b.id,
+            status="pago",
+            criado_em=now,
+        ))
+        await db_session.commit()
+
+        repo = DashboardRepository()
+        data = await repo.get_dashboard(db_session, oficina_id)
+
+        # 1 returning out of 2 distinct clients = 50.00 %
+        assert data.taxa_retorno == Decimal("50.00")

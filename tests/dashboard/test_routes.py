@@ -201,3 +201,55 @@ class TestGetDashboard:
             assert resp.status_code in (401, 403)
         finally:
             app.dependency_overrides.clear()
+
+
+# ---------------------------------------------------------------------------
+# TestDashboardTaxaRetorno — FR-07
+# ---------------------------------------------------------------------------
+
+
+class TestDashboardTaxaRetorno:
+    """GET /api/dashboard must expose taxa_retorno in the response payload.
+
+    RED: DashboardResponse has no taxa_retorno field yet, and DashboardData
+    doesn't carry it either — the test will fail with KeyError on the JSON
+    assertion until both models are updated.
+    """
+
+    @pytest.mark.fast
+    async def test_dashboard_response_includes_taxa_retorno(self, client):
+        """taxa_retorno from DashboardData must be forwarded as a string in the JSON response."""
+        from unittest.mock import MagicMock
+
+        mock_data = MagicMock()
+        # Attach taxa_retorno so the route can read it alongside the other fields
+        mock_data.faturamento_mes = Decimal("0.00")
+        mock_data.faturamento_mes_anterior = Decimal("0.00")
+        mock_data.total_mao_obra_mes = Decimal("0.00")
+        mock_data.total_pecas_mes = Decimal("0.00")
+        mock_data.os_count_pago_mes = 0
+        mock_data.os_abertas = 0
+        mock_data.os_em_andamento = 0
+        mock_data.os_concluidas_mes = 0
+        mock_data.top_clientes = []
+        mock_data.servicos_mes = []
+        mock_data.periodo_inicio = datetime(2026, 5, 1, 0, 0, 0, tzinfo=timezone.utc)
+        mock_data.periodo_fim = datetime(2026, 5, 2, 12, 0, 0, tzinfo=timezone.utc)
+        mock_data.taxa_retorno = Decimal("42.50")
+
+        with patch("mecaniko.dashboard.routes.DashboardRepository") as mock_repo_cls:
+            mock_repo_cls.return_value.get_dashboard = AsyncMock(return_value=mock_data)
+            resp = await client.get(
+                "/api/dashboard",
+                headers={"Authorization": f"Bearer {_PILOT_KEY}"},
+            )
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "taxa_retorno" in body, (
+            f"Expected 'taxa_retorno' key in response body, got keys: {list(body.keys())}"
+        )
+        # Pydantic serialises Decimal fields as strings
+        assert str(body["taxa_retorno"]) == "42.50", (
+            f"Expected taxa_retorno='42.50', got {body['taxa_retorno']!r}"
+        )

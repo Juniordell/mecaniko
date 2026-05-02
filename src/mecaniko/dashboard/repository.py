@@ -1,9 +1,9 @@
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.clientes.db import ClienteTable, VeiculoTable
@@ -27,6 +27,7 @@ class DashboardData:
     servicos_mes: list[tuple[str | None, int]]
     periodo_inicio: datetime
     periodo_fim: datetime
+    taxa_retorno: Decimal = field(default_factory=lambda: Decimal("0.00"))
 
 
 class DashboardRepository:
@@ -126,6 +127,44 @@ class DashboardRepository:
         )
         servicos_mes = [(row[0], row[1]) for row in q5.all()]
 
+        # Q6: return rate — clients active this month who also had an OS in prior 90 days
+        ninety_days_ago = periodo_inicio - timedelta(days=90)
+
+        q6_current = await session.execute(
+            select(VeiculoTable.cliente_id)
+            .join(OSTable, OSTable.veiculo_id == VeiculoTable.id)
+            .where(
+                OSTable.oficina_id == oficina_id,
+                OSTable.criado_em >= periodo_inicio,
+                OSTable.criado_em < periodo_fim,
+            )
+            .distinct()
+        )
+        clients_this_month = set(q6_current.scalars().all())
+
+        q6_prior = await session.execute(
+            select(VeiculoTable.cliente_id)
+            .join(OSTable, OSTable.veiculo_id == VeiculoTable.id)
+            .where(
+                OSTable.oficina_id == oficina_id,
+                OSTable.criado_em >= ninety_days_ago,
+                OSTable.criado_em < periodo_inicio,
+                VeiculoTable.cliente_id.in_(list(clients_this_month))
+                if clients_this_month
+                else false(),
+            )
+            .distinct()
+        )
+        returning_clients = set(q6_prior.scalars().all())
+
+        total_this_month = len(clients_this_month)
+        returning_count = len(returning_clients)
+        taxa_retorno = (
+            Decimal(str(returning_count)) / Decimal(str(total_this_month)) * Decimal("100")
+            if total_this_month > 0
+            else Decimal("0.00")
+        ).quantize(Decimal("0.01"))
+
         return DashboardData(
             faturamento_mes=faturamento_mes,
             faturamento_mes_anterior=faturamento_mes_anterior,
@@ -139,4 +178,5 @@ class DashboardRepository:
             servicos_mes=servicos_mes,
             periodo_inicio=periodo_inicio,
             periodo_fim=periodo_fim,
+            taxa_retorno=taxa_retorno,
         )

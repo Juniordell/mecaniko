@@ -119,6 +119,7 @@ export interface DashboardResponse {
   os_concluidas_mes: number
   top_clientes: { cliente_id: string; cliente_nome: string; total_gasto: string; total_os: number }[]
   servicos_mes: { tipo_servico: string; total_os: number }[]
+  taxa_retorno: string
   periodo_inicio: string
   periodo_fim: string
 }

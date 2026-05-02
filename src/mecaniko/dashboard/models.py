@@ -30,3 +30,4 @@ class DashboardResponse(BaseModel):
     servicos_mes: list[TipoServicoItem]
     periodo_inicio: datetime
     periodo_fim: datetime
+    taxa_retorno: Decimal
