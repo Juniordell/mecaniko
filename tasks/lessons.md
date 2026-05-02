@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-02 — Dashboard gaps (Module 6 polish)
+
+- **What went well:** All 4 gaps closed in one pass. The two-agent parallel approach (backend implementer + frontend implementer) worked cleanly since the changes were independent.
+- **What we skipped and why:** Top mechanic (no mechanics table — `mecanico_id == oficina.id` in pilot) and idle time (no scheduling data). Rule: do not build KPIs that require data structures that don't exist — mark as "deferred until mechanic onboarding module."
+- **Node `Intl.NumberFormat` non-breaking space:** `pt-BR` locale emits U+00A0 between "R$" and the number. The `formatBRL` implementation replaces it with a regular space to match test expectations. If locale behavior changes across Node versions, this replace may need updating.
+- **Rule:** When using `Intl.NumberFormat` for currency display, always normalize the output (replace U+00A0 with space) and test against the exact string in CI.
+
+---
+
 ## 2026-05-02 — Module 5 WhatsApp automation
 
 - **What went well:** All 5 FRs shipped cleanly in one pass. The implementer created a `conftest.py` with a custom `_LifespanASGITransport` to properly trigger ASGI lifespan events in tests — httpx 0.27 doesn't natively fire lifespan, so a subclass was needed. This is the correct pattern for testing FastAPI lifespan hooks.
