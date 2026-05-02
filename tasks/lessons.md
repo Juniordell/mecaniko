@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-05-02 — Module 4 Pix+NFS-e payment loop
+
+- **What went well:** All five FRs shipped cleanly. Backend: `TEMPLATE_PIX` in templates, `pix_copia_cola` param in `concluir()`, pix payload computed in route, nfse fields in `GET /os/{id}`. Frontend: copy button in PixModal, pago panel with NFS-e, `pago` added to `OSStatus` type.
+- **What went wrong (OSStatus missing pago):** The frontend `OSStatus` type in `lib/types.ts` was missing `'pago'`, which would cause TypeScript to silently treat pago OS rows as unknown status and skip all status-conditional UI. Caught during design phase by reading the types file.
+- **Rule:** After every backend status enum change, grep `frontend/lib/types.ts` for `OSStatus` and verify all enum values are present.
+- **What went wrong (Vitest local timing):** Vitest takes 37+ minutes to run on this machine (2262s total for 9 tests). Monitors with 3–5 min timeouts never capture completion. Background task output files are sometimes empty because the process hasn't written yet.
+- **Rule:** For frontend test gating, run `npx vitest run <specific-file>` as a background task and wait for the `completed` notification rather than using Monitor with a grep loop. Trust exit code 0 from the notification — don't wait for Monitor output.
+
+---
+
 ## 2026-05-01 — mypy INTERNAL ERROR is transient
 
 - **What went wrong:** `mypy src/mecaniko/` crashed with `INTERNAL ERROR` (exit 2) on one run, but re-running with `--show-traceback` produced "Success: no issues found in 33 source files". The crash was a one-off mypy 1.20.2 bug.
