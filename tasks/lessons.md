@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-02 — Module 8 Oficina onboarding
+
+- **What went well:** 403 tests passed (16 new + 387 existing) in one implementer pass. The `app.dependency_overrides[get_current_oficina]` pattern in all existing tests meant zero regressions when the real auth switched to a DB lookup.
+- **What went wrong (bcrypt compat):** `passlib 1.7.4` is incompatible with `bcrypt>=4.0` — it uses a deprecated `__about__` attribute that bcrypt 4+ removed. Fix: pin `bcrypt>=3.2,<4.0` in `pyproject.toml`.
+- **Rule:** When adding `passlib[bcrypt]`, always pin `bcrypt<4.0` to avoid the `AttributeError: module 'bcrypt' has no attribute '__about__'` crash on passlib 1.7.x.
+- **Rule:** For DB-backed auth in FastAPI, `get_current_oficina` must accept a `session` dependency. Avoid circular imports by defining the session factory locally in `auth.py` rather than importing from `os.routes`.
+
+---
+
 ## 2026-05-02 — Module 7 Mechanic onboarding
 
 - **What went wrong (MagicMock truthy check):** The dashboard route used `if data.top_mecanico is not None` to guard dict access. An older test passes a `MagicMock` for `data` without setting `top_mecanico` — the auto-attribute is truthy, so the guard passed and Pydantic failed trying to coerce MagicMock fields.

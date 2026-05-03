@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from mecaniko.config import get_settings
 
-_security = HTTPBearer()
+_security = HTTPBearer(auto_error=False)
 
 _PILOT_KEY = "pilot-secret-key"
 _PILOT_OFICINA_ID = UUID("00000000-0000-0000-0000-000000000001")
@@ -28,8 +28,13 @@ class Oficina:
 
 
 async def get_current_oficina(
-    credentials: HTTPAuthorizationCredentials = Security(_security),
+    credentials: HTTPAuthorizationCredentials | None = Security(_security),
 ) -> Oficina:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+        )
     if credentials.credentials != _PILOT_KEY:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
