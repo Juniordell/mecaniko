@@ -6,6 +6,7 @@ const LABELS: Record<OSStatus, string> = {
   aprovada: 'Aprovada',
   em_andamento: 'Em andamento',
   concluida: 'Concluída',
+  pago: 'Pago',
   cancelada: 'Cancelada',
 }
 
@@ -15,6 +16,7 @@ const COLORS: Record<OSStatus, string> = {
   aprovada: 'bg-green-800 text-green-200',
   em_andamento: 'bg-blue-800 text-blue-200',
   concluida: 'bg-purple-800 text-purple-200',
+  pago: 'bg-green-900 text-green-200',
   cancelada: 'bg-red-900 text-red-200',
 }
 
