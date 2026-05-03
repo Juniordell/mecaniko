@@ -44,9 +44,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # never use ["*"]
+    allow_origins=[_settings.frontend_url],  # set FRONTEND_URL env var in production
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["*"],
 )

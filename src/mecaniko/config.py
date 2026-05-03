@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     storage_path: str = "./uploads"
     base_url: str = "http://localhost:8000"
+    frontend_url: str = "http://localhost:3000"
     pix_key: str | None = None
     cnpj: str | None = None
     nfse_provider: str | None = None
