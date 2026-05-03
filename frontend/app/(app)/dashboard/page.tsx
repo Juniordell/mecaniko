@@ -79,6 +79,30 @@ export default function DashboardPage() {
           </ul>
         </section>
       )}
+
+      {data.top_mecanico && (
+        <section>
+          <h2 className="text-sm font-semibold mb-2 text-offwhite/70">Top Mecânico</h2>
+          <div className="flex justify-between text-sm bg-white/5 rounded p-2">
+            <span>{data.top_mecanico.mecanico_nome}</span>
+            <span className="text-yellow">{data.top_mecanico.total_faturado}</span>
+            <span className="text-offwhite/50">{data.top_mecanico.total_os} OS</span>
+          </div>
+        </section>
+      )}
+
+      {data.mecanicos_ociosos && data.mecanicos_ociosos.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold mb-2 text-offwhite/70">Mecânicos Ociosos</h2>
+          <ul className="space-y-1">
+            {data.mecanicos_ociosos.map((nome) => (
+              <li key={nome} className="text-sm bg-white/5 rounded p-2 text-offwhite/70">
+                {nome}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   )
 }

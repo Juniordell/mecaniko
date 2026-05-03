@@ -38,6 +38,8 @@ export interface OrdemServico {
   nfse_numero: string | null
   nfse_pdf_url: string | null
   nfse_emitida_em: string | null
+  mecanico_id: string | null
+  mecanico_nome: string | null
 }
 
 export interface AprovacaoView {
@@ -122,6 +124,8 @@ export interface DashboardResponse {
   taxa_retorno: string
   periodo_inicio: string
   periodo_fim: string
+  top_mecanico: TopMecanico | null
+  mecanicos_ociosos: string[]
 }
 
 export interface CotacaoResult {
@@ -141,4 +145,18 @@ export interface CotacaoResponse {
 export interface PedirResponse {
   pedido_id: string
   status: 'solicitado'
+}
+
+export interface MecanicoResponse {
+  id: string
+  nome: string
+  especialidade: string | null
+  ativo: boolean
+}
+
+export interface TopMecanico {
+  mecanico_id: string
+  mecanico_nome: string
+  total_faturado: string
+  total_os: number
 }

@@ -245,3 +245,35 @@ export async function pedirPeca(
   })
   return _json(resp)
 }
+
+export async function getMecanicos(): Promise<import('./types').MecanicoResponse[]> {
+  const resp = await fetch(`${API_URL}/api/mecanicos`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function criarMecanico(body: {
+  nome: string
+  especialidade?: string
+}): Promise<import('./types').MecanicoResponse> {
+  const resp = await fetch(`${API_URL}/api/mecanicos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function atribuirMecanico(osId: string, mecanicoId: string | null): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/mecanico`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ mecanico_id: mecanicoId }),
+  })
+  if (!resp.ok) {
+    const detail = await resp.text()
+    throw new Error(`${resp.status}: ${detail}`)
+  }
+}

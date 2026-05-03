@@ -17,6 +17,13 @@ class TipoServicoItem(BaseModel):
     total_os: int
 
 
+class TopMecanico(BaseModel):
+    mecanico_id: UUID
+    mecanico_nome: str
+    total_faturado: Decimal
+    total_os: int
+
+
 class DashboardResponse(BaseModel):
     faturamento_mes: Decimal
     faturamento_mes_anterior: Decimal
@@ -31,3 +38,5 @@ class DashboardResponse(BaseModel):
     periodo_inicio: datetime
     periodo_fim: datetime
     taxa_retorno: Decimal
+    top_mecanico: TopMecanico | None = None
+    mecanicos_ociosos: list[str] = []

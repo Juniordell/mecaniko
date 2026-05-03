@@ -1,0 +1,21 @@
+"""Pydantic models for mecanicos endpoints."""
+
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+
+class CriarMecanicoRequest(BaseModel):
+    nome: str = Field(..., min_length=2, max_length=100)
+    especialidade: str | None = Field(None, max_length=60)
+
+
+class MecanicoResponse(BaseModel):
+    id: UUID
+    nome: str
+    especialidade: str | None
+    ativo: bool
+
+
+class AtribuirMecanicoRequest(BaseModel):
+    mecanico_id: UUID | None

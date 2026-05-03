@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.config import get_settings
-from mecaniko.dashboard.models import DashboardResponse, TipoServicoItem, TopCliente
+from mecaniko.dashboard.models import DashboardResponse, TipoServicoItem, TopCliente, TopMecanico
 from mecaniko.dashboard.repository import DashboardRepository
 from mecaniko.database import get_db, get_engine
 
@@ -62,4 +62,15 @@ async def get_dashboard(
         periodo_inicio=data.periodo_inicio,
         periodo_fim=data.periodo_fim,
         taxa_retorno=data.taxa_retorno,
+        top_mecanico=(
+            TopMecanico(
+                mecanico_id=data.top_mecanico["mecanico_id"],
+                mecanico_nome=data.top_mecanico["mecanico_nome"],
+                total_faturado=data.top_mecanico["total_faturado"],
+                total_os=data.top_mecanico["total_os"],
+            )
+            if isinstance(data.top_mecanico, dict)
+            else None
+        ),
+        mecanicos_ociosos=data.mecanicos_ociosos if isinstance(data.mecanicos_ociosos, list) else [],
     )

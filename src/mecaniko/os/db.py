@@ -19,7 +19,7 @@ class OSTable(Base):
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     oficina_id: Mapped[UUID]
-    mecanico_id: Mapped[UUID]
+    mecanico_id: Mapped[UUID | None] = mapped_column(nullable=True)
     veiculo_id: Mapped[UUID]
     fotos: Mapped[list] = mapped_column(JSON, default=list)
     voz_url: Mapped[str | None] = mapped_column(String(500), nullable=True)

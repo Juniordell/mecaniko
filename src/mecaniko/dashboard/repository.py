@@ -7,6 +7,7 @@ from sqlalchemy import false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.clientes.db import ClienteTable, VeiculoTable
+from mecaniko.mecanicos.db import MecanicoTable
 from mecaniko.os.db import OSTable
 
 _OPEN_STATUSES = {"rascunho", "aguardando_aprovacao", "aprovada"}
@@ -28,6 +29,8 @@ class DashboardData:
     periodo_inicio: datetime
     periodo_fim: datetime
     taxa_retorno: Decimal = field(default_factory=lambda: Decimal("0.00"))
+    top_mecanico: dict | None = field(default=None)
+    mecanicos_ociosos: list[str] = field(default_factory=list)
 
 
 class DashboardRepository:
@@ -165,6 +168,59 @@ class DashboardRepository:
             else Decimal("0.00")
         ).quantize(Decimal("0.01"))
 
+        # Q7: top mechanic by total from pago OS this month
+        q7 = await session.execute(
+            select(
+                MecanicoTable.id,
+                MecanicoTable.nome,
+                func.sum(OSTable.total),
+                func.count(OSTable.id),
+            )
+            .join(OSTable, OSTable.mecanico_id == MecanicoTable.id)
+            .where(
+                OSTable.oficina_id == oficina_id,
+                OSTable.status == "pago",
+                OSTable.criado_em >= periodo_inicio,
+                OSTable.criado_em < periodo_fim,
+            )
+            .group_by(MecanicoTable.id, MecanicoTable.nome)
+            .order_by(func.sum(OSTable.total).desc())
+            .limit(1)
+        )
+        top_row = q7.first()
+        top_mecanico: dict | None = None
+        if top_row is not None:
+            top_mecanico = {
+                "mecanico_id": top_row[0],
+                "mecanico_nome": top_row[1],
+                "total_faturado": Decimal(str(top_row[2])),
+                "total_os": top_row[3],
+            }
+
+        # Q8: idle mechanics — active mechanics with no em_andamento OS
+        q8_all = await session.execute(
+            select(MecanicoTable.nome)
+            .where(
+                MecanicoTable.oficina_id == oficina_id,
+                MecanicoTable.ativo == True,  # noqa: E712
+            )
+        )
+        all_nomes = [row[0] for row in q8_all.all()]
+
+        q8_busy = await session.execute(
+            select(MecanicoTable.nome)
+            .join(OSTable, OSTable.mecanico_id == MecanicoTable.id)
+            .where(
+                MecanicoTable.oficina_id == oficina_id,
+                MecanicoTable.ativo == True,  # noqa: E712
+                OSTable.status == "em_andamento",
+            )
+            .distinct()
+        )
+        busy_nomes = {row[0] for row in q8_busy.all()}
+
+        mecanicos_ociosos = [nome for nome in all_nomes if nome not in busy_nomes]
+
         return DashboardData(
             faturamento_mes=faturamento_mes,
             faturamento_mes_anterior=faturamento_mes_anterior,
@@ -179,4 +235,6 @@ class DashboardRepository:
             periodo_inicio=periodo_inicio,
             periodo_fim=periodo_fim,
             taxa_retorno=taxa_retorno,
+            top_mecanico=top_mecanico,
+            mecanicos_ociosos=mecanicos_ociosos,
         )

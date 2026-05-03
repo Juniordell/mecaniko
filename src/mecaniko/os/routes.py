@@ -11,6 +11,8 @@ from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
 from mecaniko.config import get_settings
 from mecaniko.database import get_db, get_engine
+from mecaniko.mecanicos.models import AtribuirMecanicoRequest
+from mecaniko.mecanicos.repository import MecanicoRepository
 from mecaniko.nfse import make_nfse_client
 from mecaniko.os.models import (
     AdicionarItemRequest,
@@ -167,7 +169,7 @@ async def criar_os(
             session,
             oficina_id=oficina.id,
             oficina_nome=getattr(oficina, "nome", "Oficina"),
-            mecanico_id=oficina.id,
+            mecanico_id=None,
             telefone_cliente=body.telefone_cliente,
             placa=body.placa,
             marca=body.marca,
@@ -703,6 +705,34 @@ async def pedir_cotacao(
     svc = CotacaoService()
     result = await svc.pedir(os_row, body)
     return PedirResponse(pedido_id=result["pedido_id"], status=result["status"])
+
+
+# ---------------------------------------------------------------------------
+# Module 7 — Assign mechanic to OS
+# ---------------------------------------------------------------------------
+
+
+@router.patch("/os/{os_id}/mecanico")
+async def atribuir_mecanico(
+    os_id: UUID,
+    req: AtribuirMecanicoRequest,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    os_repo = OSRepository()
+    os_row = await os_repo.find_by_id(session, os_id)
+    if os_row is None or str(os_row.oficina_id) != str(oficina.id):
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    if req.mecanico_id is not None:
+        mec_repo = MecanicoRepository()
+        mec_row = await mec_repo.find_by_id(session, req.mecanico_id)
+        if mec_row is None:
+            raise HTTPException(status_code=422, detail="Mecânico não encontrado nesta oficina")
+
+    os_row.mecanico_id = req.mecanico_id
+    await session.commit()
+    return {"mecanico_id": str(req.mecanico_id) if req.mecanico_id is not None else None}
 
 
 # ---------------------------------------------------------------------------

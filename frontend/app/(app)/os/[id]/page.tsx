@@ -22,6 +22,7 @@ import { ItemRow } from '@/components/os/ItemRow'
 import { PixModal } from '@/components/os/PixModal'
 import { LembreteList } from '@/components/os/LembreteList'
 import { CotacaoPanel } from '@/components/os/CotacaoPanel'
+import { MecanicoSelect } from '@/components/os/MecanicoSelect'
 import { Button } from '@/components/primitives/Button'
 import { Input } from '@/components/primitives/Input'
 import { Spinner } from '@/components/primitives/Spinner'
@@ -160,6 +161,16 @@ export default function OSDetailPage() {
       <div>
         <h2 className="text-xs text-offwhite/40 uppercase tracking-wide mb-2">Áudio de voz</h2>
         <VozUpload osId={id} onProcessing={fetchOS} />
+      </div>
+
+      <div>
+        <h2 className="text-xs text-offwhite/40 uppercase tracking-wide mb-2">Mecânico</h2>
+        <MecanicoSelect
+          osId={os.id}
+          mecanicoId={os.mecanico_id ?? null}
+          mecanicoNome={os.mecanico_nome ?? null}
+          onAtribuir={fetchOS}
+        />
       </div>
 
       <div>

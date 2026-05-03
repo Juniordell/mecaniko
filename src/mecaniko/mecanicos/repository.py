@@ -1,0 +1,43 @@
+"""Repository class for Mecanico ORM operations."""
+
+from uuid import UUID, uuid4
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from mecaniko.mecanicos.db import MecanicoTable
+
+
+class MecanicoRepository:
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        oficina_id: UUID,
+        nome: str,
+        especialidade: str | None,
+    ) -> MecanicoTable:
+        row = MecanicoTable(
+            id=uuid4(),
+            oficina_id=oficina_id,
+            nome=nome,
+            especialidade=especialidade,
+            ativo=True,
+        )
+        session.add(row)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def list_by_oficina(
+        self, session: AsyncSession, oficina_id: UUID
+    ) -> list[MecanicoTable]:
+        result = await session.execute(
+            select(MecanicoTable).where(MecanicoTable.oficina_id == oficina_id)
+        )
+        return list(result.scalars().all())
+
+    async def find_by_id(
+        self, session: AsyncSession, mecanico_id: UUID
+    ) -> MecanicoTable | None:
+        return await session.get(MecanicoTable, mecanico_id)

@@ -18,6 +18,7 @@ from mecaniko.api.routes.health import router as health_router
 from mecaniko.clientes.routes import router as clientes_router
 from mecaniko.config import get_settings
 from mecaniko.dashboard.routes import router as dashboard_router
+from mecaniko.mecanicos.routes import router as mecanicos_router
 from mecaniko.os.routes import router as os_router
 from mecaniko.scheduler import make_scheduler
 
@@ -54,3 +55,4 @@ app.include_router(health_router)
 app.include_router(clientes_router)
 app.include_router(os_router)
 app.include_router(dashboard_router)
+app.include_router(mecanicos_router)

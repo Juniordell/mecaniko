@@ -17,7 +17,7 @@ class OSRepository:
         session: AsyncSession,
         *,
         oficina_id: UUID,
-        mecanico_id: UUID,
+        mecanico_id: UUID | None = None,
         veiculo_id: UUID,
     ) -> OSTable:
         count_result = await session.execute(
