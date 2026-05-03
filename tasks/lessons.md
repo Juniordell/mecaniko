@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-05-02 — Module 7 Mechanic onboarding
+
+- **What went wrong (MagicMock truthy check):** The dashboard route used `if data.top_mecanico is not None` to guard dict access. An older test passes a `MagicMock` for `data` without setting `top_mecanico` — the auto-attribute is truthy, so the guard passed and Pydantic failed trying to coerce MagicMock fields.
+- **Rule:** When a route accesses dict keys on a dataclass field, guard with `isinstance(data.field, dict)` not `is not None`. MagicMocks are truthy and will bypass `None` checks.
+- **What went well:** 22 backend tests + 7 frontend tests passed in two clean implementer passes. The `top_mecanico` dict pattern (repo returns `dict | None`, route constructs Pydantic model) was the right separation.
+
+---
+
 ## 2026-05-02 — Module 3 Parts Quotation (Mecanizou stub)
 
 - **What went well:** All 5 FRs shipped in one pass. Backend (test-writer → implementer) and frontend (test-writer → implementer) ran sequentially — backend was clean in one shot (14/14), frontend was clean in one shot (7/7). The `CotacaoService` abstraction introduced by the test-writer (patching `mecaniko.os.routes.CotacaoService`) was a clean fit for the route handler pattern.

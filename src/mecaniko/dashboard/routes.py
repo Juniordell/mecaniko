@@ -72,5 +72,7 @@ async def get_dashboard(
             if isinstance(data.top_mecanico, dict)
             else None
         ),
-        mecanicos_ociosos=data.mecanicos_ociosos if isinstance(data.mecanicos_ociosos, list) else [],
+        mecanicos_ociosos=(
+            data.mecanicos_ociosos if isinstance(data.mecanicos_ociosos, list) else []
+        ),
     )
