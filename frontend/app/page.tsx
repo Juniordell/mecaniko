@@ -97,6 +97,14 @@ export default function HomePage() {
 
       {/* Footer */}
       <footer className="px-6 py-8 text-center text-offwhite/40 text-sm border-t border-white/10">
+        <div className="flex justify-center gap-4 mb-4">
+          <Link href="/login" className="text-offwhite/60 hover:text-offwhite transition">
+            Entrar
+          </Link>
+          <Link href="/cadastro" className="text-offwhite/60 hover:text-offwhite transition">
+            Criar conta
+          </Link>
+        </div>
         © Mecaniko 2026
       </footer>
     </main>

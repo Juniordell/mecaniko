@@ -1,7 +1,12 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
-const API_KEY = process.env.NEXT_PUBLIC_API_KEY ?? 'pilot-secret-key'
 
-const _auth = () => ({ Authorization: `Bearer ${API_KEY}` })
+const _auth = () => {
+  const key =
+    typeof window !== 'undefined'
+      ? localStorage.getItem('mecaniko_api_key') ?? ''
+      : (process.env.NEXT_PUBLIC_API_KEY ?? 'pilot-secret-key')
+  return { Authorization: `Bearer ${key}` }
+}
 
 async function _json<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
@@ -276,4 +281,30 @@ export async function atribuirMecanico(osId: string, mecanicoId: string | null):
     const detail = await resp.text()
     throw new Error(`${resp.status}: ${detail}`)
   }
+}
+
+export async function loginOficina(email: string, senha: string): Promise<{ api_key: string }> {
+  const resp = await fetch(`${API_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, senha }),
+  })
+  if (!resp.ok) {
+    const status = resp.status
+    throw { status }
+  }
+  return resp.json()
+}
+
+export async function signupOficina(nome: string, email: string, senha: string): Promise<{ api_key: string }> {
+  const resp = await fetch(`${API_URL}/api/auth/signup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome, email, senha }),
+  })
+  if (!resp.ok) {
+    const status = resp.status
+    throw { status }
+  }
+  return resp.json()
 }

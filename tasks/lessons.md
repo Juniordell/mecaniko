@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-05-02 — Module 9 Login/signup UI
+
+- **What went well:** All 12 tests passed in one implementer pass. The `_auth()` dual-path pattern (localStorage for browser, `NEXT_PUBLIC_API_KEY` env var as server-side fallback) cleanly handles SSR without breaking the test environment.
+- **Rule:** When migrating from env-var auth to localStorage auth in Next.js, keep the env-var as a server-side fallback in `_auth()`: `typeof window !== 'undefined' ? localStorage.getItem('mecaniko_api_key') : process.env.NEXT_PUBLIC_API_KEY`. This prevents SSR crashes while tests mock the API layer directly.
+- **Rule:** Auth error objects thrown from `api.ts` must carry a `.status` field (e.g., `throw { status: res.status }`) so page components can branch on `401` vs `409` for appropriate user-facing messages.
+
+---
+
 ## 2026-05-02 — Module 8 Oficina onboarding
 
 - **What went well:** 403 tests passed (16 new + 387 existing) in one implementer pass. The `app.dependency_overrides[get_current_oficina]` pattern in all existing tests meant zero regressions when the real auth switched to a DB lookup.
