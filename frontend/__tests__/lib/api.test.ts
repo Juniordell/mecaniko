@@ -48,6 +48,7 @@ const AUTH_HEADER = 'Bearer pilot-secret-key'
 beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('fetch', vi.fn())
+  localStorage.setItem('mecaniko_api_key', 'pilot-secret-key')
 })
 
 // ---------------------------------------------------------------------------
