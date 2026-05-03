@@ -17,11 +17,10 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from passlib.context import CryptContext
-
 from mecaniko.api.main import app
 from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.os.routes import get_session
+from passlib.context import CryptContext
 
 # ---------------------------------------------------------------------------
 # Constants

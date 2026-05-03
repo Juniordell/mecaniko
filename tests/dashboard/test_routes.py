@@ -17,12 +17,11 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-
 from mecaniko.api.main import app
 from mecaniko.auth import Oficina, get_current_oficina
 
 # These imports will raise ImportError until production code exists.
-from mecaniko.dashboard.repository import DashboardData, DashboardRepository
+from mecaniko.dashboard.repository import DashboardData
 from mecaniko.dashboard.routes import get_session  # will fail until routes.py exists
 
 # ---------------------------------------------------------------------------
@@ -169,7 +168,8 @@ class TestGetDashboard:
 
     @pytest.mark.fast
     async def test_get_dashboard_sem_categoria_mapping(self, client):
-        """NULL tipo_servico in DashboardData.servicos_mes must appear as 'sem_categoria' in response."""
+        """NULL tipo_servico in DashboardData.servicos_mes must appear as 'sem_categoria' in
+        response."""
         # servicos_mes has a raw None entry — route must map it
         data = _dashboard_data(
             servicos_mes=[(None, 1), ("freios", 2)],

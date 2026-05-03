@@ -12,7 +12,6 @@ import pytest
 # These imports WILL fail until production code is written — that is the point.
 from mecaniko.nfse import LoggingNFSeClient, NFSeResult, make_nfse_client  # type: ignore[import]
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
@@ -87,7 +86,6 @@ class TestLoggingNFSeClientEmitir:
     @pytest.mark.fast
     def test_logging_client_emitida_em_is_recent(self, client):
         """emitida_em must be within a few seconds of the current time."""
-        import time
 
         before = datetime.utcnow()
         result = client.emitir(**_emitir_kwargs())
@@ -167,7 +165,8 @@ class TestMakeNFSeClient:
 
     @pytest.mark.fast
     def test_make_nfse_client_returns_logging_when_provider_empty_string(self):
-        """make_nfse_client must return a LoggingNFSeClient when nfse_provider is an empty string."""
+        """make_nfse_client must return a LoggingNFSeClient when nfse_provider is an empty
+        string."""
         from unittest.mock import MagicMock
 
         settings = MagicMock()

@@ -9,9 +9,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-
 from mecaniko.api.main import app
-
 
 # ---------------------------------------------------------------------------
 # TestLifespanScheduler

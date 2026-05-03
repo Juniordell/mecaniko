@@ -100,7 +100,12 @@ class TestPostItem:
         """POST with tipo=peca and quantidade=2, valor_unitario=45 must return 201
         with valor_total=90.00 computed server-side."""
         os_row = _os_row(status="rascunho")
-        item = _item_row(tipo="peca", quantidade=Decimal("2.00"), valor_unitario=Decimal("45.00"), valor_total=Decimal("90.00"))
+        item = _item_row(
+            tipo="peca",
+            quantidade=Decimal("2.00"),
+            valor_unitario=Decimal("45.00"),
+            valor_total=Decimal("90.00"),
+        )
         updated_os = _os_row(status="rascunho")
         updated_os.total_pecas = Decimal("90.00")
         updated_os.total = Decimal("90.00")
@@ -260,7 +265,11 @@ class TestPostItem:
         assert resp.status_code == 201
         # add_item must have been called with valor_total=30.00 (3 × 10), not 999
         call_kwargs = mock_repo_cls.return_value.add_item.call_args
-        passed_item_data = call_kwargs.args[2] if len(call_kwargs.args) >= 3 else call_kwargs.kwargs.get("item_data", {})
+        passed_item_data = (
+            call_kwargs.args[2]
+            if len(call_kwargs.args) >= 3
+            else call_kwargs.kwargs.get("item_data", {})
+        )
         assert Decimal(str(passed_item_data.get("valor_total", "0"))) == Decimal("30.00")
 
     @pytest.mark.fast

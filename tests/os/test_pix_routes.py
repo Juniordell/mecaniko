@@ -92,8 +92,8 @@ class TestGetPixHappyPath:
 
         with (
             patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
-            patch("mecaniko.os.routes.build_pix_payload", return_value="000201FAKEPAYLOAD6304ABCD") as mock_payload,
-            patch("mecaniko.os.routes.build_pix_qr", return_value="FAKEBASE64QR==") as mock_qr,
+            patch("mecaniko.os.routes.build_pix_payload", return_value="000201FAKEPAYLOAD6304ABCD"),
+            patch("mecaniko.os.routes.build_pix_qr", return_value="FAKEBASE64QR=="),
         ):
             mock_repo_cls.return_value.find_by_id = AsyncMock(return_value=os_row)
 

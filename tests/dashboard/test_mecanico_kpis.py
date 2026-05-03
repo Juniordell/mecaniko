@@ -17,19 +17,17 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
 
-import pytest
-
-# These imports will raise ImportError until production code exists.
-from mecaniko.dashboard.repository import DashboardData, DashboardRepository
-
 # Register all ORM tables on Base.metadata before init_db runs.
 import mecaniko.clientes.db  # noqa: F401
-import mecaniko.os.db  # noqa: F401
 
 # This import will raise ImportError until the implementer creates the module.
 import mecaniko.mecanicos.db  # noqa: F401
-
+import mecaniko.os.db  # noqa: F401
+import pytest
 from mecaniko.clientes.db import ClienteTable, VeiculoTable
+
+# These imports will raise ImportError until production code exists.
+from mecaniko.dashboard.repository import DashboardData, DashboardRepository
 from mecaniko.database import get_engine, get_session_factory, init_db
 
 # This import will raise ImportError until the implementer creates MecanicoTable.

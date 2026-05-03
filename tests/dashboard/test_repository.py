@@ -15,16 +15,14 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
 
-import pytest
-
-# These imports will raise ImportError until production code exists.
-from mecaniko.dashboard.repository import DashboardData, DashboardRepository
-
 # Register all ORM tables on Base.metadata before init_db runs.
 import mecaniko.clientes.db  # noqa: F401
 import mecaniko.os.db  # noqa: F401
-
+import pytest
 from mecaniko.clientes.db import ClienteTable, VeiculoTable
+
+# These imports will raise ImportError until production code exists.
+from mecaniko.dashboard.repository import DashboardData, DashboardRepository
 from mecaniko.database import get_engine, get_session_factory, init_db
 from mecaniko.os.db import OSTable
 
@@ -191,7 +189,8 @@ class TestRevenue:
         assert data.faturamento_mes == Decimal("0.00")
 
     async def test_faturamento_mes_anterior_uses_last_month(self, db_session):
-        """A paid OS created last month must appear in faturamento_mes_anterior, not faturamento_mes."""
+        """A paid OS created last month must appear in faturamento_mes_anterior, not
+        faturamento_mes."""
         oficina_id = uuid4()
         cliente = _make_cliente(oficina_id)
         veiculo = _make_veiculo(cliente.id, oficina_id)
@@ -322,7 +321,8 @@ class TestPipeline:
         assert data.os_em_andamento == 2
 
     async def test_os_concluidas_mes_counts_concluida_and_pago_this_month(self, db_session):
-        """OS with status 'concluida' or 'pago' created this month must be counted in os_concluidas_mes."""
+        """OS with status 'concluida' or 'pago' created this month must be counted in
+        os_concluidas_mes."""
         oficina_id = uuid4()
         cliente = _make_cliente(oficina_id)
         veiculo = _make_veiculo(cliente.id, oficina_id)

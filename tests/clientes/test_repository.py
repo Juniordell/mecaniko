@@ -8,13 +8,12 @@ those modules.
 
 from uuid import uuid4
 
-import pytest
-from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
-from mecaniko.database import get_engine, get_session_factory, init_db
-
 # Ensure all ORM table definitions are registered on Base.metadata before init_db
 import mecaniko.clientes.db  # noqa: F401
 import mecaniko.os.db  # noqa: F401
+import pytest
+from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
+from mecaniko.database import get_engine, get_session_factory, init_db
 
 IN_MEMORY_URL = "sqlite+aiosqlite:///:memory:"
 
@@ -203,9 +202,7 @@ class TestClienteRepositoryStats:
         from datetime import datetime, timezone
         from uuid import uuid4 as _uuid4
 
-        from mecaniko.clientes.repository import ClienteStats
         from mecaniko.os.db import OSTable
-        from mecaniko.os.repository import OSRepository
 
         cliente_repo = ClienteRepository()
         veiculo_repo = VeiculoRepository()
@@ -303,7 +300,9 @@ class TestClienteRepositoryStats:
         assert len(result) == 1
         # Must NOT pick up t_rascunho — only the concluida timestamp counts
         assert result[0].ultima_visita is not None
-        assert result[0].ultima_visita.replace(tzinfo=timezone.utc) == t_concluida.replace(tzinfo=timezone.utc)
+        assert result[0].ultima_visita.replace(tzinfo=timezone.utc) == t_concluida.replace(
+            tzinfo=timezone.utc
+        )
 
     async def test_list_with_stats_ultima_visita_none_when_no_concluida(self, db_session):
         """ultima_visita must be None when no OS with status='concluida' exists for the client."""
@@ -348,7 +347,8 @@ class TestClienteRepositoryStats:
         assert result[0].ultima_visita is None
 
     async def test_get_with_vehicles_returns_none_for_wrong_oficina(self, db_session):
-        """get_with_vehicles() must return None when the client exists but in a different oficina."""
+        """get_with_vehicles() must return None when the client exists but in a different
+        oficina."""
         cliente_repo = ClienteRepository()
         oficina_a = uuid4()
         oficina_b = uuid4()
@@ -510,7 +510,8 @@ class TestVeiculoRepositoryHistory:
         assert len(os_list) == 2
 
     async def test_find_by_placa_with_history_os_sorted_newest_first(self, db_session):
-        """OS list returned by find_by_placa_with_history() must be sorted newest criado_em first."""
+        """OS list returned by find_by_placa_with_history() must be sorted newest criado_em
+        first."""
         from datetime import datetime, timezone
 
         from mecaniko.os.db import OSTable
@@ -573,7 +574,8 @@ class TestVeiculoRepositoryHistory:
         assert os_list[0].criado_em >= os_list[1].criado_em
 
     async def test_create_for_oficina_raises_on_duplicate_placa(self, db_session):
-        """create_for_oficina() must raise ValueError('Placa já cadastrada nesta oficina') on duplicate."""
+        """create_for_oficina() must raise ValueError('Placa já cadastrada nesta oficina')
+        on duplicate."""
         cliente_repo = ClienteRepository()
         veiculo_repo = VeiculoRepository()
         oficina_id = uuid4()

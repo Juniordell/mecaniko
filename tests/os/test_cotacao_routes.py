@@ -15,7 +15,6 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-
 from mecaniko.api.main import app
 from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.os.routes import get_session
@@ -208,7 +207,9 @@ class TestGetCotacao:
 
         assert resp.status_code == 200
         data = resp.json()
-        required_fields = {"supplier_name", "part_description", "part_number", "price", "availability"}
+        required_fields = {
+            "supplier_name", "part_description", "part_number", "price", "availability"
+        }
         for item in data["results"]:
             missing = required_fields - set(item.keys())
             assert not missing, (

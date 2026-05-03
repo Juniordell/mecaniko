@@ -10,7 +10,7 @@ FR-02: POST /api/os/{id}/concluir route computes pix payload and passes it to th
 """
 
 from decimal import Decimal
-from unittest.mock import AsyncMock, MagicMock, patch, call
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
 import pytest
@@ -21,7 +21,6 @@ from mecaniko.os.routes import get_session
 from mecaniko.os.service import OSService
 
 # This import WILL fail RED until the implementer adds TEMPLATE_PIX to templates.py
-from mecaniko.os.templates import TEMPLATE_PIX  # type: ignore[attr-defined]
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -269,8 +268,13 @@ class TestConcluirRoutePixPayload:
         with (
             patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
             patch("mecaniko.os.routes._service") as mock_service_factory,
-            patch("mecaniko.os.routes._get_cliente_telefone", new=AsyncMock(return_value="11999999999")),
-            patch("mecaniko.os.routes.build_pix_payload", return_value="FAKEPAYLOAD") as mock_build_payload,
+            patch(
+                "mecaniko.os.routes._get_cliente_telefone",
+                new=AsyncMock(return_value="11999999999"),
+            ),
+            patch(
+                "mecaniko.os.routes.build_pix_payload", return_value="FAKEPAYLOAD"
+            ) as mock_build_payload,
             patch("mecaniko.os.routes.build_pix_qr", return_value="FAKEQR=="),
         ):
             mock_repo_cls.return_value.find_by_id = AsyncMock(return_value=os_row)
@@ -278,7 +282,7 @@ class TestConcluirRoutePixPayload:
             mock_svc.concluir = AsyncMock(return_value=None)
             mock_service_factory.return_value = mock_svc
 
-            resp = await client.post(
+            await client.post(
                 f"/api/os/{_OS_ID}/concluir",
                 headers={"Authorization": f"Bearer {_PILOT_KEY}"},
             )
@@ -299,8 +303,13 @@ class TestConcluirRoutePixPayload:
         with (
             patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
             patch("mecaniko.os.routes._service") as mock_service_factory,
-            patch("mecaniko.os.routes._get_cliente_telefone", new=AsyncMock(return_value="11999999999")),
-            patch("mecaniko.os.routes.build_pix_payload", return_value="FAKEPAYLOAD") as mock_build_payload,
+            patch(
+                "mecaniko.os.routes._get_cliente_telefone",
+                new=AsyncMock(return_value="11999999999"),
+            ),
+            patch(
+                "mecaniko.os.routes.build_pix_payload", return_value="FAKEPAYLOAD"
+            ) as mock_build_payload,
             patch("mecaniko.os.routes.build_pix_qr", return_value="FAKEQR=="),
         ):
             mock_repo_cls.return_value.find_by_id = AsyncMock(return_value=os_row)
@@ -308,7 +317,7 @@ class TestConcluirRoutePixPayload:
             mock_svc.concluir = AsyncMock(return_value=None)
             mock_service_factory.return_value = mock_svc
 
-            resp = await client.post(
+            await client.post(
                 f"/api/os/{_OS_ID}/concluir",
                 headers={"Authorization": f"Bearer {_PILOT_KEY}"},
             )
@@ -321,7 +330,8 @@ class TestConcluirRoutePixPayload:
 
     @pytest.mark.fast
     async def test_concluir_route_passes_pix_copia_cola_to_service(self, client, mock_session):
-        """service.concluir() must be called with pix_copia_cola equal to build_pix_payload return value.
+        """service.concluir() must be called with pix_copia_cola equal to build_pix_payload
+        return value.
 
         Fails RED because the current concluir route does not pass pix_copia_cola to the service.
         """
@@ -331,7 +341,10 @@ class TestConcluirRoutePixPayload:
         with (
             patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
             patch("mecaniko.os.routes._service") as mock_service_factory,
-            patch("mecaniko.os.routes._get_cliente_telefone", new=AsyncMock(return_value="11999999999")),
+            patch(
+                "mecaniko.os.routes._get_cliente_telefone",
+                new=AsyncMock(return_value="11999999999"),
+            ),
             patch("mecaniko.os.routes.build_pix_payload", return_value=fake_payload),
             patch("mecaniko.os.routes.build_pix_qr", return_value="FAKEQR=="),
         ):
@@ -340,7 +353,7 @@ class TestConcluirRoutePixPayload:
             mock_svc.concluir = AsyncMock(return_value=None)
             mock_service_factory.return_value = mock_svc
 
-            resp = await client.post(
+            await client.post(
                 f"/api/os/{_OS_ID}/concluir",
                 headers={"Authorization": f"Bearer {_PILOT_KEY}"},
             )
@@ -364,7 +377,10 @@ class TestConcluirRoutePixPayload:
         with (
             patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
             patch("mecaniko.os.routes._service") as mock_service_factory,
-            patch("mecaniko.os.routes._get_cliente_telefone", new=AsyncMock(return_value="11999999999")),
+            patch(
+                "mecaniko.os.routes._get_cliente_telefone",
+                new=AsyncMock(return_value="11999999999"),
+            ),
             patch("mecaniko.os.routes.build_pix_payload", return_value="FAKEPAYLOAD"),
             patch("mecaniko.os.routes.build_pix_qr", return_value="FAKEQR=="),
         ):

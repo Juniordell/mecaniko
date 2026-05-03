@@ -116,7 +116,8 @@ class TestListarClientes:
 
     @pytest.mark.fast
     async def test_returns_dias_desde_ultima_visita(self, client):
-        """Each ClienteListItem must include dias_desde_ultima_visita as an integer when ultima_visita is set."""
+        """Each ClienteListItem must include dias_desde_ultima_visita as an integer when
+        ultima_visita is set."""
         ultima = datetime.now(timezone.utc) - timedelta(days=30)
         stats = _cliente_stats(total_os=1, ultima_visita=ultima)
         with patch("mecaniko.clientes.routes.ClienteRepository") as mock_repo_cls:
@@ -437,7 +438,8 @@ class TestCriarOSWithNomeCliente:
 
     @pytest.mark.fast
     async def test_nome_cliente_used_when_client_is_new(self, mock_session):
-        """When a new client is created via POST /api/os, ClienteTable.nome must equal nome_cliente."""
+        """When a new client is created via POST /api/os, ClienteTable.nome must equal
+        nome_cliente."""
         from mecaniko.os.routes import get_session as os_get_session
 
         oficina = Oficina(id=_OFICINA_ID)
@@ -475,14 +477,12 @@ class TestCriarOSWithNomeCliente:
     @pytest.mark.fast
     async def test_nome_cliente_ignored_when_client_exists(self, mock_session):
         """When an existing client is found, nome_cliente must NOT overwrite the stored nome."""
-        from mecaniko.os.repository import OSRepository
         from mecaniko.os.routes import get_session as os_get_session
-        from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
 
         oficina = Oficina(id=_OFICINA_ID)
 
         existing_cliente = _cliente_row(nome="Nome Original")
-        existing_veiculo = _veiculo_row(cliente_id=existing_cliente.id)
+        _veiculo_row(cliente_id=existing_cliente.id)
 
         os_row = MagicMock()
         os_row.id = uuid4()
