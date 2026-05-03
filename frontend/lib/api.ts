@@ -308,3 +308,27 @@ export async function signupOficina(nome: string, email: string, senha: string):
   }
   return resp.json()
 }
+
+export interface OficinaMeResponse {
+  nome: string
+  email: string
+  pix_key: string | null
+  cnpj: string | null
+}
+
+export async function getMe(): Promise<OficinaMeResponse> {
+  const resp = await fetch(`${API_URL}/api/auth/me`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function patchMe(data: { nome?: string; pix_key?: string | null; cnpj?: string | null }): Promise<OficinaMeResponse> {
+  const resp = await fetch(`${API_URL}/api/auth/me`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(data),
+  })
+  return _json(resp)
+}

@@ -5,6 +5,13 @@
 
 ---
 
+## 2026-05-03 — Module 10 Configurações da Oficina
+
+- **What went well:** All 5 tests passed in one implementer pass. Smallest module so far — no backend work needed since PATCH /api/auth/me was already tested in Module 8.
+- **Rule:** When a settings page reuses an already-tested endpoint, skip backend tests entirely — only write frontend tests covering the UI contract.
+
+---
+
 ## 2026-05-02 — Module 9 Login/signup UI
 
 - **What went well:** All 12 tests passed in one implementer pass. The `_auth()` dual-path pattern (localStorage for browser, `NEXT_PUBLIC_API_KEY` env var as server-side fallback) cleanly handles SSR without breaking the test environment.

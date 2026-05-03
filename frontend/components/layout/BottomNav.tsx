@@ -7,6 +7,7 @@ const links = [
   { href: '/os', label: 'OS' },
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/clientes', label: 'Clientes' },
+  { href: '/configuracoes', label: 'Configurações' },
 ]
 
 export function BottomNav() {
