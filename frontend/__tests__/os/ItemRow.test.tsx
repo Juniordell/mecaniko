@@ -29,7 +29,7 @@ describe('ItemRow', () => {
 
   it('renders the valor_total', () => {
     render(<ItemRow item={itemBase} onEdit={onEdit} onDelete={onDelete} editable={true} />)
-    expect(screen.getByText('120.00')).toBeInTheDocument()
+    expect(screen.getByText('R$ 120,00')).toBeInTheDocument()
   })
 
   it('renders valor_total for a peca item', () => {
@@ -41,7 +41,7 @@ describe('ItemRow', () => {
       valor_total: '45.90',
     }
     render(<ItemRow item={peca} onEdit={onEdit} onDelete={onDelete} editable={true} />)
-    expect(screen.getByText('45.90')).toBeInTheDocument()
+    expect(screen.getByText('R$ 45,90')).toBeInTheDocument()
   })
 
   it('shows edit and delete buttons when editable is true', () => {

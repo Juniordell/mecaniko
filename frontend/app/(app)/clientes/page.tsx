@@ -35,15 +35,13 @@ export default function ClientesPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-line mb-5">
+      <div className="flex gap-1 border-b border-line mb-0">
         {([['todos', 'Todos'], ['retorno', 'Para retorno']] as [Tab, string][]).map(([t, l]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] font-medium border-b-2 -mb-px transition-colors ${
-              tab === t
-                ? 'text-gunmetal border-gunmetal'
-                : 'text-mute border-transparent hover:text-gunmetal'
+              tab === t ? 'text-gunmetal border-gunmetal' : 'text-mute border-transparent hover:text-gunmetal'
             }`}
           >
             {l}
@@ -51,13 +49,49 @@ export default function ClientesPage() {
         ))}
       </div>
 
-      {loading && <Spinner />}
-      {error && <p className="text-sm text-red-500">Erro: {error}</p>}
+      {loading && <div className="pt-8"><Spinner /></div>}
+      {error && <p className="pt-4 text-sm text-red-500">Erro: {error}</p>}
       {!loading && !error && clientes.length === 0 && (
-        <div className="text-center py-12 text-mute text-sm">Nenhum cliente.</div>
+        <div className="text-center py-16 text-mute text-[13px]">Nenhum cliente.</div>
       )}
 
-      <div className="space-y-2">
+      {/* Desktop table */}
+      {clientes.length > 0 && (
+        <div className="hidden md:block bg-surface border border-line rounded-lg overflow-hidden mt-4">
+          <div className="grid text-[11px] uppercase tracking-widest font-semibold text-mute bg-surface-2 px-4 py-2.5"
+            style={{ gridTemplateColumns: '40px 1.2fr 1fr 1fr 120px 80px' }}>
+            <span></span>
+            <span>Nome</span>
+            <span>WhatsApp</span>
+            <span>Última OS</span>
+            <span className="text-right">Total LTV</span>
+            <span className="text-right">OS</span>
+          </div>
+          {clientes.map((c) => {
+            const initials = c.nome.split(' ').map((p) => p[0]).slice(0, 2).join('')
+            return (
+              <Link
+                key={c.id}
+                href={`/clientes/${c.id}`}
+                className="grid items-center px-4 py-3 border-t border-line-soft hover:bg-bg transition-colors"
+                style={{ gridTemplateColumns: '40px 1.2fr 1fr 1fr 120px 80px' }}
+              >
+                <div className="w-7 h-7 rounded-full bg-gunmetal text-white flex items-center justify-center text-[11px] font-semibold">
+                  {initials}
+                </div>
+                <span className="text-[13px] font-medium text-gunmetal">{c.nome}</span>
+                <span className="font-mono text-[12px] text-body">{c.telefone}</span>
+                <span className="text-[12px] text-mute">{c.ultima_visita ?? '—'}</span>
+                <span className="font-mono text-[13px] font-medium text-gunmetal text-right">{c.total_gasto}</span>
+                <span className="font-mono text-[13px] text-mute text-right">{c.total_os}</span>
+              </Link>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Mobile cards */}
+      <div className="md:hidden mt-4 space-y-2">
         {clientes.map((c) => (
           <Link key={c.id} href={`/clientes/${c.id}`}>
             <ClienteCard cliente={c} />
