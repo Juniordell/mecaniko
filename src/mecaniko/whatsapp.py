@@ -11,6 +11,51 @@ logger = logging.getLogger(__name__)
 
 TWILIO_API_URL = "https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
 
+# Human-readable Portuguese messages for each template.
+# Variables are substituted using {1}, {2}, {3} keys from build_vars().
+_MESSAGES: dict[str, str] = {
+    "os_chegada_confirmada": (
+        "Olá! Confirmamos a chegada do {2} na {1}. "
+        "Em breve iniciaremos o diagnóstico. 🔧"
+    ),
+    "os_aprovacao_link": (
+        "Seu orçamento do {1} está pronto: {2}.\n\n"
+        "Acesse o link para aprovar item por item:\n{3}"
+    ),
+    "os_aprovacao_confirmada": (
+        "Orçamento aprovado! ✅ Vamos iniciar o serviço no {1}. "
+        "Total aprovado: {2}."
+    ),
+    "os_diagnostico_iniciado": (
+        "Serviço iniciado no {1} pelo mecânico {2}. "
+        "Avisaremos quando concluído. 🔧"
+    ),
+    "os_veiculo_pronto": (
+        "Seu {1} está pronto! 🎉 Total: {2}. "
+        "Pode buscar quando quiser."
+    ),
+    "os_pagamento_confirmado": (
+        "Pagamento de {1} confirmado. ✅ "
+        "Obrigado pela confiança! Até a próxima."
+    ),
+    "os_lembrete_revisao": (
+        "Olá! Já faz {2} dias desde a última visita do seu {1}. "
+        "Que tal agendar uma revisão preventiva? 🔧"
+    ),
+    "os_pix_cobranca": (
+        "Cobrança do {1}: {2}.\n\n"
+        "Pix copia e cola:\n{3}"
+    ),
+}
+
+
+def _render_body(template: str, variables: dict | None) -> str:
+    text = _MESSAGES.get(template, template)
+    if variables:
+        for key, val in variables.items():
+            text = text.replace(f"{{{key}}}", str(val))
+    return text
+
 
 class LoggingWhatsAppClient:
     def send_template(self, to: str, template: str, variables: dict | None = None) -> None:
@@ -31,7 +76,7 @@ class TwilioWhatsAppClient:
         payload = {
             "From": self._from,
             "To": to_wa,
-            "Body": f"{template}:{variables or {}}",
+            "Body": _render_body(template, variables),
         }
         last_exc: Exception | None = None
         delays = [1, 2, 4]
