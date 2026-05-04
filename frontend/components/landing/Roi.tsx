@@ -2,6 +2,25 @@
 
 import { useState } from 'react'
 
+function Slider({ label, value, min, max, step, onChange, format }: {
+  label: string; value: number; min: number; max: number; step: number
+  onChange: (v: number) => void; format?: (v: number) => string
+}) {
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+        <div style={{ fontSize: 13, color: 'var(--body)' }}>{label}</div>
+        <div className="num" style={{ fontSize: 14, fontWeight: 600, color: 'var(--gunmetal)' }}>
+          {format ? format(value) : value}
+        </div>
+      </div>
+      <input type="range" min={min} max={max} step={step} value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        style={{ width: '100%', accentColor: 'var(--yellow-deep)' }} />
+    </div>
+  )
+}
+
 export function ROICalculator() {
   const [boxes, setBoxes] = useState(6)
   const [tickets, setTickets] = useState(80)
@@ -13,25 +32,6 @@ export function ROICalculator() {
   const retornoSaving = Math.round(8 * ticket)
   const total = cotaSaving + flowSaving + retornoSaving
   const fmt = (n: number) => 'R$ ' + n.toLocaleString('pt-BR')
-
-  function Slider({ label, value, min, max, step, onChange, format }: {
-    label: string; value: number; min: number; max: number; step: number
-    onChange: (v: number) => void; format?: (v: number) => string
-  }) {
-    return (
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-          <div style={{ fontSize: 13, color: 'var(--body)' }}>{label}</div>
-          <div className="num" style={{ fontSize: 14, fontWeight: 600, color: 'var(--gunmetal)' }}>
-            {format ? format(value) : value}
-          </div>
-        </div>
-        <input type="range" min={min} max={max} step={step} value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-          style={{ width: '100%', accentColor: 'var(--yellow-deep)' }} />
-      </div>
-    )
-  }
 
   return (
     <section className="section" id="roi">
