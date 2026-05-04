@@ -56,10 +56,10 @@ export default function DashboardPage() {
           <h2 className="text-sm font-semibold mb-2 text-offwhite/70">Top Clientes</h2>
           <div className="space-y-1">
             {data.top_clientes.map((c) => (
-              <div key={c.cliente_id} className="flex justify-between text-sm bg-white/5 rounded p-2">
-                <span>{c.cliente_nome}</span>
-                <span className="text-yellow">{c.total_gasto}</span>
-                <span className="text-offwhite/50">{c.total_os} OS</span>
+              <div key={c.cliente_id} className="flex items-center gap-2 text-sm bg-white/5 rounded p-2">
+                <span className="flex-1 min-w-0 truncate">{c.cliente_nome}</span>
+                <span className="text-yellow shrink-0">{c.total_gasto}</span>
+                <span className="text-offwhite/50 shrink-0">{c.total_os} OS</span>
               </div>
             ))}
           </div>

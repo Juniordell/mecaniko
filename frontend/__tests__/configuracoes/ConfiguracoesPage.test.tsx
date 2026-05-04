@@ -71,7 +71,7 @@ describe('ConfiguracoesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /salvar/i }))
 
     await waitFor(() => {
-      expect(screen.getByText(/salvo!/i)).toBeInTheDocument()
+      expect(screen.getByText(/configurações salvas/i)).toBeInTheDocument()
     })
   })
 
@@ -87,7 +87,7 @@ describe('ConfiguracoesPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /salvar/i }))
 
-    expect(screen.getByRole('button', { name: /salvar/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /salvando/i })).toBeDisabled()
   })
 
   it('renders_nome_pixkey_cnpj_inputs', async () => {

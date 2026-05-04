@@ -6,11 +6,11 @@ interface KpiCardProps {
 
 export function KpiCard({ label, value, trend }: KpiCardProps) {
   return (
-    <div className="bg-gunmetal rounded-lg p-4 space-y-1">
-      <p className="text-xs text-offwhite/60 uppercase tracking-wide">{label}</p>
-      <p className="text-2xl font-semibold text-offwhite">{value}</p>
+    <div className="bg-white/5 rounded-lg p-3 space-y-1">
+      <p className="text-xs text-offwhite/60 uppercase tracking-wide leading-tight">{label}</p>
+      <p className="text-xl font-semibold text-offwhite truncate">{value}</p>
       {trend !== undefined && (
-        <p data-testid="kpi-trend" className="text-sm text-yellow">
+        <p data-testid="kpi-trend" className="text-xs text-yellow">
           {trend}
         </p>
       )}

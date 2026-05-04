@@ -12,7 +12,7 @@ export function PixModal({ open, onClose, pix }: PixModalProps) {
 
   return (
     <div data-testid="pix-modal" className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-      <div className="bg-gunmetal rounded-xl p-6 max-w-sm w-full space-y-4 text-offwhite">
+      <div className="bg-gunmetal rounded-xl p-6 max-w-sm w-full mx-4 space-y-4 text-offwhite">
         <img
           src={`data:image/png;base64,${pix.qr_image_base64}`}
           alt="QR Pix"
