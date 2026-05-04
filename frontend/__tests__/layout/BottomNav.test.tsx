@@ -45,34 +45,36 @@ describe('BottomNav', () => {
     expect(screen.getByRole('link', { name: /Clientes/i })).toHaveAttribute('href', '/clientes')
   })
 
-  it('active link for /os has a visually distinct class', () => {
+  it('active link for /os has a visually distinct label class', () => {
     mockUsePathname.mockReturnValue('/os')
     render(<BottomNav />)
     const osLink = screen.getByRole('link', { name: /OS/i })
-    // The active link must carry the yellow highlight class
-    expect(osLink).toHaveClass('text-yellow')
+    const label = osLink.querySelector('span')
+    expect(label).toHaveClass('text-gunmetal')
   })
 
-  it('active link for /dashboard has a visually distinct class', () => {
+  it('active link for /dashboard has a visually distinct label class', () => {
     mockUsePathname.mockReturnValue('/dashboard')
     render(<BottomNav />)
     const dashLink = screen.getByRole('link', { name: /Dashboard/i })
-    expect(dashLink).toHaveClass('text-yellow')
+    const label = dashLink.querySelector('span')
+    expect(label).toHaveClass('text-gunmetal')
   })
 
-  it('active link for /clientes has a visually distinct class', () => {
+  it('active link for /clientes has a visually distinct label class', () => {
     mockUsePathname.mockReturnValue('/clientes')
     render(<BottomNav />)
     const clientesLink = screen.getByRole('link', { name: /Clientes/i })
-    expect(clientesLink).toHaveClass('text-yellow')
+    const label = clientesLink.querySelector('span')
+    expect(label).toHaveClass('text-gunmetal')
   })
 
-  it('inactive links do not have the active class when /os is active', () => {
+  it('inactive links have muted label when /os is active', () => {
     mockUsePathname.mockReturnValue('/os')
     render(<BottomNav />)
     const dashLink = screen.getByRole('link', { name: /Dashboard/i })
     const clientesLink = screen.getByRole('link', { name: /Clientes/i })
-    expect(dashLink).not.toHaveClass('text-yellow')
-    expect(clientesLink).not.toHaveClass('text-yellow')
+    expect(dashLink.querySelector('span')).toHaveClass('text-mute')
+    expect(clientesLink.querySelector('span')).toHaveClass('text-mute')
   })
 })

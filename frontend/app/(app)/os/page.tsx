@@ -5,11 +5,10 @@ import Link from 'next/link'
 import type { OrdemServico, OSStatus } from '@/lib/types'
 import { getOSList } from '@/lib/api'
 import { OSCard } from '@/components/os/OSCard'
-import { Button } from '@/components/primitives/Button'
 import { Spinner } from '@/components/primitives/Spinner'
 
 const TABS: { label: string; status: OSStatus | 'all' }[] = [
-  { label: 'Todos', status: 'all' },
+  { label: 'Todas', status: 'all' },
   { label: 'Rascunho', status: 'rascunho' },
   { label: 'Em andamento', status: 'em_andamento' },
   { label: 'Concluídas', status: 'concluida' },
@@ -29,41 +28,66 @@ export default function OSListPage() {
   }, [])
 
   const filtered = tab === 'all' ? orders : orders.filter((o) => o.status === tab)
+  const counts = Object.fromEntries(
+    TABS.map(({ status }) => [status, status === 'all' ? orders.length : orders.filter((o) => o.status === status).length])
+  )
 
   return (
-    <main className="min-h-screen bg-gunmetal text-offwhite p-4 max-w-lg mx-auto">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-lg font-semibold">Ordens de Serviço</h1>
+    <div className="p-4 md:p-7">
+      <div className="flex items-start justify-between mb-6">
+        <div>
+          <h1 className="text-[22px] font-bold text-gunmetal tracking-tight">Ordens de Serviço</h1>
+          <p className="text-[13px] text-mute mt-1">{orders.length} OS · R$ {orders.reduce((s, o) => s + Number(o.total), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} em aberto</p>
+        </div>
+        <Link
+          href="/os/novo"
+          className="hidden md:flex items-center gap-1.5 h-9 px-3.5 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors"
+        >
+          + Nova OS
+        </Link>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto mb-4">
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-line mb-5 overflow-x-auto">
         {TABS.map(({ label, status }) => (
           <button
             key={status}
             onClick={() => setTab(status)}
-            className={`text-xs px-3 py-1.5 rounded-full whitespace-nowrap ${
-              tab === status ? 'bg-yellow text-gunmetal font-semibold' : 'bg-white/10 text-offwhite'
+            className={`flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap border-b-2 -mb-px transition-colors ${
+              tab === status
+                ? 'text-gunmetal border-gunmetal'
+                : 'text-mute border-transparent hover:text-gunmetal'
             }`}
           >
             {label}
+            <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${
+              tab === status ? 'bg-gunmetal text-white' : 'bg-surface-2 text-mute'
+            }`}>
+              {counts[status]}
+            </span>
           </button>
         ))}
       </div>
 
       {loading && <Spinner />}
-      {error && <p className="text-sm text-red-400">Erro: {error}</p>}
+      {error && <p className="text-sm text-red-500">Erro: {error}</p>}
       {!loading && !error && filtered.length === 0 && (
-        <p className="text-sm text-offwhite/50 text-center mt-12">Nenhuma OS.</p>
+        <div className="text-center py-12 text-mute text-sm">Nenhuma OS.</div>
       )}
-      <div className="space-y-3">
+
+      <div className="space-y-2.5">
         {filtered.map((os) => (
           <OSCard key={os.id} os={os} />
         ))}
       </div>
 
-      <Link href="/os/novo" className="fixed bottom-24 right-4">
-        <Button className="rounded-full w-14 h-14 text-2xl shadow-lg">+</Button>
+      {/* Mobile FAB */}
+      <Link
+        href="/os/novo"
+        className="md:hidden fixed bottom-20 right-4 flex items-center justify-center w-14 h-14 bg-gunmetal text-white text-2xl rounded-full shadow-xl hover:bg-black transition-colors z-40"
+      >
+        +
       </Link>
-    </main>
+    </div>
   )
 }

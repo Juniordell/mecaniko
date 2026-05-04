@@ -26,35 +26,44 @@ export default function ClientesPage() {
   }, [tab])
 
   return (
-    <main className="min-h-screen bg-gunmetal text-offwhite p-4 max-w-lg mx-auto">
-      <h1 className="text-lg font-semibold mb-4">Clientes</h1>
+    <div className="p-4 md:p-7">
+      <div className="flex items-start justify-between mb-6">
+        <div>
+          <h1 className="text-[22px] font-bold text-gunmetal tracking-tight">Clientes</h1>
+          <p className="text-[13px] text-mute mt-1">{clientes.length} clientes</p>
+        </div>
+      </div>
 
-      <div className="flex gap-2 mb-4">
-        {(['todos', 'retorno'] as Tab[]).map((t) => (
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-line mb-5">
+        {([['todos', 'Todos'], ['retorno', 'Para retorno']] as [Tab, string][]).map(([t, l]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`text-xs px-4 py-1.5 rounded-full capitalize ${
-              tab === t ? 'bg-yellow text-gunmetal font-semibold' : 'bg-white/10 text-offwhite'
+            className={`flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] font-medium border-b-2 -mb-px transition-colors ${
+              tab === t
+                ? 'text-gunmetal border-gunmetal'
+                : 'text-mute border-transparent hover:text-gunmetal'
             }`}
           >
-            {t === 'todos' ? 'Todos' : 'Retorno'}
+            {l}
           </button>
         ))}
       </div>
 
       {loading && <Spinner />}
-      {error && <p className="text-sm text-red-400">Erro: {error}</p>}
+      {error && <p className="text-sm text-red-500">Erro: {error}</p>}
       {!loading && !error && clientes.length === 0 && (
-        <p className="text-sm text-offwhite/50 text-center mt-12">Nenhum cliente.</p>
+        <div className="text-center py-12 text-mute text-sm">Nenhum cliente.</div>
       )}
-      <div className="space-y-3">
+
+      <div className="space-y-2">
         {clientes.map((c) => (
           <Link key={c.id} href={`/clientes/${c.id}`}>
             <ClienteCard cliente={c} />
           </Link>
         ))}
       </div>
-    </main>
+    </div>
   )
 }

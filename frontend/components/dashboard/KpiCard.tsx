@@ -2,17 +2,18 @@ interface KpiCardProps {
   label: string
   value: string
   trend?: string
+  trendUp?: boolean
 }
 
-export function KpiCard({ label, value, trend }: KpiCardProps) {
+export function KpiCard({ label, value, trend, trendUp }: KpiCardProps) {
   return (
-    <div className="bg-white/5 rounded-lg p-3 space-y-1">
-      <p className="text-xs text-offwhite/60 uppercase tracking-wide leading-tight">{label}</p>
-      <p className="text-xl font-semibold text-offwhite truncate">{value}</p>
+    <div className="bg-surface border border-line rounded-lg p-4 md:p-5">
+      <div className="text-xs text-mute mb-2">{label}</div>
+      <div className="font-mono text-[22px] md:text-[24px] font-bold text-gunmetal tracking-tight leading-none">{value}</div>
       {trend !== undefined && (
-        <p data-testid="kpi-trend" className="text-xs text-yellow">
+        <div data-testid="kpi-trend" className={`mt-1.5 text-[11px] ${trendUp ? 'text-green' : 'text-mute'}`}>
           {trend}
-        </p>
+        </div>
       )}
     </div>
   )
