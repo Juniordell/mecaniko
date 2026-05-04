@@ -8,7 +8,7 @@ export function Nav() {
         <Link href="/" className="nav-logo">
           <MecanikoLockup iconSize={28} wordSize={18} color="#1C1F23" />
         </Link>
-        <div className="nav-links">
+        <div className="nav-links hidden md:flex">
           <a href="#produto">Produto</a>
           <a href="#features">Features</a>
           <a href="#integracoes">Integrações</a>
@@ -78,7 +78,7 @@ function HeroProductPreview() {
 
 function HeroPergunta() {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 64, alignItems: 'center' }}>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 items-center">
       <div>
         <div className="eyebrow" style={{ marginBottom: 20 }}>
           <span className="dot"></span>Software para oficinas mecânicas
@@ -127,7 +127,7 @@ export function Pressure() {
         <div style={{ textAlign: 'center', marginBottom: 24, fontSize: 13, color: 'var(--mute)' }}>
           Mais de <strong style={{ color: 'var(--gunmetal)' }}>23 oficinas</strong> em Porto Alegre já confiam no Mecaniko
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 32, alignItems: 'center' }}>
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-8 items-center">
           {['Oficina Bento', 'Centro Auto Sarandi', 'Mec. do Cláudio', 'Auto-Elétrica POA', 'Garagem 24', 'Box 7 Tristeza'].map((s, i) => (
             <div key={i} style={{ fontSize: 13, color: 'var(--faint)', textAlign: 'center', fontWeight: 500, letterSpacing: '0.02em' }}>
               {s}

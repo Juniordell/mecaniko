@@ -25,7 +25,7 @@ export function Integrations() {
           <h2 className="h1" style={{ marginBottom: 16 }}>Conecta no que você já usa.</h2>
           <p className="lede">16 integrações nativas em adquirente, fiscal, peça e comunicação. Webhook aberto para o que faltar.</p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {items.map((it, i) => (
             <div key={i} className="card" style={{ padding: '18px 16px', background: 'var(--surface)' }}>
               <div style={{ fontSize: 11, color: 'var(--mute)', marginBottom: 4 }}>{it.g}</div>
@@ -51,7 +51,7 @@ export function Testimonials() {
           <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Quem usa</div>
           <h2 className="h1">Donos falam por nós.</h2>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {items.map((it, i) => (
             <div key={i} className="card" style={{ padding: 28 }}>
               <div style={{ marginBottom: 20, paddingBottom: 20, borderBottom: '1px solid var(--line-soft)' }}>

@@ -5,7 +5,7 @@ function DashboardMock() {
     <div className="card" style={{ padding: 0, overflow: 'hidden', boxShadow: '0 8px 32px -12px rgba(28,31,35,0.12)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid var(--line-soft)', background: 'var(--surface-2)' }}>
         <MecanikoLockup iconSize={22} wordSize={14} color="#1C1F23" />
-        <div style={{ fontSize: 12, color: 'var(--mute)' }}>Oficina Bento Gonçalves · Abril</div>
+        <div className="hidden md:block" style={{ fontSize: 12, color: 'var(--mute)' }}>Oficina Bento Gonçalves · Abril</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--mute)' }}>
           <span className="live-dot"></span> sincronizado
         </div>
@@ -21,7 +21,7 @@ function DashboardMock() {
           </div>
         </div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', borderTop: '1px solid var(--line-soft)' }}>
+      <div className="grid grid-cols-2 md:grid-cols-4" style={{ borderTop: '1px solid var(--line-soft)' }}>
         {([
           { l: 'Ticket médio', v: 'R$ 642', s: '87 OS' },
           { l: 'Retorno 90d', v: '38%', s: '↗ +4 pontos' },
@@ -70,7 +70,7 @@ export function OSFlow() {
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* OS card */}
           <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid var(--line-soft)', background: 'var(--bg)' }}>

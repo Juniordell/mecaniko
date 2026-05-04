@@ -18,7 +18,7 @@ export function Pricing() {
           <h2 className="h1" style={{ marginBottom: 16 }}>Preço claro. Sem surpresa.</h2>
           <p className="lede">Sem implantação, sem contrato mínimo. Primeira mensalidade só depois de 30 dias usando.</p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {plans.map((p, i) => (
             <div key={i} className="card" style={{ padding: 32, borderColor: p.highlight ? 'var(--gunmetal)' : 'var(--line)', borderWidth: p.highlight ? 2 : 1, position: 'relative' }}>
               {p.highlight && (
@@ -66,7 +66,7 @@ export function Waitlist() {
           Agende uma demonstração de 20 minutos. Sem compromisso.
         </p>
         {!submitted ? (
-          <form onSubmit={handle} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, maxWidth: 560, margin: '0 auto' }}>
+          <form onSubmit={handle} className="flex flex-col sm:flex-row gap-2" style={{ maxWidth: 560, margin: '0 auto' }}>
             <input required placeholder="Nome da oficina" style={{ height: 44, padding: '0 14px', background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: '#F4F3F0', fontFamily: 'inherit', fontSize: 14, borderRadius: 6, outline: 'none' }} />
             <input required type="tel" placeholder="WhatsApp" style={{ height: 44, padding: '0 14px', background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: '#F4F3F0', fontFamily: 'inherit', fontSize: 14, borderRadius: 6, outline: 'none' }} />
             <button type="submit" className="btn btn--accent" style={{ height: 44 }}>Agendar →</button>
@@ -86,7 +86,7 @@ export function Footer() {
   return (
     <footer style={{ background: 'var(--bg)', borderTop: '1px solid var(--line)', padding: '48px 0 32px' }}>
       <div className="container">
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 40, marginBottom: 40 }}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
           <div>
             <MecanikoLockup iconSize={28} wordSize={18} color="#1C1F23" />
             <p style={{ fontSize: 13, color: 'var(--mute)', maxWidth: 320, marginTop: 16, lineHeight: 1.55 }}>

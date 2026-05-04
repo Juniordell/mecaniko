@@ -242,3 +242,13 @@ a.btn--ghost:hover { border-color: var(--gunmetal); color: var(--gunmetal); }
 /* Density variants */
 body[data-density="compact"] { --gap-section: 72px; }
 body[data-density="spacious"] { --gap-section: 128px; }
+
+/* ── Mobile ─────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .container,
+  .container-tight { padding: 0 20px; }
+
+  .section { padding: 48px 0; }
+
+  .nav-links { display: none; }
+}

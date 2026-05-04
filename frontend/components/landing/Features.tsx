@@ -34,7 +34,7 @@ export function Features() {
           <h2 className="h1" style={{ marginBottom: 16 }}>Tudo que sua oficina precisa.</h2>
           <p className="lede">Oito ferramentas integradas em um só fluxo, desenhadas a partir de problemas reais medidos em 23 oficinas.</p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {items.map((it, i) => (
             <div key={i} className="card" style={{ padding: 24 }}>
               <div style={{ marginBottom: 20 }}><FeatureGlyph kind={it.k} /></div>
@@ -62,7 +62,7 @@ export function HowItWorks() {
           <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Como funciona</div>
           <h2 className="h1" style={{ marginBottom: 16 }}>Quatro passos. Do box ao retorno.</h2>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {steps.map((s, i) => (
             <div key={i} className="card" style={{ padding: 24 }}>
               <div className="num" style={{ fontSize: 13, color: 'var(--yellow-deep)', fontWeight: 600, marginBottom: 16 }}>{s.n}</div>
@@ -91,7 +91,7 @@ export function Industries() {
           <h2 className="h1" style={{ marginBottom: 16 }}>Quatro tipos de oficina.</h2>
           <p className="lede">Mecaniko serve oficinas formais de 2 a 30 boxes.</p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {types.map((it, i) => (
             <div key={i} className="card" style={{ padding: 24 }}>
               <div style={{ fontSize: 12, color: 'var(--mute)', marginBottom: 10 }}>{it.boxes}</div>
@@ -114,7 +114,7 @@ export function Pillars() {
   return (
     <section style={{ padding: '64px 0', borderTop: '1px solid var(--line)' }}>
       <div className="container">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 32 }}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {items.map((it, i) => (
             <div key={i}>
               <div className="h3" style={{ marginBottom: 8 }}>{it.t}</div>

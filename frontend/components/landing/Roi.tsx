@@ -41,8 +41,8 @@ export function ROICalculator() {
           <h2 className="h1" style={{ marginBottom: 16 }}>Veja o impacto na sua oficina.</h2>
           <p className="lede">Estimativa baseada em 23 oficinas reais.</p>
         </div>
-        <div className="card" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', overflow: 'hidden' }}>
-          <div style={{ padding: 32, borderRight: '1px solid var(--line)' }}>
+        <div className="card grid grid-cols-1 md:grid-cols-2" style={{ overflow: 'hidden' }}>
+          <div className="border-b border-[#E6E4DE] md:border-b-0 md:border-r" style={{ padding: 24 }}>
             <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 24 }}>Sua oficina hoje</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
               <Slider label="Boxes ativos" value={boxes} min={2} max={20} step={1} onChange={setBoxes} />
@@ -83,7 +83,7 @@ export function Security() {
           <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Segurança</div>
           <h2 className="h1" style={{ marginBottom: 16 }}>Seus dados, sob controle.</h2>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20 }}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
           {([
             { n: '99.95%', l: 'Uptime', s: 'AWS São Paulo · failover Rio' },
             { n: 'LGPD', l: 'Conformidade', s: 'DPO próprio · auditoria anual' },
