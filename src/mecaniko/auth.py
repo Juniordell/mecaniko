@@ -1,14 +1,18 @@
-"""API key auth for Mecaniko — pilot strategy: one bearer key per oficina."""
+"""API key auth for Mecaniko — validates Bearer token against the oficinas table."""
 
 from uuid import UUID
 
-from fastapi import HTTPException, Security, status
+from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from mecaniko.config import get_settings
+from mecaniko.database import get_session
+from mecaniko.oficinas.db import OficinasTable
 
 _security = HTTPBearer(auto_error=False)
 
+# Kept for backwards-compat with tests and seed that still reference the pilot key
 _PILOT_KEY = "pilot-secret-key"
 _PILOT_OFICINA_ID = UUID("00000000-0000-0000-0000-000000000001")
 
@@ -29,20 +33,26 @@ class Oficina:
 
 async def get_current_oficina(
     credentials: HTTPAuthorizationCredentials | None = Security(_security),
+    session: AsyncSession = Depends(get_session),
 ) -> Oficina:
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated",
         )
-    if credentials.credentials != _PILOT_KEY:
+    key = credentials.credentials
+    result = await session.execute(
+        select(OficinasTable).where(OficinasTable.api_key == key)
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid API key",
         )
-    settings = get_settings()
     return Oficina(
-        id=_PILOT_OFICINA_ID,
-        pix_key=settings.pix_key,
-        cnpj=settings.cnpj,
+        id=row.id,
+        nome=row.nome,
+        pix_key=row.pix_key,
+        cnpj=row.cnpj,
     )
