@@ -1,7 +1,6 @@
 """FastAPI router for OS Digital endpoints."""
 
 import logging
-from collections.abc import AsyncGenerator
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile
@@ -10,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
 from mecaniko.config import get_settings
-from mecaniko.database import get_db, get_engine
+from mecaniko.database import get_session, get_session_factory
 from mecaniko.mecanicos.models import AtribuirMecanicoRequest
 from mecaniko.mecanicos.repository import MecanicoRepository
 from mecaniko.nfse import make_nfse_client
@@ -34,13 +33,6 @@ from mecaniko.whatsapp import make_whatsapp_client
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
-
-async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    """FastAPI dependency — yields an async DB session from the locked settings URL."""
-    settings = get_settings()
-    engine = get_engine(settings.database_url)
-    async for session in get_db(engine):
-        yield session
 
 
 def _service() -> OSService:
@@ -224,21 +216,17 @@ async def upload_voz(
     url = storage.save_file(content, f"os/{os_id}/voz", file.filename or "voz.ogg")
     repo = OSRepository()
     await repo.set_voz_url(session, os_id, url)
-    background_tasks.add_task(_processar_voz, os_id, url)
+    background_tasks.add_task(_processar_voz, os_id, url, request.app.state.engine)
     return {"status": "processando"}
 
 
-async def _processar_voz(os_id: UUID, file_path: str) -> None:
+async def _processar_voz(os_id: UUID, file_path: str, engine) -> None:
     from mecaniko.os import ai
 
-    settings = get_settings()
-    engine = get_engine(settings.database_url)
     repo = OSRepository()
     try:
         transcript = await ai.transcrever_voz(file_path)
         tipo, descricao = await ai.gerar_descricao(transcript)
-        from mecaniko.database import get_session_factory
-
         factory = get_session_factory(engine)
         session = factory()
         try:
@@ -253,8 +241,6 @@ async def _processar_voz(os_id: UUID, file_path: str) -> None:
             await session.close()
     except Exception as exc:
         logger.error("processar_voz failed os_id=%s: %s", os_id, exc)
-    finally:
-        await engine.dispose()
 
 
 # ---------------------------------------------------------------------------

@@ -1,23 +1,14 @@
-from collections.abc import AsyncGenerator
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
-from mecaniko.config import get_settings
 from mecaniko.dashboard.models import DashboardResponse, TipoServicoItem, TopCliente, TopMecanico
 from mecaniko.dashboard.repository import DashboardRepository
-from mecaniko.database import get_db, get_engine
+from mecaniko.database import get_session
 
 router = APIRouter(prefix="/api")
-
-
-async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    settings = get_settings()
-    engine = get_engine(settings.database_url)
-    async for session in get_db(engine):
-        yield session
 
 
 @router.get("/dashboard", response_model=DashboardResponse)

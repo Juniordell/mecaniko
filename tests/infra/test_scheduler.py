@@ -46,20 +46,20 @@ class TestMakeScheduler:
         from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
         settings = _make_settings()
-        scheduler = make_scheduler(settings)
+        scheduler = make_scheduler(settings, MagicMock())
         assert isinstance(scheduler, AsyncIOScheduler)
 
     def test_make_scheduler_has_send_pending_lembretes_job(self):
         """The scheduler must have at least one job registered."""
         settings = _make_settings()
-        scheduler = make_scheduler(settings)
+        scheduler = make_scheduler(settings, MagicMock())
         jobs = scheduler.get_jobs()
         assert len(jobs) >= 1
 
     def test_make_scheduler_job_interval_is_5_minutes(self):
         """The registered job must fire every 5 minutes (interval trigger)."""
         settings = _make_settings()
-        scheduler = make_scheduler(settings)
+        scheduler = make_scheduler(settings, MagicMock())
         jobs = scheduler.get_jobs()
         assert len(jobs) >= 1
         # Check the trigger is interval-based with 5-minute interval
@@ -93,16 +93,16 @@ class TestSendPendingLembretes:
 
         settings = _make_settings()
 
+        mock_engine = MagicMock()
         with (
             patch("mecaniko.scheduler.LembreteRepository", return_value=mock_lembrete_repo),
             patch("mecaniko.scheduler.make_whatsapp_client", return_value=mock_whatsapp),
-            patch("mecaniko.scheduler.get_engine"),
             patch("mecaniko.scheduler.get_session_factory") as mock_factory,
         ):
             mock_session = AsyncMock()
             mock_factory.return_value.return_value = mock_session
 
-            await send_pending_lembretes(settings)
+            await send_pending_lembretes(settings, mock_engine)
 
         assert mock_whatsapp.send_template.call_count == 2
         assert mock_lembrete_repo.mark_sent.call_count == 2
@@ -115,16 +115,16 @@ class TestSendPendingLembretes:
 
         settings = _make_settings()
 
+        mock_engine = MagicMock()
         with (
             patch("mecaniko.scheduler.LembreteRepository", return_value=mock_lembrete_repo),
             patch("mecaniko.scheduler.make_whatsapp_client", return_value=mock_whatsapp),
-            patch("mecaniko.scheduler.get_engine"),
             patch("mecaniko.scheduler.get_session_factory") as mock_factory,
         ):
             mock_session = AsyncMock()
             mock_factory.return_value.return_value = mock_session
 
-            await send_pending_lembretes(settings)
+            await send_pending_lembretes(settings, mock_engine)
 
         mock_whatsapp.send_template.assert_not_called()
 
@@ -145,10 +145,10 @@ class TestSendPendingLembretes:
 
         settings = _make_settings()
 
+        mock_engine = MagicMock()
         with (
             patch("mecaniko.scheduler.LembreteRepository", return_value=mock_lembrete_repo),
             patch("mecaniko.scheduler.make_whatsapp_client", return_value=mock_whatsapp),
-            patch("mecaniko.scheduler.get_engine"),
             patch("mecaniko.scheduler.get_session_factory") as mock_factory,
             caplog.at_level(logging.ERROR, logger="mecaniko.scheduler"),
         ):
@@ -156,7 +156,7 @@ class TestSendPendingLembretes:
             mock_factory.return_value.return_value = mock_session
 
             # Must NOT raise even though first send failed
-            await send_pending_lembretes(settings)
+            await send_pending_lembretes(settings, mock_engine)
 
         # Second lembrete must still be sent
         assert mock_whatsapp.send_template.call_count == 2
@@ -203,15 +203,15 @@ class TestSendPendingLembretesCancelado:
 
         settings = _make_settings()
 
+        mock_engine = MagicMock()
         with (
             patch("mecaniko.scheduler.LembreteRepository", return_value=mock_lembrete_repo),
             patch("mecaniko.scheduler.make_whatsapp_client", return_value=mock_whatsapp),
-            patch("mecaniko.scheduler.get_engine"),
             patch("mecaniko.scheduler.get_session_factory") as mock_factory,
         ):
             mock_session = AsyncMock()
             mock_factory.return_value.return_value = mock_session
 
-            await send_pending_lembretes(settings)
+            await send_pending_lembretes(settings, mock_engine)
 
         mock_whatsapp.send_template.assert_not_called()

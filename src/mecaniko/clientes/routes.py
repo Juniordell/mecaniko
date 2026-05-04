@@ -1,6 +1,5 @@
 """FastAPI router for Cliente and Veiculo endpoints."""
 
-from collections.abc import AsyncGenerator
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -18,18 +17,9 @@ from mecaniko.clientes.models import (
     VeiculoResumo,
 )
 from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
-from mecaniko.config import get_settings
-from mecaniko.database import get_db, get_engine
+from mecaniko.database import get_session
 
 router = APIRouter(prefix="/api")
-
-
-async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    """FastAPI dependency — yields an async DB session."""
-    settings = get_settings()
-    engine = get_engine(settings.database_url)
-    async for session in get_db(engine):
-        yield session
 
 
 def _dias(ultima_visita: datetime | None) -> int | None:

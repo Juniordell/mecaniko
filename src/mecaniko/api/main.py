@@ -18,6 +18,7 @@ from mecaniko.api.routes.health import router as health_router
 from mecaniko.clientes.routes import router as clientes_router
 from mecaniko.config import get_settings
 from mecaniko.dashboard.routes import router as dashboard_router
+from mecaniko.database import get_engine
 from mecaniko.mecanicos.routes import router as mecanicos_router
 from mecaniko.oficinas.routes import router as auth_router
 from mecaniko.os.routes import router as os_router
@@ -29,12 +30,15 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    scheduler = make_scheduler(settings)
-    scheduler.start()
+    engine = get_engine(settings.database_url)
+    app.state.engine = engine
     app.state.agent = None
+    scheduler = make_scheduler(settings, engine)
+    scheduler.start()
     logger.info("API started")
     yield
     scheduler.shutdown()
+    await engine.dispose()
     logger.info("API shutting down")
 
 

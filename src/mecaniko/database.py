@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncGenerator
 
+from fastapi import Request
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -33,8 +34,23 @@ class _TrackableAsyncSession(AsyncSession):
         await super().close()
 
 
+def _normalize_url(url: str) -> str:
+    """Rewrite Railway's postgresql:// to postgresql+asyncpg:// for async driver."""
+    if url.startswith("postgresql://") or url.startswith("postgres://"):
+        return url.replace("postgresql://", "postgresql+asyncpg://", 1).replace(
+            "postgres://", "postgresql+asyncpg://", 1
+        )
+    return url
+
+
 def get_engine(url: str) -> AsyncEngine:
-    return create_async_engine(url, echo=False)
+    return create_async_engine(_normalize_url(url), echo=False)
+
+
+async def get_session(request: Request) -> AsyncGenerator[AsyncSession, None]:
+    """FastAPI dependency — yields a session from the app-level shared engine."""
+    async for session in get_db(request.app.state.engine):
+        yield session
 
 
 def get_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
