@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     storage_path: str = "./uploads"
     base_url: str = "http://localhost:8000"
     frontend_url: str = "http://localhost:3000"
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return [o.strip() for o in self.frontend_url.split(",") if o.strip()]
     pix_key: str | None = None
     cnpj: str | None = None
     nfse_provider: str | None = None
