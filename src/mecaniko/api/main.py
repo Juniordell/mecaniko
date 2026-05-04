@@ -21,7 +21,7 @@ from mecaniko.api.routes.health import router as health_router
 from mecaniko.clientes.routes import router as clientes_router
 from mecaniko.config import get_settings
 from mecaniko.dashboard.routes import router as dashboard_router
-from mecaniko.database import get_engine
+from mecaniko.database import get_engine, init_db
 from mecaniko.mecanicos.routes import router as mecanicos_router
 from mecaniko.oficinas.routes import router as auth_router
 from mecaniko.os.routes import router as os_router
@@ -44,6 +44,7 @@ if _settings.sentry_dsn:
 async def lifespan(app: FastAPI):
     settings = get_settings()
     engine = get_engine(settings.database_url)
+    await init_db(engine)
     app.state.engine = engine
     app.state.agent = None
     scheduler = make_scheduler(settings, engine)
