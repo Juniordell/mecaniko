@@ -38,7 +38,7 @@ NOME_OFICINA = "Oficina do Zé (Teste)"
 
 # Use YOUR real phone number here to receive WhatsApp messages in the test
 # Format: +5511999999999
-TELEFONE_TESTE = "+5511999999999"
+TELEFONE_TESTE = "+5551996110728"
 
 
 async def seed(database_url: str) -> None:
