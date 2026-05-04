@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     pix_key: str | None = None
     cnpj: str | None = None
     nfse_provider: str | None = None
+    sentry_dsn: str | None = None
 
     model_config = {"env_file": ".env"}
 

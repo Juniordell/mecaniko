@@ -10,8 +10,11 @@ Usage:
 import logging
 from contextlib import asynccontextmanager
 
+import sentry_sdk
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sentry_sdk.integrations.fastapi import FastApiIntegration
+from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
 
 from mecaniko.api.routes.chat import router as chat_router
 from mecaniko.api.routes.health import router as health_router
@@ -25,6 +28,16 @@ from mecaniko.os.routes import router as os_router
 from mecaniko.scheduler import make_scheduler
 
 logger = logging.getLogger(__name__)
+
+_settings = get_settings()
+if _settings.sentry_dsn:
+    sentry_sdk.init(
+        dsn=_settings.sentry_dsn,
+        integrations=[FastApiIntegration(), SqlalchemyIntegration()],
+        traces_sample_rate=0.1,
+        environment="production",
+        send_default_pii=False,
+    )
 
 
 @asynccontextmanager
@@ -48,7 +61,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-_settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[_settings.frontend_url],  # set FRONTEND_URL env var in production
