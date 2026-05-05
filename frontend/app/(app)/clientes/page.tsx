@@ -64,7 +64,7 @@ export default function ClientesPage() {
 
       {/* Desktop table */}
       {clientes.length > 0 && (
-        <div className={`hidden md:block bg-surface border border-line rounded-lg overflow-hidden mt-4 transition-opacity duration-150 ${loading ? 'opacity-50' : 'opacity-100'}`}
+        <div className={`hidden md:block bg-surface border border-line rounded-lg overflow-hidden mt-4 transition-opacity duration-150 ${loading ? 'opacity-50' : 'opacity-100'}`}>
           <div className="grid text-[11px] uppercase tracking-widest font-semibold text-mute bg-surface-2 px-4 py-2.5"
             style={{ gridTemplateColumns: '40px 1.2fr 1fr 1fr 120px 80px' }}>
             <span></span>

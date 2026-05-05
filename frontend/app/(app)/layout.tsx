@@ -5,6 +5,8 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { Sidebar } from '@/components/layout/Sidebar'
+import { CommandSearch } from '@/components/layout/CommandSearch'
+import { NotificationBell } from '@/components/layout/NotificationBell'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -28,21 +30,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Sidebar pathname={pathname} onLogout={handleLogout} />
         <div className="flex flex-col min-w-0">
           {/* Topbar */}
-          <div className="h-14 bg-surface border-b border-line flex items-center justify-between px-7">
-            <div className="flex items-center gap-2 w-72 px-3 py-1.5 border border-line bg-bg rounded-md text-mute text-[13px]">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4"/>
-                <line x1="9.2" y1="9.2" x2="12" y2="12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-              </svg>
-              <span>Buscar OS, cliente, placa…</span>
+          <div className="h-14 bg-surface border-b border-line flex items-center justify-between px-7 gap-4">
+            <CommandSearch />
+            <div className="flex items-center gap-2">
+              <NotificationBell />
+              <Link href="/os/novo" className="flex items-center gap-1.5 h-9 px-3.5 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <line x1="8" y1="3" x2="8" y2="13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                  <line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+                Nova OS
+              </Link>
             </div>
-            <Link href="/os/novo" className="flex items-center gap-1.5 h-9 px-3.5 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                <line x1="8" y1="3" x2="8" y2="13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
-                <line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
-              </svg>
-              Nova OS
-            </Link>
           </div>
           <main className="flex-1">
             {children}
