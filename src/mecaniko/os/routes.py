@@ -131,6 +131,9 @@ async def listar_os(
                 else None
             ),
             "veiculo_placa": veiculo_map[r.veiculo_id].placa if r.veiculo_id in veiculo_map else None,
+            "veiculo_marca": veiculo_map[r.veiculo_id].marca if r.veiculo_id in veiculo_map else None,
+            "veiculo_modelo": veiculo_map[r.veiculo_id].modelo if r.veiculo_id in veiculo_map else None,
+            "veiculo_ano": veiculo_map[r.veiculo_id].ano if r.veiculo_id in veiculo_map else None,
         }
         for r in rows
     ]
