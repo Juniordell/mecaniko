@@ -44,7 +44,7 @@ def _service() -> OSService:
         veiculo_repo=VeiculoRepository(),
         whatsapp=make_whatsapp_client(settings),
         nfse_client=make_nfse_client(settings),
-        base_url=settings.base_url,
+        base_url=settings.frontend_url,
     )
 
 
@@ -299,8 +299,8 @@ async def enviar_aprovacao(
 
     updated = await repo.find_by_id(session, os_id)
     assert updated is not None
-    base_url = getattr(request.app.state, "base_url", get_settings().base_url)
-    link = f"{base_url}/aprovacao/{updated.token_aprovacao}"
+    frontend_url = getattr(request.app.state, "frontend_url", get_settings().frontend_url)
+    link = f"{frontend_url}/aprovacao/{updated.token_aprovacao}"
     return {
         "token": str(updated.token_aprovacao),
         "link": link,
