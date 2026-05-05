@@ -1,5 +1,12 @@
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
 
+export function photoUrl(path: string | null | undefined): string {
+  if (!path) return ''
+  if (path.startsWith('http://') || path.startsWith('https://')) return path
+  if (path.startsWith('/')) return `${API_URL}${path}`
+  return `${API_URL}/uploads/${path}`
+}
+
 const _auth = () => {
   const key =
     typeof window !== 'undefined'

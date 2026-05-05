@@ -36,6 +36,20 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 
+def _photo_url(path: str) -> str:
+    """Normalize a stored photo path to a URL the frontend can fetch.
+
+    Old rows store relative paths like 'os/{id}/fotos/foo.jpg'. Mount serves
+    these under /uploads/. Absolute URLs and already-prefixed paths pass through.
+    """
+    if not path:
+        return path
+    if path.startswith("http://") or path.startswith("https://"):
+        return path
+    if path.startswith("/"):
+        return path
+    return f"/uploads/{path}"
+
 
 def _service() -> OSService:
     settings = get_settings()
@@ -100,7 +114,7 @@ async def listar_os(
             "status": r.status,
             "criado_em": r.criado_em,
             "veiculo_id": str(r.veiculo_id),
-            "fotos": r.fotos,
+            "fotos": [_photo_url(p) for p in (r.fotos or [])],
             "voz_url": r.voz_url,
             "descricao_transcrita": r.descricao_transcrita,
             "tipo_servico": r.tipo_servico,
@@ -171,7 +185,7 @@ async def get_os(
         "status": row.status,
         "criado_em": row.criado_em,
         "veiculo_id": str(row.veiculo_id),
-        "fotos": row.fotos,
+        "fotos": [_photo_url(p) for p in (row.fotos or [])],
         "voz_url": row.voz_url,
         "descricao_transcrita": row.descricao_transcrita,
         "tipo_servico": row.tipo_servico,
@@ -257,7 +271,7 @@ async def upload_foto(
     url = storage.save_file(content, f"os/{os_id}/fotos", file.filename or "foto.jpg")
     repo = OSRepository()
     row = await repo.add_foto(session, os_id, url)
-    return {"foto_url": url, "total_fotos": len(row.fotos)}
+    return {"foto_url": _photo_url(url), "total_fotos": len(row.fotos)}
 
 
 # ---------------------------------------------------------------------------

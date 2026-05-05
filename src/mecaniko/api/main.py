@@ -9,10 +9,12 @@ Usage:
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import sentry_sdk
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
 
@@ -76,3 +78,7 @@ app.include_router(clientes_router)
 app.include_router(os_router)
 app.include_router(dashboard_router)
 app.include_router(mecanicos_router)
+
+_storage_dir = Path(_settings.storage_path)
+_storage_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(_storage_dir)), name="uploads")

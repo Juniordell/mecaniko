@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { uploadFoto } from '@/lib/api'
+import { uploadFoto, photoUrl } from '@/lib/api'
 
 interface FotoUploadProps {
   osId: string
@@ -46,7 +46,7 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
             key={url}
             className="w-20 h-20 rounded-lg overflow-hidden bg-surface-2 border border-line-soft shrink-0"
           >
-            <img src={url} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
+            <img src={photoUrl(url)} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
           </div>
         ))}
         <button

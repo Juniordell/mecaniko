@@ -1,6 +1,7 @@
 'use client'
 
 import type { OrdemServico } from '@/lib/types'
+import { photoUrl } from '@/lib/api'
 
 const fmtBRL = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
@@ -22,20 +23,7 @@ const timeSince = (date: string) => {
   return `${days}d`
 }
 
-const GRADIENTS = [
-  'linear-gradient(135deg, #6B7280 0%, #4B5563 100%)',
-  'linear-gradient(135deg, #1E40AF 0%, #1E3A8A 100%)',
-  'linear-gradient(135deg, #15803D 0%, #14532D 100%)',
-  'linear-gradient(135deg, #B91C1C 0%, #7F1D1D 100%)',
-  'linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)',
-  'linear-gradient(135deg, #475569 0%, #1E293B 100%)',
-  'linear-gradient(135deg, #C2410C 0%, #7C2D12 100%)',
-]
-
-const gradientForOS = (numero: string) => {
-  const hash = numero.split('').reduce((s, c) => s + c.charCodeAt(0), 0)
-  return GRADIENTS[hash % GRADIENTS.length]
-}
+const FALLBACK_GRADIENT = 'linear-gradient(135deg, #8B939E 0%, #5C6470 100%)'
 
 function CarSilhouette() {
   return (
@@ -90,11 +78,11 @@ export function OSKanbanCard({ os }: Props) {
         style={
           hasPhoto
             ? {
-                backgroundImage: `url(${os.fotos[0]})`,
+                backgroundImage: `url(${photoUrl(os.fotos[0])})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
               }
-            : { background: gradientForOS(os.numero) }
+            : { background: FALLBACK_GRADIENT }
         }
       >
         {!hasPhoto && <CarSilhouette />}
