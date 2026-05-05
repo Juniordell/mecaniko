@@ -15,6 +15,8 @@ export default function ClientesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const [initialized, setInitialized] = useState(false)
+
   useEffect(() => {
     setLoading(true)
     setError(null)
@@ -22,7 +24,7 @@ export default function ClientesPage() {
     fn()
       .then(setClientes)
       .catch((e) => setError(String(e)))
-      .finally(() => setLoading(false))
+      .finally(() => { setLoading(false); setInitialized(true) })
   }, [tab])
 
   return (
@@ -30,7 +32,12 @@ export default function ClientesPage() {
       <div className="flex items-start justify-between mb-6">
         <div>
           <h1 className="text-[22px] font-bold text-gunmetal tracking-tight">Clientes</h1>
-          <p className="text-[13px] text-mute mt-1">{clientes.length} clientes</p>
+          <p className="text-[13px] text-mute mt-1">
+            {clientes.length} clientes
+            {loading && initialized && (
+              <span className="ml-2 inline-block w-3 h-3 border-2 border-mute/30 border-t-mute rounded-full animate-spin align-middle" />
+            )}
+          </p>
         </div>
       </div>
 
@@ -49,15 +56,15 @@ export default function ClientesPage() {
         ))}
       </div>
 
-      {loading && <div className="pt-8"><Spinner /></div>}
+      {!initialized && loading && <div className="pt-8"><Spinner /></div>}
       {error && <p className="pt-4 text-sm text-red-500">Erro: {error}</p>}
-      {!loading && !error && clientes.length === 0 && (
+      {initialized && !loading && !error && clientes.length === 0 && (
         <div className="text-center py-16 text-mute text-[13px]">Nenhum cliente.</div>
       )}
 
       {/* Desktop table */}
       {clientes.length > 0 && (
-        <div className="hidden md:block bg-surface border border-line rounded-lg overflow-hidden mt-4">
+        <div className={`hidden md:block bg-surface border border-line rounded-lg overflow-hidden mt-4 transition-opacity duration-150 ${loading ? 'opacity-50' : 'opacity-100'}`}
           <div className="grid text-[11px] uppercase tracking-widest font-semibold text-mute bg-surface-2 px-4 py-2.5"
             style={{ gridTemplateColumns: '40px 1.2fr 1fr 1fr 120px 80px' }}>
             <span></span>
@@ -91,7 +98,7 @@ export default function ClientesPage() {
       )}
 
       {/* Mobile cards */}
-      <div className="md:hidden mt-4 space-y-2">
+      <div className={`md:hidden mt-4 space-y-2 transition-opacity duration-150 ${loading ? 'opacity-50' : 'opacity-100'}`}>
         {clientes.map((c) => (
           <Link key={c.id} href={`/clientes/${c.id}`}>
             <ClienteCard cliente={c} />
