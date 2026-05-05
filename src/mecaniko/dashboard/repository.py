@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.clientes.db import ClienteTable, VeiculoTable
 from mecaniko.mecanicos.db import MecanicoTable
-from mecaniko.os.db import OSTable
+from mecaniko.os.db import LembreteRevisaoTable, OSTable
 
 _OPEN_STATUSES = {"rascunho", "aguardando_aprovacao", "aprovada"}
 _CLOSED_STATUSES = {"concluida", "pago"}
@@ -22,10 +22,14 @@ class DashboardData:
     total_pecas_mes: Decimal
     os_count_pago_mes: int
     os_abertas: int
+    os_rascunho: int
     os_em_andamento: int
+    os_aguardando: int
     os_concluidas_mes: int
     top_clientes: list[tuple[UUID, str, Decimal, int]]
-    servicos_mes: list[tuple[str | None, int]]
+    servicos_mes: list[tuple[str | None, int, Decimal]]
+    faturamento_por_dia: list[tuple[str, Decimal]]
+    proximos_retornos: list[dict]
     periodo_inicio: datetime
     periodo_fim: datetime
     taxa_retorno: Decimal = field(default_factory=lambda: Decimal("0.00"))
@@ -86,7 +90,9 @@ class DashboardRepository:
         )
         status_counts: dict[str, int] = {row[0]: row[1] for row in q3.all()}
         os_abertas = sum(status_counts.get(s, 0) for s in _OPEN_STATUSES)
+        os_rascunho = status_counts.get("rascunho", 0)
         os_em_andamento = status_counts.get("em_andamento", 0)
+        os_aguardando = status_counts.get("aguardando_aprovacao", 0) + status_counts.get("aprovada", 0)
         os_concluidas_mes_q = await session.execute(
             select(func.count(OSTable.id)).where(
                 OSTable.oficina_id == oficina_id,
@@ -117,9 +123,13 @@ class DashboardRepository:
             for row in q4.all()
         ]
 
-        # Q5: service type breakdown this month
+        # Q5: service type breakdown this month (count + revenue)
         q5 = await session.execute(
-            select(OSTable.tipo_servico, func.count(OSTable.id))
+            select(
+                OSTable.tipo_servico,
+                func.count(OSTable.id),
+                func.coalesce(func.sum(OSTable.total), 0),
+            )
             .where(
                 OSTable.oficina_id == oficina_id,
                 OSTable.criado_em >= periodo_inicio,
@@ -128,7 +138,7 @@ class DashboardRepository:
             .group_by(OSTable.tipo_servico)
             .order_by(func.count(OSTable.id).desc())
         )
-        servicos_mes = [(row[0], row[1]) for row in q5.all()]
+        servicos_mes = [(row[0], row[1], Decimal(str(row[2]))) for row in q5.all()]
 
         # Q6: return rate — clients active this month who also had an OS in prior 90 days
         ninety_days_ago = periodo_inicio - timedelta(days=90)
@@ -221,6 +231,54 @@ class DashboardRepository:
 
         mecanicos_ociosos = [nome for nome in all_nomes if nome not in busy_nomes]
 
+        # Q9: daily revenue — last 14 days
+        fourteen_days_ago = now - timedelta(days=13)
+        q9 = await session.execute(
+            select(
+                func.date(OSTable.criado_em),
+                func.coalesce(func.sum(OSTable.total), 0),
+            )
+            .where(
+                OSTable.oficina_id == oficina_id,
+                OSTable.status == "pago",
+                OSTable.criado_em >= fourteen_days_ago,
+            )
+            .group_by(func.date(OSTable.criado_em))
+        )
+        daily_raw = {str(row[0]): Decimal(str(row[1])) for row in q9.all()}
+        faturamento_por_dia = [
+            (str((now - timedelta(days=i)).date()), daily_raw.get(str((now - timedelta(days=i)).date()), Decimal("0.00")))
+            for i in range(13, -1, -1)
+        ]
+
+        # Q10: upcoming maintenance reminders (next 5)
+        q10 = await session.execute(
+            select(
+                ClienteTable.nome,
+                LembreteRevisaoTable.veiculo_descricao,
+                LembreteRevisaoTable.enviar_em,
+            )
+            .join(OSTable, LembreteRevisaoTable.os_id == OSTable.id)
+            .join(VeiculoTable, OSTable.veiculo_id == VeiculoTable.id)
+            .join(ClienteTable, VeiculoTable.cliente_id == ClienteTable.id)
+            .where(
+                OSTable.oficina_id == oficina_id,
+                LembreteRevisaoTable.enviado == False,  # noqa: E712
+                LembreteRevisaoTable.cancelado == False,  # noqa: E712
+                LembreteRevisaoTable.enviar_em > now,
+            )
+            .order_by(LembreteRevisaoTable.enviar_em.asc())
+            .limit(5)
+        )
+        proximos_retornos = [
+            {
+                "cliente_nome": row[0],
+                "veiculo_descricao": row[1],
+                "dias_restantes": max(0, (row[2] - now).days),
+            }
+            for row in q10.all()
+        ]
+
         return DashboardData(
             faturamento_mes=faturamento_mes,
             faturamento_mes_anterior=faturamento_mes_anterior,
@@ -228,10 +286,14 @@ class DashboardRepository:
             total_pecas_mes=total_pecas_mes,
             os_count_pago_mes=os_count_pago_mes,
             os_abertas=os_abertas,
+            os_rascunho=os_rascunho,
             os_em_andamento=os_em_andamento,
+            os_aguardando=os_aguardando,
             os_concluidas_mes=os_concluidas_mes,
             top_clientes=top_clientes,
             servicos_mes=servicos_mes,
+            faturamento_por_dia=faturamento_por_dia,
+            proximos_retornos=proximos_retornos,
             periodo_inicio=periodo_inicio,
             periodo_fim=periodo_fim,
             taxa_retorno=taxa_retorno,

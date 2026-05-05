@@ -15,6 +15,13 @@ class TopCliente(BaseModel):
 class TipoServicoItem(BaseModel):
     tipo_servico: str
     total_os: int
+    faturamento: Decimal = Decimal("0.00")
+
+
+class ProximoRetorno(BaseModel):
+    cliente_nome: str
+    veiculo_descricao: str
+    dias_restantes: int
 
 
 class TopMecanico(BaseModel):
@@ -31,10 +38,14 @@ class DashboardResponse(BaseModel):
     total_mao_obra_mes: Decimal
     total_pecas_mes: Decimal
     os_abertas: int
+    os_rascunho: int
     os_em_andamento: int
+    os_aguardando: int
     os_concluidas_mes: int
     top_clientes: list[TopCliente]
     servicos_mes: list[TipoServicoItem]
+    faturamento_por_dia: list[tuple[str, Decimal]]
+    proximos_retornos: list[ProximoRetorno]
     periodo_inicio: datetime
     periodo_fim: datetime
     taxa_retorno: Decimal

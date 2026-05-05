@@ -120,10 +120,14 @@ export interface DashboardResponse {
   total_mao_obra_mes: string
   total_pecas_mes: string
   os_abertas: number
+  os_rascunho: number
   os_em_andamento: number
+  os_aguardando: number
   os_concluidas_mes: number
   top_clientes: { cliente_id: string; cliente_nome: string; total_gasto: string; total_os: number }[]
-  servicos_mes: { tipo_servico: string; total_os: number }[]
+  servicos_mes: { tipo_servico: string; total_os: number; faturamento: string }[]
+  faturamento_por_dia: [string, string][]
+  proximos_retornos: { cliente_nome: string; veiculo_descricao: string; dias_restantes: number }[]
   taxa_retorno: string
   periodo_inicio: string
   periodo_fim: string

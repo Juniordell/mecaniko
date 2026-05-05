@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
-from mecaniko.dashboard.models import DashboardResponse, TipoServicoItem, TopCliente, TopMecanico
+from mecaniko.dashboard.models import DashboardResponse, ProximoRetorno, TipoServicoItem, TopCliente, TopMecanico
 from mecaniko.dashboard.repository import DashboardRepository
 from mecaniko.database import get_session
 
@@ -32,7 +32,9 @@ async def get_dashboard(
         total_mao_obra_mes=data.total_mao_obra_mes,
         total_pecas_mes=data.total_pecas_mes,
         os_abertas=data.os_abertas,
+        os_rascunho=data.os_rascunho,
         os_em_andamento=data.os_em_andamento,
+        os_aguardando=data.os_aguardando,
         os_concluidas_mes=data.os_concluidas_mes,
         top_clientes=[
             TopCliente(
@@ -47,8 +49,18 @@ async def get_dashboard(
             TipoServicoItem(
                 tipo_servico=s[0] if s[0] is not None else "sem_categoria",
                 total_os=s[1],
+                faturamento=s[2],
             )
             for s in data.servicos_mes
+        ],
+        faturamento_por_dia=data.faturamento_por_dia,
+        proximos_retornos=[
+            ProximoRetorno(
+                cliente_nome=r["cliente_nome"],
+                veiculo_descricao=r["veiculo_descricao"],
+                dias_restantes=r["dias_restantes"],
+            )
+            for r in data.proximos_retornos
         ],
         periodo_inicio=data.periodo_inicio,
         periodo_fim=data.periodo_fim,
