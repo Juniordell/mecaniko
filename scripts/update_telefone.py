@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from mecaniko.database import _normalize_url
 
-NOVO_TELEFONE = "+5551996110728"
+NOVO_TELEFONE = "+555196110728"
 
 
 async def main() -> None:

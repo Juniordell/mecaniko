@@ -80,7 +80,7 @@ class OSService:
         )
 
         if self.whatsapp is not None:
-            self.whatsapp.send_template(
+            await self.whatsapp.send_template_async(
                 to=telefone_cliente,
                 template=TEMPLATE_CHEGADA,
                 variables=build_vars(
@@ -123,7 +123,7 @@ class OSService:
                 oficina_nome=oficina_nome,
                 base_url=self.base_url,
             )
-            self.whatsapp.send_template(
+            await self.whatsapp.send_template_async(
                 to=cliente_telefone,
                 template=TEMPLATE_APROVACAO_LINK,
                 variables=variables,
@@ -161,7 +161,7 @@ class OSService:
                 os_row,
                 oficina_nome="",
             )
-            self.whatsapp.send_template(
+            await self.whatsapp.send_template_async(
                 to=cliente_telefone,
                 template=TEMPLATE_APROVADO,
                 variables=variables,
@@ -189,7 +189,7 @@ class OSService:
                 oficina_nome=oficina_nome,
                 mecanico_nome=mecanico_nome,
             )
-            self.whatsapp.send_template(
+            await self.whatsapp.send_template_async(
                 to=cliente_telefone,
                 template=TEMPLATE_EM_ANDAMENTO,
                 variables=variables,
@@ -216,7 +216,7 @@ class OSService:
                 os_row,
                 oficina_nome=oficina_nome,
             )
-            self.whatsapp.send_template(
+            await self.whatsapp.send_template_async(
                 to=cliente_telefone,
                 template=TEMPLATE_PRONTO,
                 variables=variables,
@@ -228,7 +228,7 @@ class OSService:
                     oficina_nome=oficina_nome,
                     pix_copia_cola=pix_copia_cola,
                 )
-                self.whatsapp.send_template(
+                await self.whatsapp.send_template_async(
                     to=cliente_telefone,
                     template=TEMPLATE_PIX,
                     variables=variables,
@@ -265,7 +265,7 @@ class OSService:
                 os_row,
                 oficina_nome="",
             )
-            self.whatsapp.send_template(
+            await self.whatsapp.send_template_async(
                 to=cliente_telefone,
                 template=TEMPLATE_PAGO,
                 variables=variables,
