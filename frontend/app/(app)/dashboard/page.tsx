@@ -154,7 +154,8 @@ export default function DashboardPage() {
     { label: 'Concluídas', value: data.os_concluidas_mes, color: '#1E9E5E', light: '#F0FDF4' },
   ]
 
-  const maxServico = Math.max(...data.servicos_mes.map((s) => Number(s.faturamento)), 1)
+  const servicosFiltrados = data.servicos_mes.filter((s) => s.total_os > 0)
+  const maxServico = Math.max(...servicosFiltrados.map((s) => Number(s.faturamento)), 1)
 
   // Deduplicate próximos retornos: keep earliest per client+vehicle
   const dedupedRetornos = data.proximos_retornos.reduce<typeof data.proximos_retornos>(
@@ -266,11 +267,11 @@ export default function DashboardPage() {
               <p className="text-[14px] font-semibold text-gunmetal">Serviços do mês</p>
               <p className="text-[12px] text-mute mt-0.5">{data.os_concluidas_mes} OS realizadas</p>
             </div>
-            {data.servicos_mes.length === 0 ? (
+            {servicosFiltrados.length === 0 ? (
               <p className="text-[13px] text-mute text-center py-6">Nenhum serviço ainda.</p>
             ) : (
               <div className="space-y-4">
-                {data.servicos_mes.map((s) => {
+                {servicosFiltrados.map((s) => {
                   const pct = (Number(s.faturamento) / maxServico) * 100
                   const color = tipoColor(s.tipo_servico)
                   return (
@@ -307,15 +308,17 @@ export default function DashboardPage() {
             ) : (
               <div className="divide-y divide-line-soft">
                 {dedupedRetornos.map((r, i) => (
-                  <div key={i} className="flex items-center justify-between py-3 gap-3">
+                  <div key={i} className="flex items-center justify-between py-2.5 gap-3">
                     <div className="min-w-0">
                       <p className="text-[13px] text-gunmetal font-medium truncate">
                         {r.cliente_nome}
+                        {r.veiculo_descricao && (
+                          <span className="font-normal text-mute"> · {r.veiculo_descricao}</span>
+                        )}
                       </p>
-                      <p className="text-[11px] text-mute truncate">{r.veiculo_descricao}</p>
                     </div>
                     <span
-                      className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${urgencyBadge(r.dias_restantes)}`}
+                      className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${urgencyBadge(r.dias_restantes)}`}
                     >
                       {r.dias_restantes}d
                     </span>
