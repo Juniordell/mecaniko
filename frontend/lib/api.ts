@@ -376,3 +376,41 @@ export async function patchMecanico(
   })
   return _json(resp)
 }
+
+export interface IntegrationsStatus {
+  whatsapp: {
+    connected: boolean
+    from_number: string | null
+    mode: 'sandbox' | 'production' | 'off'
+  }
+  nfse: {
+    connected: boolean
+    provider: string | null
+    cnpj: string | null
+  }
+  pix: {
+    connected: boolean
+    key: string | null
+  }
+}
+
+export async function getIntegrationsStatus(): Promise<IntegrationsStatus> {
+  const resp = await fetch(`${API_URL}/api/auth/me/integrations`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function testWhatsApp(telefone: string): Promise<{ status: string; telefone: string }> {
+  const resp = await fetch(`${API_URL}/api/auth/me/whatsapp/test`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ telefone }),
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
+  return resp.json()
+}

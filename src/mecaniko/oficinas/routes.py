@@ -11,13 +11,16 @@ from mecaniko.config import get_settings
 from mecaniko.oficinas.models import (
     AuthResponse,
     ChangePasswordRequest,
+    IntegrationsStatusResponse,
     LoginRequest,
     OficinaMeResponse,
     PatchMeRequest,
     SignupRequest,
+    TestWhatsAppRequest,
 )
 from mecaniko.oficinas.repository import OficinasRepository
 from mecaniko.os.routes import get_session
+from mecaniko.whatsapp import make_whatsapp_client
 
 router = APIRouter(prefix="/api/auth")
 
@@ -116,3 +119,61 @@ async def change_password(
     if not _pwd_ctx.verify(body.senha_atual, row.senha_hash):
         raise HTTPException(status_code=400, detail="Senha atual incorreta")
     await repo.update(session, oficina.id, senha_hash=_pwd_ctx.hash(body.nova_senha))
+
+
+@router.get("/me/integrations", response_model=IntegrationsStatusResponse)
+async def get_integrations_status(
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OficinasRepository()
+    row = await repo.find_by_id(session, oficina.id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Oficina not found")
+    settings = get_settings()
+    wpp_from = settings.twilio_whatsapp_from.replace("whatsapp:", "") if settings.twilio_whatsapp_from else None
+    wpp_sandbox = wpp_from == "+14155238886"
+    return IntegrationsStatusResponse(
+        whatsapp={
+            "connected": bool(settings.twilio_account_sid),
+            "from_number": wpp_from,
+            "mode": "sandbox" if wpp_sandbox else "production" if wpp_from else "off",
+        },
+        nfse={
+            "connected": bool(row.nfse_provider),
+            "provider": row.nfse_provider,
+            "cnpj": row.cnpj,
+        },
+        pix={
+            "connected": bool(row.pix_key),
+            "key": row.pix_key,
+        },
+    )
+
+
+@router.post("/me/whatsapp/test", status_code=200)
+async def test_whatsapp(
+    body: TestWhatsAppRequest,
+    oficina: Oficina = Depends(get_current_oficina),
+):
+    settings = get_settings()
+    if not settings.twilio_account_sid:
+        raise HTTPException(
+            status_code=400,
+            detail="WhatsApp não está configurado. Configure as credenciais Twilio no Railway.",
+        )
+    telefone = body.telefone.strip()
+    digits = "".join(c for c in telefone if c.isdigit() or c == "+")
+    if not digits.startswith("+"):
+        digits = f"+55{digits.lstrip('0')}"
+    client = make_whatsapp_client(settings)
+    message = (
+        f"🔧 Teste do Mecaniko!\n\n"
+        f"Olá! Esta é uma mensagem de teste enviada da plataforma Mecaniko "
+        f"({oficina.nome}). Sua integração WhatsApp está funcionando."
+    )
+    try:
+        await client.send_template_async(digits, message)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Falha ao enviar: {exc}") from exc
+    return {"status": "sent", "telefone": digits}

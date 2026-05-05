@@ -41,3 +41,13 @@ class PatchMeRequest(BaseModel):
 class ChangePasswordRequest(BaseModel):
     senha_atual: str
     nova_senha: str = Field(..., min_length=8)
+
+
+class TestWhatsAppRequest(BaseModel):
+    telefone: str = Field(..., min_length=10, max_length=20)
+
+
+class IntegrationsStatusResponse(BaseModel):
+    whatsapp: dict
+    nfse: dict
+    pix: dict

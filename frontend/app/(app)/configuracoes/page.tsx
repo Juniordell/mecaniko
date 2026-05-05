@@ -8,7 +8,10 @@ import {
   getMecanicos,
   criarMecanico,
   patchMecanico,
+  getIntegrationsStatus,
+  testWhatsApp,
   OficinaMeResponse,
+  IntegrationsStatus,
 } from '@/lib/api'
 import type { MecanicoResponse } from '@/lib/types'
 import { Spinner } from '@/components/primitives/Spinner'
@@ -292,46 +295,345 @@ function EquipeTab() {
 
 // ─── Integrações tab ─────────────────────────────────────────────────────────
 
-function IntegracoesTab({ me }: { me: OficinaMeResponse }) {
-  const wppConfigured = !!me.whatsapp_from && me.whatsapp_from !== '+14155238886'
+// ─── Integration card primitives ────────────────────────────────────────────
+
+type IntegrationStatus = 'connected' | 'sandbox' | 'pending' | 'soon'
+
+const STATUS_STYLES: Record<IntegrationStatus, { label: string; cls: string }> = {
+  connected: { label: 'Conectado', cls: 'bg-green-soft text-green border-green/20' },
+  sandbox: { label: 'Sandbox', cls: 'bg-amber-soft text-[#8A6F1A] border-amber-200' },
+  pending: { label: 'Pendente', cls: 'bg-surface-2 text-mute border-line' },
+  soon: { label: 'Em breve', cls: 'bg-blue-soft text-blue border-blue/20' },
+}
+
+function IntegrationCard({
+  icon,
+  iconBg,
+  title,
+  subtitle,
+  description,
+  status,
+  detail,
+  children,
+}: {
+  icon: React.ReactNode
+  iconBg: string
+  title: string
+  subtitle?: string
+  description: string
+  status: IntegrationStatus
+  detail?: React.ReactNode
+  children?: React.ReactNode
+}) {
+  const isMuted = status === 'soon'
+  return (
+    <div
+      className={`bg-surface border border-line rounded-xl p-4 ${
+        isMuted ? 'opacity-70' : ''
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-white"
+          style={{ background: iconBg }}
+        >
+          {icon}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold text-gunmetal leading-tight">{title}</p>
+              {subtitle && (
+                <p className="text-[11px] text-mute mt-0.5">{subtitle}</p>
+              )}
+            </div>
+            <span
+              className={`shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border ${STATUS_STYLES[status].cls}`}
+            >
+              {STATUS_STYLES[status].label}
+            </span>
+          </div>
+          <p className="text-[12px] text-body mt-2 leading-relaxed">{description}</p>
+          {detail && <div className="mt-3">{detail}</div>}
+          {children && (
+            <div className="mt-3 pt-3 border-t border-line-soft flex items-center gap-2 flex-wrap">
+              {children}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Test message panel ─────────────────────────────────────────────────────
+
+function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
+  const [open, setOpen] = useState(false)
+  const [telefone, setTelefone] = useState(defaultPhone ?? '')
+  const [sending, setSending] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null)
+
+  async function send() {
+    if (!telefone.trim()) {
+      setResult({ ok: false, msg: 'Informe o telefone com DDD.' })
+      return
+    }
+    setSending(true)
+    setResult(null)
+    try {
+      await testWhatsApp(telefone.trim())
+      setResult({ ok: true, msg: 'Mensagem enviada! Verifique o WhatsApp.' })
+    } catch (err) {
+      setResult({ ok: false, msg: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-gunmetal text-[12px] font-medium rounded-md hover:border-gunmetal transition-colors"
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M22 2 11 13" />
+          <path d="m22 2-7 20-4-9-9-4Z" />
+        </svg>
+        Testar envio
+      </button>
+    )
+  }
 
   return (
-    <div className="space-y-6">
+    <div className="w-full bg-surface-2 border border-line rounded-lg p-3 space-y-2.5">
+      <p className="text-[11px] font-semibold text-mute uppercase tracking-widest">Enviar teste</p>
+      <div className="flex gap-2">
+        <input
+          type="tel"
+          placeholder="+5511999999999"
+          value={telefone}
+          onChange={(e) => setTelefone(e.target.value)}
+          className={INPUT + ' flex-1'}
+        />
+        <button
+          onClick={send}
+          disabled={sending}
+          className="h-[38px] px-4 bg-gunmetal text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50 shrink-0"
+        >
+          {sending ? 'Enviando…' : 'Enviar'}
+        </button>
+        <button
+          onClick={() => { setOpen(false); setResult(null) }}
+          className="h-[38px] px-3 border border-line bg-surface text-mute text-[12px] rounded-md hover:border-gunmetal hover:text-gunmetal transition-colors shrink-0"
+        >
+          Fechar
+        </button>
+      </div>
+      {result && (
+        <p className={`text-[12px] ${result.ok ? 'text-green' : 'text-red-500'}`}>
+          {result.ok ? '✓' : '⚠'} {result.msg}
+        </p>
+      )}
+      <p className="text-[11px] text-faint">
+        Use o número com código do país. No sandbox do Twilio o destinatário precisa ter
+        respondido <code className="font-mono">join &lt;code&gt;</code> previamente.
+      </p>
+    </div>
+  )
+}
+
+// ─── Integrações tab ────────────────────────────────────────────────────────
+
+function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFiscal: () => void }) {
+  const [status, setStatus] = useState<IntegrationsStatus | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    getIntegrationsStatus()
+      .then(setStatus)
+      .catch(() => { /* silent */ })
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) {
+    return <div className="py-8"><Spinner /></div>
+  }
+
+  const wppMode = status?.whatsapp.mode ?? 'off'
+  const wppStatus: IntegrationStatus =
+    wppMode === 'production' ? 'connected' : wppMode === 'sandbox' ? 'sandbox' : 'pending'
+
+  const nfseStatus: IntegrationStatus = status?.nfse.connected ? 'connected' : 'pending'
+  const pixStatus: IntegrationStatus = status?.pix.connected ? 'connected' : 'pending'
+
+  return (
+    <div className="space-y-5">
       <div>
-        <p className={SECTION_TITLE}>WhatsApp</p>
-        <p className={SECTION_SUB}>Envio de mensagens automáticas via Twilio.</p>
+        <p className={SECTION_TITLE}>Integrações ativas</p>
+        <p className={SECTION_SUB}>
+          Conecte serviços externos para automatizar mensagens, notas fiscais e pagamentos.
+        </p>
       </div>
 
-      <div className="bg-surface-2 rounded-lg p-4 space-y-3 border border-line">
-        <div className="flex items-center justify-between">
-          <span className="text-[13px] font-medium text-gunmetal">Número remetente</span>
-          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${wppConfigured ? 'bg-green-soft text-green' : 'bg-amber-soft text-[#8A6F1A]'}`}>
-            {wppConfigured ? 'Configurado' : 'Sandbox'}
-          </span>
-        </div>
-        <p className="text-[13px] text-mute font-mono">{me.whatsapp_from ?? 'Não configurado'}</p>
-        {!wppConfigured && (
-          <p className="text-[12px] text-mute">
-            Número sandbox do Twilio. Para produção, configure <code className="font-mono bg-surface px-1 rounded">TWILIO_WHATSAPP_FROM</code> no Railway com seu número aprovado.
-          </p>
-        )}
+      <div className="space-y-3">
+        {/* WhatsApp */}
+        <IntegrationCard
+          icon={
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+            </svg>
+          }
+          iconBg="#25D366"
+          title="WhatsApp Business"
+          subtitle="via Twilio"
+          description="Envia orçamentos, lembretes de revisão e cobranças Pix automaticamente para seus clientes."
+          status={wppStatus}
+          detail={
+            status?.whatsapp.from_number && (
+              <div className="flex items-center gap-2 text-[12px]">
+                <span className="text-mute">Remetente:</span>
+                <code className="font-mono text-gunmetal bg-surface-2 px-2 py-0.5 rounded">
+                  {status.whatsapp.from_number}
+                </code>
+                {wppMode === 'sandbox' && (
+                  <span className="text-[11px] text-amber-700">Aprove para produção no Twilio Console</span>
+                )}
+              </div>
+            )
+          }
+        >
+          <TestWhatsAppPanel />
+        </IntegrationCard>
+
+        {/* NFSe */}
+        <IntegrationCard
+          icon={
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <line x1="10" y1="9" x2="8" y2="9" />
+            </svg>
+          }
+          iconBg="#1E40AF"
+          title="NFSe"
+          subtitle="Nota Fiscal de Serviço Eletrônica"
+          description="Emite notas fiscais automaticamente quando uma OS é paga. Suporta Nota Carioca, NFSe Nacional, Betha e Elotech."
+          status={nfseStatus}
+          detail={
+            status?.nfse.connected ? (
+              <div className="flex items-center gap-3 text-[12px] flex-wrap">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-mute">Provedor:</span>
+                  <span className="font-medium text-gunmetal capitalize">
+                    {(status.nfse.provider ?? '').replace('_', ' ')}
+                  </span>
+                </div>
+                {status.nfse.cnpj && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-mute">CNPJ:</span>
+                    <code className="font-mono text-gunmetal">{status.nfse.cnpj}</code>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-[12px] text-mute">
+                Selecione um provedor e cadastre seu CNPJ para começar a emitir NFSe.
+              </p>
+            )
+          }
+        >
+          <button
+            onClick={onGoToFiscal}
+            className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-gunmetal text-[12px] font-medium rounded-md hover:border-gunmetal transition-colors"
+          >
+            Configurar →
+          </button>
+        </IntegrationCard>
+
+        {/* PIX */}
+        <IntegrationCard
+          icon={
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9.5 2.5 2.5 9.5a2.5 2.5 0 0 0 0 3.5l7 7a2.5 2.5 0 0 0 3.5 0l7-7a2.5 2.5 0 0 0 0-3.5l-7-7a2.5 2.5 0 0 0-3.5 0Z" />
+              <path d="m7 12 3-3 3 3" />
+              <path d="m11 14 3 3 3-3" />
+            </svg>
+          }
+          iconBg="#00B289"
+          title="Pix"
+          subtitle="Pagamento instantâneo"
+          description="Gera QR Code e código copia-e-cola para o cliente pagar a OS pelo banco. Funciona com qualquer chave Pix válida."
+          status={pixStatus}
+          detail={
+            status?.pix.connected && status.pix.key ? (
+              <div className="flex items-center gap-2 text-[12px]">
+                <span className="text-mute">Chave:</span>
+                <code className="font-mono text-gunmetal bg-surface-2 px-2 py-0.5 rounded truncate max-w-[280px]">
+                  {status.pix.key}
+                </code>
+              </div>
+            ) : (
+              <p className="text-[12px] text-mute">Cadastre sua chave Pix para começar a receber pagamentos.</p>
+            )
+          }
+        >
+          <button
+            onClick={onGoToFiscal}
+            className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-gunmetal text-[12px] font-medium rounded-md hover:border-gunmetal transition-colors"
+          >
+            Configurar →
+          </button>
+        </IntegrationCard>
       </div>
 
-      <div>
-        <p className={SECTION_TITLE}>Variáveis de ambiente (Railway)</p>
-        <p className={SECTION_SUB + ' mb-3'}>Configure estas variáveis no painel do Railway para habilitar integrações.</p>
-        <div className="space-y-2">
-          {[
-            ['TWILIO_ACCOUNT_SID', 'SID da conta Twilio'],
-            ['TWILIO_AUTH_TOKEN', 'Token de autenticação Twilio'],
-            ['TWILIO_WHATSAPP_FROM', 'Número WhatsApp Business (ex: whatsapp:+551199999999)'],
-            ['ANTHROPIC_API_KEY', 'Chave da API Anthropic (IA)'],
-          ].map(([key, desc]) => (
-            <div key={key} className="flex items-start gap-3 bg-surface-2 rounded-md px-3 py-2.5 border border-line">
-              <code className="text-[12px] font-mono text-gunmetal shrink-0 mt-0.5">{key}</code>
-              <span className="text-[12px] text-mute">{desc}</span>
-            </div>
-          ))}
+      <div className="pt-2">
+        <p className="text-[11px] font-semibold text-mute uppercase tracking-widest mb-3">Em breve</p>
+        <div className="space-y-3">
+          <IntegrationCard
+            icon={
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            }
+            iconBg="#4285F4"
+            title="Google Calendar"
+            subtitle="Agendamento integrado"
+            description="Sincroniza horários da oficina e compromissos das OS direto no calendário do Google. Receba notificações de cada agendamento."
+            status="soon"
+          />
+          <IntegrationCard
+            icon={
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                <polyline points="22,6 12,13 2,6" />
+              </svg>
+            }
+            iconBg="#EA4335"
+            title="E-mail"
+            subtitle="Recibos e notificações"
+            description="Envia recibos automáticos por e-mail quando a OS é paga, além de notificações de lembrete de revisão."
+            status="soon"
+          />
+          <IntegrationCard
+            icon={
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23" />
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+              </svg>
+            }
+            iconBg="#635BFF"
+            title="Stripe"
+            subtitle="Cobrança recorrente"
+            description="Cobre seus clientes que possuem plano de manutenção mensal direto no cartão, com gestão automática de inadimplência."
+            status="soon"
+          />
         </div>
       </div>
     </div>
@@ -469,7 +771,7 @@ export default function ConfiguracoesPage() {
           {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} />}
           {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
           {section === 'equipe' && <EquipeTab />}
-          {section === 'integracoes' && <IntegracoesTab me={me} />}
+          {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => setSection('fiscal')} />}
           {section === 'conta' && <ContaTab me={me} onSaved={setMe} />}
         </div>
       </div>
