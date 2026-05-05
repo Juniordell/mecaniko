@@ -27,6 +27,8 @@ class OficinaMeResponse(BaseModel):
     pix_key: str | None
     cnpj: str | None
     nfse_provider: str | None
+    inscricao_municipal: str | None
+    municipio_codigo_ibge: str | None
     whatsapp_from: str | None
 
 
@@ -36,6 +38,8 @@ class PatchMeRequest(BaseModel):
     pix_key: str | None = None
     cnpj: str | None = None
     nfse_provider: str | None = None
+    inscricao_municipal: str | None = None
+    municipio_codigo_ibge: str | None = None
 
 
 class ChangePasswordRequest(BaseModel):
@@ -51,3 +55,10 @@ class IntegrationsStatusResponse(BaseModel):
     whatsapp: dict
     nfse: dict
     pix: dict
+
+
+class TestNFSeResponse(BaseModel):
+    numero_protocolo: str
+    pdf_url: str | None
+    emitida_em: str
+    sandbox: bool

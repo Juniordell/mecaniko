@@ -24,11 +24,15 @@ class Oficina:
         nome: str = "Oficina Piloto",
         pix_key: str | None = None,
         cnpj: str | None = None,
+        inscricao_municipal: str | None = None,
+        municipio_codigo_ibge: str | None = None,
     ):
         self.id = id
         self.nome = nome
         self.pix_key = pix_key
         self.cnpj = cnpj
+        self.inscricao_municipal = inscricao_municipal
+        self.municipio_codigo_ibge = municipio_codigo_ibge
 
 
 async def get_current_oficina(
@@ -55,4 +59,6 @@ async def get_current_oficina(
         nome=row.nome,
         pix_key=row.pix_key,
         cnpj=row.cnpj,
+        inscricao_municipal=getattr(row, "inscricao_municipal", None),
+        municipio_codigo_ibge=getattr(row, "municipio_codigo_ibge", None),
     )

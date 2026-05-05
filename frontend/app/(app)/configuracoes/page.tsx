@@ -10,6 +10,7 @@ import {
   patchMecanico,
   getIntegrationsStatus,
   testWhatsApp,
+  testNFSe,
   OficinaMeResponse,
   IntegrationsStatus,
 } from '@/lib/api'
@@ -94,15 +95,15 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
 
 const NFSE_OPTIONS = [
   { value: '', label: 'Não configurado' },
-  { value: 'nota_carioca', label: 'Nota Carioca (RJ)' },
-  { value: 'nfse_nacional', label: 'NFSe Nacional' },
-  { value: 'betha', label: 'Betha Sistemas' },
-  { value: 'elotech', label: 'Elotech' },
+  { value: 'focus_nfe', label: 'Focus NFe (recomendado)' },
+  { value: 'nfse_nacional_direto', label: 'NFS-e Nacional direto (gov.br)' },
 ]
 
 function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: OficinaMeResponse) => void }) {
   const [pixKey, setPixKey] = useState(me.pix_key ?? '')
   const [nfse, setNfse] = useState(me.nfse_provider ?? '')
+  const [inscricao, setInscricao] = useState(me.inscricao_municipal ?? '')
+  const [ibge, setIbge] = useState(me.municipio_codigo_ibge ?? '')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -111,7 +112,12 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
     e.preventDefault()
     setSaving(true); setSaved(false); setError('')
     try {
-      const updated = await patchMe({ pix_key: pixKey || null, nfse_provider: nfse || null })
+      const updated = await patchMe({
+        pix_key: pixKey || null,
+        nfse_provider: nfse || null,
+        inscricao_municipal: inscricao || null,
+        municipio_codigo_ibge: ibge || null,
+      })
       onSaved(updated)
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
@@ -136,7 +142,7 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
       <hr className="border-line-soft" />
       <div>
         <p className={SECTION_TITLE}>Nota Fiscal de Serviço (NFSe)</p>
-        <p className={SECTION_SUB}>Provedor para emissão automática de NFS-e.</p>
+        <p className={SECTION_SUB}>Dados fiscais necessários para emitir NFS-e via Focus NFe.</p>
       </div>
       <div className="flex flex-col gap-1.5">
         <label className={LABEL}>Provedor NFSe</label>
@@ -145,6 +151,48 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label className={LABEL}>Inscrição Municipal</label>
+          <input
+            value={inscricao}
+            onChange={e => setInscricao(e.target.value)}
+            placeholder="999999"
+            className={INPUT}
+          />
+          <span className="text-[11px] text-mute">Número da IM emitido pela prefeitura.</span>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className={LABEL}>Código IBGE do município</label>
+          <input
+            value={ibge}
+            onChange={e => setIbge(e.target.value)}
+            placeholder="4314902 (Porto Alegre)"
+            className={INPUT}
+            inputMode="numeric"
+            maxLength={7}
+          />
+          <span className="text-[11px] text-mute">
+            7 dígitos. Consulta:{' '}
+            <a
+              href="https://www.ibge.gov.br/explica/codigos-dos-municipios.php"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-gunmetal"
+            >
+              tabela IBGE
+            </a>
+            .
+          </span>
+        </div>
+      </div>
+      <div className="bg-surface-2 border border-line rounded-lg p-3 text-[12px] text-mute leading-relaxed">
+        <strong className="text-gunmetal">Status da emissão:</strong> a integração Focus NFe está
+        codada e pronta. A emissão automática só começa quando o token{' '}
+        <code className="font-mono bg-surface px-1 rounded">FOCUS_NFE_TOKEN</code> for configurado
+        no Railway. Até lá, o pagamento de uma OS apenas registra um protocolo stub —
+        nenhuma nota fiscal real é emitida.
       </div>
       <SaveRow saving={saving} saved={saved} error={error} />
     </form>
@@ -444,6 +492,77 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
   )
 }
 
+function TestNFSePanel({ disabled }: { disabled: boolean }) {
+  const [sending, setSending] = useState(false)
+  const [result, setResult] = useState<{
+    ok: boolean
+    msg: string
+    protocolo?: string
+    pdf?: string | null
+    sandbox?: boolean
+  } | null>(null)
+
+  async function send() {
+    setSending(true)
+    setResult(null)
+    try {
+      const r = await testNFSe()
+      setResult({
+        ok: true,
+        msg: 'Nota de teste emitida.',
+        protocolo: r.numero_protocolo,
+        pdf: r.pdf_url,
+        sandbox: r.sandbox,
+      })
+    } catch (err) {
+      setResult({ ok: false, msg: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <div className="w-full">
+      <button
+        onClick={send}
+        disabled={disabled || sending}
+        title={disabled ? 'Configure FOCUS_NFE_TOKEN e os dados fiscais primeiro' : ''}
+        className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-gunmetal text-[12px] font-medium rounded-md hover:border-gunmetal transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        {sending ? 'Emitindo…' : 'Testar emissão'}
+      </button>
+      {result && (
+        <div
+          className={`mt-2 p-2.5 rounded text-[12px] ${
+            result.ok ? 'bg-green-soft text-green' : 'bg-red-50 text-red border border-red-200'
+          }`}
+        >
+          <p className="font-medium">{result.ok ? '✓' : '⚠'} {result.msg}</p>
+          {result.protocolo && (
+            <p className="font-mono text-[11px] mt-1">Protocolo: {result.protocolo}</p>
+          )}
+          {result.pdf && (
+            <a
+              href={result.pdf}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block mt-1 underline text-[11px]"
+            >
+              Abrir PDF →
+            </a>
+          )}
+          {result.ok && result.sandbox && (
+            <p className="text-[11px] mt-1 opacity-75">Modo homologação — nota não vale fiscalmente.</p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── Integrações tab ────────────────────────────────────────────────────────
 
 function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFiscal: () => void }) {
@@ -465,7 +584,9 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
   const wppStatus: IntegrationStatus =
     wppMode === 'production' ? 'connected' : wppMode === 'sandbox' ? 'sandbox' : 'pending'
 
-  const nfseStatus: IntegrationStatus = status?.nfse.connected ? 'connected' : 'pending'
+  const nfseMode = status?.nfse.mode ?? 'pending'
+  const nfseStatus: IntegrationStatus =
+    nfseMode === 'production' || nfseMode === 'sandbox' ? 'connected' : 'pending'
   const pixStatus: IntegrationStatus = status?.pix.connected ? 'connected' : 'pending'
 
   return (
@@ -519,33 +640,66 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
             </svg>
           }
           iconBg="#1E40AF"
-          title="NFSe"
+          title="NFSe via Focus NFe"
           subtitle="Nota Fiscal de Serviço Eletrônica"
-          description="Emite notas fiscais automaticamente quando uma OS é paga. Suporta Nota Carioca, NFSe Nacional, Betha e Elotech."
+          description={
+            nfseMode === 'production'
+              ? 'Emitindo NFS-e de produção automaticamente quando uma OS é paga.'
+              : nfseMode === 'sandbox'
+              ? 'Emitindo NFS-e em homologação. Valide com uma nota de teste antes de virar produção.'
+              : nfseMode === 'ready'
+              ? 'Dados fiscais cadastrados. Aguardando ativação do trial Focus NFe (FOCUS_NFE_TOKEN no Railway).'
+              : 'Cadastre CNPJ, Inscrição Municipal e código IBGE do município para preparar a integração Focus NFe.'
+          }
           status={nfseStatus}
           detail={
-            status?.nfse.connected ? (
-              <div className="flex items-center gap-3 text-[12px] flex-wrap">
+            <div className="space-y-1.5 text-[12px]">
+              <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-mute">Provedor:</span>
-                  <span className="font-medium text-gunmetal capitalize">
-                    {(status.nfse.provider ?? '').replace('_', ' ')}
+                  <span className="text-mute">Modo:</span>
+                  <span
+                    className={`font-medium capitalize px-1.5 py-0.5 rounded text-[11px] ${
+                      nfseMode === 'production'
+                        ? 'bg-green-soft text-green'
+                        : nfseMode === 'sandbox'
+                        ? 'bg-amber-soft text-[#8A6F1A]'
+                        : nfseMode === 'ready'
+                        ? 'bg-blue-soft text-blue'
+                        : 'bg-surface-2 text-mute'
+                    }`}
+                  >
+                    {nfseMode === 'production'
+                      ? 'Produção'
+                      : nfseMode === 'sandbox'
+                      ? 'Homologação'
+                      : nfseMode === 'ready'
+                      ? 'Pronto, aguardando token'
+                      : 'Pendente'}
                   </span>
                 </div>
-                {status.nfse.cnpj && (
+                {status?.nfse.cnpj && (
                   <div className="flex items-center gap-1.5">
                     <span className="text-mute">CNPJ:</span>
                     <code className="font-mono text-gunmetal">{status.nfse.cnpj}</code>
                   </div>
                 )}
+                {status?.nfse.inscricao_municipal && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-mute">IM:</span>
+                    <code className="font-mono text-gunmetal">{status.nfse.inscricao_municipal}</code>
+                  </div>
+                )}
+                {status?.nfse.municipio_codigo_ibge && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-mute">IBGE:</span>
+                    <code className="font-mono text-gunmetal">{status.nfse.municipio_codigo_ibge}</code>
+                  </div>
+                )}
               </div>
-            ) : (
-              <p className="text-[12px] text-mute">
-                Selecione um provedor e cadastre seu CNPJ para começar a emitir NFSe.
-              </p>
-            )
+            </div>
           }
         >
+          <TestNFSePanel disabled={nfseMode === 'pending' || nfseMode === 'ready'} />
           <button
             onClick={onGoToFiscal}
             className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-gunmetal text-[12px] font-medium rounded-md hover:border-gunmetal transition-colors"

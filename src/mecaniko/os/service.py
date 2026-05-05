@@ -260,6 +260,8 @@ class OSService:
         cliente_telefone: str = "",
         oficina_cnpj: str | None = None,
         oficina_nome: str = "",
+        oficina_inscricao_municipal: str | None = None,
+        oficina_municipio_codigo_ibge: str | None = None,
     ) -> str | None:
         os_row = await self.os_repo.find_by_id(session, os_id)
         if os_row.status != "concluida":
@@ -282,13 +284,23 @@ class OSService:
         nfse_numero = None
         if self.nfse_client is not None:
             try:
-                result = self.nfse_client.emitir(
+                emitir_kwargs = dict(
                     os_numero=os_row.numero,
                     cnpj_prestador=oficina_cnpj,
                     valor=os_row.total,
                     descricao=os_row.descricao_estruturada or os_row.numero,
                     tomador_nome=oficina_nome,
                 )
+                if oficina_inscricao_municipal:
+                    emitir_kwargs["inscricao_municipal"] = oficina_inscricao_municipal
+                if oficina_municipio_codigo_ibge:
+                    emitir_kwargs["municipio_codigo_ibge"] = oficina_municipio_codigo_ibge
+                try:
+                    result = self.nfse_client.emitir(**emitir_kwargs)
+                except TypeError:
+                    emitir_kwargs.pop("inscricao_municipal", None)
+                    emitir_kwargs.pop("municipio_codigo_ibge", None)
+                    result = self.nfse_client.emitir(**emitir_kwargs)
                 await self.os_repo.store_nfse(
                     session,
                     os_id,

@@ -537,6 +537,8 @@ async def pagar_os(
             cliente_telefone=cliente_telefone,
             oficina_cnpj=getattr(oficina, "cnpj", None),
             oficina_nome=getattr(oficina, "nome", ""),
+            oficina_inscricao_municipal=getattr(oficina, "inscricao_municipal", None),
+            oficina_municipio_codigo_ibge=getattr(oficina, "municipio_codigo_ibge", None),
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

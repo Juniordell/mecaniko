@@ -8,6 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.config import get_settings
+from decimal import Decimal
+
+from mecaniko.nfse import make_nfse_client
 from mecaniko.oficinas.models import (
     AuthResponse,
     ChangePasswordRequest,
@@ -16,6 +19,7 @@ from mecaniko.oficinas.models import (
     OficinaMeResponse,
     PatchMeRequest,
     SignupRequest,
+    TestNFSeResponse,
     TestWhatsAppRequest,
 )
 from mecaniko.oficinas.repository import OficinasRepository
@@ -38,6 +42,8 @@ def _me_response(row, settings=None) -> OficinaMeResponse:
         pix_key=row.pix_key,
         cnpj=row.cnpj,
         nfse_provider=getattr(row, "nfse_provider", None),
+        inscricao_municipal=getattr(row, "inscricao_municipal", None),
+        municipio_codigo_ibge=getattr(row, "municipio_codigo_ibge", None),
         whatsapp_from=wpp,
     )
 
@@ -133,6 +139,17 @@ async def get_integrations_status(
     settings = get_settings()
     wpp_from = settings.twilio_whatsapp_from.replace("whatsapp:", "") if settings.twilio_whatsapp_from else None
     wpp_sandbox = wpp_from == "+14155238886"
+
+    focus_active = bool(getattr(settings, "focus_nfe_token", None))
+    focus_sandbox = bool(getattr(settings, "focus_nfe_sandbox", True))
+    nfse_data_complete = all([row.cnpj, row.inscricao_municipal, row.municipio_codigo_ibge])
+    if focus_active and nfse_data_complete:
+        nfse_mode = "sandbox" if focus_sandbox else "production"
+    elif nfse_data_complete:
+        nfse_mode = "ready"
+    else:
+        nfse_mode = "pending"
+
     return IntegrationsStatusResponse(
         whatsapp={
             "connected": bool(settings.twilio_account_sid),
@@ -140,9 +157,12 @@ async def get_integrations_status(
             "mode": "sandbox" if wpp_sandbox else "production" if wpp_from else "off",
         },
         nfse={
-            "connected": bool(row.nfse_provider),
-            "provider": row.nfse_provider,
+            "connected": focus_active and nfse_data_complete,
+            "provider": "focus_nfe" if focus_active else row.nfse_provider,
             "cnpj": row.cnpj,
+            "inscricao_municipal": row.inscricao_municipal,
+            "municipio_codigo_ibge": row.municipio_codigo_ibge,
+            "mode": nfse_mode,
         },
         pix={
             "connected": bool(row.pix_key),
@@ -177,3 +197,66 @@ async def test_whatsapp(
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Falha ao enviar: {exc}") from exc
     return {"status": "sent", "telefone": digits}
+
+
+@router.post("/me/nfse/test", response_model=TestNFSeResponse)
+async def test_nfse(
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    """Emit a R$ 1,00 homologação NFS-e against the merchant itself.
+
+    Only works once FOCUS_NFE_TOKEN is set on the platform — until then,
+    returns 400 so the UI can show a clear "aguardando ativação" state.
+    """
+    settings = get_settings()
+    if not getattr(settings, "focus_nfe_token", None):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Focus NFe ainda não foi ativado. Configure FOCUS_NFE_TOKEN "
+                "no Railway quando contratar o trial."
+            ),
+        )
+    repo = OficinasRepository()
+    row = await repo.find_by_id(session, oficina.id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Oficina not found")
+    if not row.cnpj:
+        raise HTTPException(status_code=400, detail="Cadastre o CNPJ na aba Fiscal antes de testar NFSe.")
+    if not row.inscricao_municipal or not row.municipio_codigo_ibge:
+        raise HTTPException(
+            status_code=400,
+            detail="Cadastre Inscrição Municipal e código IBGE do município na aba Fiscal antes de testar NFSe.",
+        )
+
+    client = make_nfse_client(settings)
+    try:
+        result = client.emitir(  # type: ignore[call-arg]
+            os_numero="TEST-001",
+            cnpj_prestador=row.cnpj,
+            valor=Decimal("1.00"),
+            descricao="Teste de integração Mecaniko x Focus NFe (homologação).",
+            tomador_nome=row.nome,
+            tomador_doc=row.cnpj,
+            inscricao_municipal=row.inscricao_municipal,
+            municipio_codigo_ibge=row.municipio_codigo_ibge,
+        )
+    except TypeError:
+        result = client.emitir(
+            os_numero="TEST-001",
+            cnpj_prestador=row.cnpj,
+            valor=Decimal("1.00"),
+            descricao="Teste de integração Mecaniko x Focus NFe (homologação).",
+            tomador_nome=row.nome,
+            tomador_doc=row.cnpj,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Falha ao emitir NFSe de teste: {exc}") from exc
+
+    return TestNFSeResponse(
+        numero_protocolo=result.numero_protocolo,
+        pdf_url=result.pdf_url,
+        emitida_em=result.emitida_em.isoformat(),
+        sandbox=bool(getattr(settings, "focus_nfe_sandbox", True)),
+    )

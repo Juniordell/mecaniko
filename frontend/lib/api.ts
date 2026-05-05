@@ -324,6 +324,8 @@ export interface OficinaMeResponse {
   pix_key: string | null
   cnpj: string | null
   nfse_provider: string | null
+  inscricao_municipal: string | null
+  municipio_codigo_ibge: string | null
   whatsapp_from: string | null
 }
 
@@ -340,6 +342,8 @@ export async function patchMe(data: {
   pix_key?: string | null
   cnpj?: string | null
   nfse_provider?: string | null
+  inscricao_municipal?: string | null
+  municipio_codigo_ibge?: string | null
   email?: string
 }): Promise<OficinaMeResponse> {
   const resp = await fetch(`${API_URL}/api/auth/me`, {
@@ -387,6 +391,9 @@ export interface IntegrationsStatus {
     connected: boolean
     provider: string | null
     cnpj: string | null
+    inscricao_municipal: string | null
+    municipio_codigo_ibge: string | null
+    mode: 'sandbox' | 'production' | 'ready' | 'pending'
   }
   pix: {
     connected: boolean
@@ -407,6 +414,23 @@ export async function testWhatsApp(telefone: string): Promise<{ status: string; 
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ..._auth() },
     body: JSON.stringify({ telefone }),
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
+  return resp.json()
+}
+
+export async function testNFSe(): Promise<{
+  numero_protocolo: string
+  pdf_url: string | null
+  emitida_em: string
+  sandbox: boolean
+}> {
+  const resp = await fetch(`${API_URL}/api/auth/me/nfse/test`, {
+    method: 'POST',
+    headers: { ..._auth() },
   })
   if (!resp.ok) {
     const body = await resp.json().catch(() => ({}))

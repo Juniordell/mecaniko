@@ -17,4 +17,6 @@ class OficinasTable(Base):
     pix_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
     cnpj: Mapped[str | None] = mapped_column(String(20), nullable=True)
     nfse_provider: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    inscricao_municipal: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    municipio_codigo_ibge: Mapped[str | None] = mapped_column(String(10), nullable=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))

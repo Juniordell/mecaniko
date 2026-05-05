@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     cnpj: str | None = None
     nfse_provider: str | None = None
     sentry_dsn: str | None = None
+    focus_nfe_token: str | None = None
+    focus_nfe_sandbox: bool = True
 
     model_config = {"env_file": ".env"}
 
