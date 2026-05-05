@@ -168,6 +168,7 @@ async def criar_os(
             modelo=body.modelo,
             ano=body.ano,
             nome_cliente=body.nome_cliente,
+            descricao=body.descricao,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

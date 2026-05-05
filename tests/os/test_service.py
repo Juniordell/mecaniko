@@ -41,7 +41,9 @@ def mock_session():
 
 @pytest.fixture
 def mock_whatsapp():
-    return MagicMock()
+    m = MagicMock()
+    m.send_template_async = AsyncMock()
+    return m
 
 
 @pytest.fixture
@@ -268,23 +270,24 @@ class TestOSServiceEnviarAprovacao:
                 cliente_telefone="11999999999",
             )
 
-    async def test_enviar_aprovacao_raises_if_no_descricao(
+    async def test_enviar_aprovacao_allows_no_descricao(
         self, service, mock_os_repo, mock_session
     ):
-        """OS without descricao_estruturada must raise ValueError containing 'sem descrição'."""
+        """OS without descricao_estruturada is allowed — description is optional for approval."""
         os_row = _make_os_row(
             status="rascunho",
             itens=[MagicMock()],
             descricao_estruturada=None,
         )
         mock_os_repo.find_by_id.return_value = os_row
+        mock_os_repo.set_aprovacao_token.return_value = None
 
-        with pytest.raises(ValueError, match="sem descrição"):
-            await service.enviar_aprovacao(
-                session=mock_session,
-                os_id="fake-os-id",
-                cliente_telefone="11999999999",
-            )
+        # Should not raise
+        await service.enviar_aprovacao(
+            session=mock_session,
+            os_id="fake-os-id",
+            cliente_telefone="11999999999",
+        )
 
     async def test_enviar_aprovacao_raises_if_wrong_status(
         self, service, mock_os_repo, mock_session
@@ -339,7 +342,7 @@ class TestOSServiceEnviarAprovacao:
     async def test_enviar_aprovacao_calls_whatsapp(
         self, service, mock_os_repo, mock_session
     ):
-        """Valid OS must call whatsapp.send_template once with the client phone number."""
+        """Valid OS must call whatsapp.send_template_async once with the client phone number."""
         os_row = _make_os_row(
             status="rascunho",
             itens=[MagicMock()],
@@ -355,16 +358,16 @@ class TestOSServiceEnviarAprovacao:
             cliente_telefone=cliente_telefone,
         )
 
-        # The service must have a whatsapp collaborator and must call send_template
+        # The service must have a whatsapp collaborator and must call send_template_async
         assert hasattr(service, "whatsapp"), (
             "OSService must expose a 'whatsapp' attribute for sending messages"
         )
-        service.whatsapp.send_template.assert_called_once()
-        call_args = service.whatsapp.send_template.call_args
+        service.whatsapp.send_template_async.assert_called_once()
+        call_args = service.whatsapp.send_template_async.call_args
         # Phone number must appear somewhere in the call (positional or keyword)
         all_args = list(call_args.args) + list(call_args.kwargs.values())
         assert any(cliente_telefone in str(arg) for arg in all_args), (
-            f"Expected phone '{cliente_telefone}' to appear in whatsapp.send_template call"
+            f"Expected phone '{cliente_telefone}' to appear in whatsapp.send_template_async call"
         )
 
 
@@ -479,11 +482,11 @@ class TestOSServiceRegistrarAprovacao:
 class TestOSServiceCriarOSWhatsApp:
     """criar_os must send TEMPLATE_CHEGADA after the OS is created."""
 
-    async def test_criar_os_calls_send_template_with_chegada(
+    async def test_criar_os_calls_send_template_async_with_chegada(
         self, service, mock_os_repo, mock_cliente_repo, mock_veiculo_repo, mock_session,
         mock_whatsapp,
     ):
-        """criar_os must call whatsapp.send_template with TEMPLATE_CHEGADA and correct phone."""
+        """criar_os must call whatsapp.send_template_async with TEMPLATE_CHEGADA and correct phone."""
         from mecaniko.os.templates import TEMPLATE_CHEGADA  # noqa: F401 — fails until created
 
         existing_cliente = _make_cliente_row(telefone="+5511999999999")
@@ -502,8 +505,8 @@ class TestOSServiceCriarOSWhatsApp:
             ano=2010,
         )
 
-        mock_whatsapp.send_template.assert_called_once()
-        all_args = str(mock_whatsapp.send_template.call_args)
+        mock_whatsapp.send_template_async.assert_called_once()
+        all_args = str(mock_whatsapp.send_template_async.call_args)
         assert "+5511999999999" in all_args
         assert TEMPLATE_CHEGADA in all_args
 
@@ -511,10 +514,10 @@ class TestOSServiceCriarOSWhatsApp:
 class TestOSServiceEnviarAprovacaoWhatsApp:
     """enviar_aprovacao must send TEMPLATE_APROVACAO_LINK with vehicle, total, and URL."""
 
-    async def test_enviar_aprovacao_calls_send_template_with_aprovacao_link(
+    async def test_enviar_aprovacao_calls_send_template_async_with_aprovacao_link(
         self, service, mock_os_repo, mock_session, mock_whatsapp,
     ):
-        """enviar_aprovacao must call whatsapp.send_template with TEMPLATE_APROVACAO_LINK."""
+        """enviar_aprovacao must call whatsapp.send_template_async with TEMPLATE_APROVACAO_LINK."""
         from mecaniko.os.templates import TEMPLATE_APROVACAO_LINK  # noqa: F401
 
         os_row = _make_os_row(
@@ -530,8 +533,8 @@ class TestOSServiceEnviarAprovacaoWhatsApp:
             cliente_telefone="11999999999",
         )
 
-        mock_whatsapp.send_template.assert_called_once()
-        call_str = str(mock_whatsapp.send_template.call_args)
+        mock_whatsapp.send_template_async.assert_called_once()
+        call_str = str(mock_whatsapp.send_template_async.call_args)
         assert TEMPLATE_APROVACAO_LINK in call_str
 
     async def test_enviar_aprovacao_variables_contain_approval_url(
@@ -553,7 +556,7 @@ class TestOSServiceEnviarAprovacaoWhatsApp:
             cliente_telefone="11999999999",
         )
 
-        call_kwargs = mock_whatsapp.send_template.call_args.kwargs
+        call_kwargs = mock_whatsapp.send_template_async.call_args.kwargs
         variables = call_kwargs.get("variables") or {}
         # At least one variable value must contain a URL (http or /aprovacao)
         all_vars = " ".join(str(v) for v in variables.values())
@@ -565,10 +568,10 @@ class TestOSServiceEnviarAprovacaoWhatsApp:
 class TestOSServiceRegistrarAprovacaoWhatsApp:
     """registrar_aprovacao must send TEMPLATE_APROVADO after approval is recorded."""
 
-    async def test_registrar_aprovacao_calls_send_template_aprovado(
+    async def test_registrar_aprovacao_calls_send_template_async_aprovado(
         self, service, mock_os_repo, mock_session, mock_whatsapp,
     ):
-        """registrar_aprovacao must call whatsapp.send_template with TEMPLATE_APROVADO."""
+        """registrar_aprovacao must call whatsapp.send_template_async with TEMPLATE_APROVADO."""
         from mecaniko.os.templates import TEMPLATE_APROVADO  # noqa: F401
 
         future = datetime.now(timezone.utc) + timedelta(days=6)
@@ -585,8 +588,8 @@ class TestOSServiceRegistrarAprovacaoWhatsApp:
             ip="10.0.0.1",
         )
 
-        mock_whatsapp.send_template.assert_called_once()
-        call_str = str(mock_whatsapp.send_template.call_args)
+        mock_whatsapp.send_template_async.assert_called_once()
+        call_str = str(mock_whatsapp.send_template_async.call_args)
         assert TEMPLATE_APROVADO in call_str
 
 
@@ -616,7 +619,7 @@ class TestOSServiceIniciar:
     async def test_iniciar_fires_template_em_andamento(
         self, service, mock_os_repo, mock_session, mock_whatsapp,
     ):
-        """iniciar must call whatsapp.send_template with TEMPLATE_EM_ANDAMENTO."""
+        """iniciar must call whatsapp.send_template_async with TEMPLATE_EM_ANDAMENTO."""
         from mecaniko.os.templates import TEMPLATE_EM_ANDAMENTO  # noqa: F401
 
         os_row = _make_os_row(status="aprovada")
@@ -629,8 +632,8 @@ class TestOSServiceIniciar:
             mecanico_nome="Carlos",
         )
 
-        mock_whatsapp.send_template.assert_called_once()
-        call_str = str(mock_whatsapp.send_template.call_args)
+        mock_whatsapp.send_template_async.assert_called_once()
+        call_str = str(mock_whatsapp.send_template_async.call_args)
         assert TEMPLATE_EM_ANDAMENTO in call_str
 
     async def test_iniciar_raises_value_error_if_not_aprovada(
@@ -678,7 +681,7 @@ class TestOSServiceConcluir:
     async def test_concluir_fires_template_pronto(
         self, service, mock_os_repo, mock_session, mock_whatsapp,
     ):
-        """concluir must call whatsapp.send_template with TEMPLATE_PRONTO."""
+        """concluir must call whatsapp.send_template_async with TEMPLATE_PRONTO."""
         from mecaniko.os.templates import TEMPLATE_PRONTO  # noqa: F401
 
         os_row = _make_os_row(status="em_andamento")
@@ -694,8 +697,8 @@ class TestOSServiceConcluir:
                 cliente_telefone="11999999999",
             )
 
-        mock_whatsapp.send_template.assert_called_once()
-        call_str = str(mock_whatsapp.send_template.call_args)
+        mock_whatsapp.send_template_async.assert_called_once()
+        call_str = str(mock_whatsapp.send_template_async.call_args)
         assert TEMPLATE_PRONTO in call_str
 
     async def test_concluir_creates_three_lembrete_rows(
@@ -746,7 +749,7 @@ class TestOSServicePagar:
     async def test_pagar_fires_template_pago(
         self, service, mock_os_repo, mock_session, mock_whatsapp,
     ):
-        """pagar must call whatsapp.send_template with TEMPLATE_PAGO."""
+        """pagar must call whatsapp.send_template_async with TEMPLATE_PAGO."""
         from mecaniko.os.templates import TEMPLATE_PAGO  # noqa: F401
 
         os_row = _make_os_row(status="concluida")
@@ -758,8 +761,8 @@ class TestOSServicePagar:
             cliente_telefone="11999999999",
         )
 
-        mock_whatsapp.send_template.assert_called_once()
-        call_str = str(mock_whatsapp.send_template.call_args)
+        mock_whatsapp.send_template_async.assert_called_once()
+        call_str = str(mock_whatsapp.send_template_async.call_args)
         assert TEMPLATE_PAGO in call_str
 
     async def test_pagar_raises_value_error_if_not_concluida(

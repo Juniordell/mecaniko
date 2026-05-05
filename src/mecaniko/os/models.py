@@ -91,6 +91,7 @@ class CriarOSRequest(BaseModel):
     modelo: str
     ano: int
     nome_cliente: str | None = None
+    descricao: str | None = None
 
 
 class AprovacaoPublicView(BaseModel):

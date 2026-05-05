@@ -48,6 +48,7 @@ class OSService:
         modelo: str,
         ano: int,
         nome_cliente: str | None = None,
+        descricao: str | None = None,
     ):
         cliente = await self.cliente_repo.find_by_telefone_and_oficina(
             session, telefone_cliente, oficina_id
@@ -79,6 +80,15 @@ class OSService:
             veiculo_id=veiculo.id,
         )
 
+        if descricao:
+            await self.os_repo.set_ai_fields(
+                session,
+                row.id,
+                transcript=descricao,
+                tipo_servico="outros",
+                descricao=descricao,
+            )
+
         if self.whatsapp is not None:
             await self.whatsapp.send_template_async(
                 to=telefone_cliente,
@@ -103,8 +113,6 @@ class OSService:
         os_row = await self.os_repo.find_by_id(session, os_id)
         if not os_row.itens:
             raise ValueError("OS sem itens para aprovação")
-        if not os_row.descricao_estruturada:
-            raise ValueError("OS sem descrição estruturada")
         if os_row.status != "rascunho":
             raise ValueError("OS deve estar em status rascunho para envio")
 
