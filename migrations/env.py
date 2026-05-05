@@ -17,9 +17,18 @@ from mecaniko.mecanicos.db import MecanicoTable  # noqa: F401
 from mecaniko.oficinas.db import OficinasTable  # noqa: F401
 from mecaniko.os.db import ItemOSTable, LembreteRevisaoTable, OSTable  # noqa: F401
 
+import os
+
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
+
+# Override with DATABASE_URL env var if present (Railway, CI, etc.)
+db_url = os.environ.get("DATABASE_URL")
+if db_url:
+    # SQLAlchemy async drivers: postgres:// → postgresql+asyncpg://
+    db_url = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
+    config.set_main_option("sqlalchemy.url", db_url)
 
 target_metadata = Base.metadata
 
