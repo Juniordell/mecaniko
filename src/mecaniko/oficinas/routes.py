@@ -7,8 +7,10 @@ from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
+from mecaniko.config import get_settings
 from mecaniko.oficinas.models import (
     AuthResponse,
+    ChangePasswordRequest,
     LoginRequest,
     OficinaMeResponse,
     PatchMeRequest,
@@ -20,6 +22,21 @@ from mecaniko.os.routes import get_session
 router = APIRouter(prefix="/api/auth")
 
 _pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+def _me_response(row, settings=None) -> OficinaMeResponse:
+    if settings is None:
+        settings = get_settings()
+    wpp = settings.twilio_whatsapp_from.replace("whatsapp:", "") if settings.twilio_whatsapp_from else None
+    return OficinaMeResponse(
+        oficina_id=row.id,
+        nome=row.nome,
+        email=row.email,
+        pix_key=row.pix_key,
+        cnpj=row.cnpj,
+        nfse_provider=getattr(row, "nfse_provider", None),
+        whatsapp_from=wpp,
+    )
 
 
 @router.post("/signup", response_model=AuthResponse, status_code=201)
@@ -67,13 +84,7 @@ async def get_me(
     row = await repo.find_by_id(session, oficina.id)
     if row is None:
         raise HTTPException(status_code=404, detail="Oficina not found")
-    return OficinaMeResponse(
-        oficina_id=row.id,
-        nome=row.nome,
-        email=row.email,
-        pix_key=row.pix_key,
-        cnpj=row.cnpj,
-    )
+    return _me_response(row)
 
 
 @router.patch("/me", response_model=OficinaMeResponse)
@@ -89,10 +100,19 @@ async def patch_me(
             raise HTTPException(status_code=409, detail="Email already taken")
     fields = {k: v for k, v in body.model_dump(exclude_none=True).items()}
     row = await repo.update(session, oficina.id, **fields)
-    return OficinaMeResponse(
-        oficina_id=row.id,
-        nome=row.nome,
-        email=row.email,
-        pix_key=row.pix_key,
-        cnpj=row.cnpj,
-    )
+    return _me_response(row)
+
+
+@router.post("/me/password", status_code=204)
+async def change_password(
+    body: ChangePasswordRequest,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OficinasRepository()
+    row = await repo.find_by_id(session, oficina.id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Oficina not found")
+    if not _pwd_ctx.verify(body.senha_atual, row.senha_hash):
+        raise HTTPException(status_code=400, detail="Senha atual incorreta")
+    await repo.update(session, oficina.id, senha_hash=_pwd_ctx.hash(body.nova_senha))

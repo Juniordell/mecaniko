@@ -26,6 +26,8 @@ class OficinaMeResponse(BaseModel):
     email: str
     pix_key: str | None
     cnpj: str | None
+    nfse_provider: str | None
+    whatsapp_from: str | None
 
 
 class PatchMeRequest(BaseModel):
@@ -33,3 +35,9 @@ class PatchMeRequest(BaseModel):
     email: EmailStr | None = None
     pix_key: str | None = None
     cnpj: str | None = None
+    nfse_provider: str | None = None
+
+
+class ChangePasswordRequest(BaseModel):
+    senha_atual: str
+    nova_senha: str = Field(..., min_length=8)

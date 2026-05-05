@@ -311,10 +311,13 @@ export async function signupOficina(nome: string, email: string, senha: string):
 }
 
 export interface OficinaMeResponse {
+  oficina_id: string
   nome: string
   email: string
   pix_key: string | null
   cnpj: string | null
+  nfse_provider: string | null
+  whatsapp_from: string | null
 }
 
 export async function getMe(): Promise<OficinaMeResponse> {
@@ -325,8 +328,41 @@ export async function getMe(): Promise<OficinaMeResponse> {
   return _json(resp)
 }
 
-export async function patchMe(data: { nome?: string; pix_key?: string | null; cnpj?: string | null }): Promise<OficinaMeResponse> {
+export async function patchMe(data: {
+  nome?: string
+  pix_key?: string | null
+  cnpj?: string | null
+  nfse_provider?: string | null
+  email?: string
+}): Promise<OficinaMeResponse> {
   const resp = await fetch(`${API_URL}/api/auth/me`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(data),
+  })
+  return _json(resp)
+}
+
+export async function changePassword(data: {
+  senha_atual: string
+  nova_senha: string
+}): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/auth/me/password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(data),
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
+}
+
+export async function patchMecanico(
+  id: string,
+  data: { nome?: string; especialidade?: string | null; ativo?: boolean },
+): Promise<import('./types').MecanicoResponse> {
+  const resp = await fetch(`${API_URL}/api/mecanicos/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ..._auth() },
     body: JSON.stringify(data),

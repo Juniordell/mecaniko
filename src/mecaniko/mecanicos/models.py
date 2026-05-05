@@ -19,3 +19,9 @@ class MecanicoResponse(BaseModel):
 
 class AtribuirMecanicoRequest(BaseModel):
     mecanico_id: UUID | None
+
+
+class AtualizarMecanicoRequest(BaseModel):
+    nome: str | None = Field(None, min_length=2, max_length=100)
+    especialidade: str | None = None
+    ativo: bool | None = None

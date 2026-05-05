@@ -41,3 +41,15 @@ class MecanicoRepository:
         self, session: AsyncSession, mecanico_id: UUID
     ) -> MecanicoTable | None:
         return await session.get(MecanicoTable, mecanico_id)
+
+    async def update(
+        self, session: AsyncSession, mecanico_id: UUID, **fields
+    ) -> MecanicoTable:
+        row = await session.get(MecanicoTable, mecanico_id)
+        if row is None:
+            raise ValueError(f"Mecanico {mecanico_id} not found")
+        for key, value in fields.items():
+            setattr(row, key, value)
+        await session.commit()
+        await session.refresh(row)
+        return row
