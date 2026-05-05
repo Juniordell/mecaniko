@@ -38,6 +38,13 @@ async def send_pending_lembretes(settings, engine: AsyncEngine) -> None:
         for lembrete in pending:
             if lembrete.cancelado is True:
                 continue
+            if not lembrete.cliente_telefone.startswith("+55"):
+                logger.warning(
+                    "scheduler.skip_non_br lembrete_id=%s telefone=%s",
+                    lembrete.id,
+                    lembrete.cliente_telefone,
+                )
+                continue
             try:
                 variables = build_vars(
                     TEMPLATE_LEMBRETE,
