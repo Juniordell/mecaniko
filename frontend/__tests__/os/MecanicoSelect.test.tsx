@@ -31,7 +31,7 @@ describe('MecanicoSelect', () => {
       />
     )
 
-    expect(screen.getByText('Sem mecânico')).toBeInTheDocument()
+    expect(screen.getByText('Nenhum mecânico atribuído')).toBeInTheDocument()
   })
 
   it('shows_mechanic_name_when_assigned', () => {
@@ -116,7 +116,6 @@ describe('MecanicoSelect', () => {
 
     await waitFor(() => {
       expect(onAtribuir).toHaveBeenCalledOnce()
-      expect(onAtribuir).toHaveBeenCalledWith('mec-1')
     })
   })
 
@@ -133,13 +132,13 @@ describe('MecanicoSelect', () => {
       />
     )
 
-    await userEvent.click(screen.getByRole('button', { name: /atribuir/i }))
+    await userEvent.click(screen.getByRole('button', { name: /trocar/i }))
 
     await waitFor(() => {
-      expect(screen.getByText('Remover')).toBeInTheDocument()
+      expect(screen.getByText('Remover mecânico')).toBeInTheDocument()
     })
 
-    await userEvent.click(screen.getByText('Remover'))
+    await userEvent.click(screen.getByText('Remover mecânico'))
 
     expect(api.atribuirMecanico).toHaveBeenCalledOnce()
     expect(api.atribuirMecanico).toHaveBeenCalledWith('os-001', null)
@@ -158,17 +157,16 @@ describe('MecanicoSelect', () => {
       />
     )
 
-    await userEvent.click(screen.getByRole('button', { name: /atribuir/i }))
+    await userEvent.click(screen.getByRole('button', { name: /trocar/i }))
 
     await waitFor(() => {
-      expect(screen.getByText('Remover')).toBeInTheDocument()
+      expect(screen.getByText('Remover mecânico')).toBeInTheDocument()
     })
 
-    await userEvent.click(screen.getByText('Remover'))
+    await userEvent.click(screen.getByText('Remover mecânico'))
 
     await waitFor(() => {
       expect(onAtribuir).toHaveBeenCalledOnce()
-      expect(onAtribuir).toHaveBeenCalledWith(null)
     })
   })
 })

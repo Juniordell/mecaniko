@@ -226,39 +226,51 @@ export default function OSDetailPage() {
         )}
 
         {editable && !editingItem && (
-          <div className="mt-3 space-y-2.5 pt-3 border-t border-line-soft">
-            <input
-              className={inputCls}
-              placeholder="Descrição do item"
-              value={newItem.descricao}
-              onChange={(e) => setNewItem({ ...newItem, descricao: e.target.value })}
-            />
-            <div className="grid grid-cols-3 gap-2">
-              <select
-                className={selectCls}
-                value={newItem.tipo}
-                onChange={(e) => setNewItem({ ...newItem, tipo: e.target.value as 'mao_obra' | 'peca' })}
-              >
-                <option value="mao_obra">Mão de obra</option>
-                <option value="peca">Peça</option>
-              </select>
+          <div className="mt-3 pt-3 border-t border-line-soft space-y-3">
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-semibold text-gunmetal">Descrição</label>
               <input
-                type="number"
-                min="1"
                 className={inputCls}
-                placeholder="Qtd"
-                value={newItem.quantidade}
-                onChange={(e) => setNewItem({ ...newItem, quantidade: e.target.value })}
+                placeholder="Ex: Troca de pastilha de freio dianteira"
+                value={newItem.descricao}
+                onChange={(e) => setNewItem({ ...newItem, descricao: e.target.value })}
               />
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                className={inputCls}
-                placeholder="Valor unit."
-                value={newItem.valor_unitario}
-                onChange={(e) => setNewItem({ ...newItem, valor_unitario: e.target.value })}
-              />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gunmetal">Tipo</label>
+                <select
+                  className={selectCls + ' w-full'}
+                  value={newItem.tipo}
+                  onChange={(e) => setNewItem({ ...newItem, tipo: e.target.value as 'mao_obra' | 'peca' })}
+                >
+                  <option value="mao_obra">Mão de obra</option>
+                  <option value="peca">Peça</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gunmetal">Quantidade</label>
+                <input
+                  type="number"
+                  min="1"
+                  className={inputCls}
+                  placeholder="1"
+                  value={newItem.quantidade}
+                  onChange={(e) => setNewItem({ ...newItem, quantidade: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gunmetal">Valor unit. (R$)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className={inputCls}
+                  placeholder="0,00"
+                  value={newItem.valor_unitario}
+                  onChange={(e) => setNewItem({ ...newItem, valor_unitario: e.target.value })}
+                />
+              </div>
             </div>
             <button
               onClick={handleAddItem}
@@ -270,42 +282,52 @@ export default function OSDetailPage() {
         )}
 
         {editingItem && (
-          <div className="mt-3 p-4 bg-surface-2 border border-line rounded-lg space-y-2.5">
-            <p className="text-[12px] font-semibold text-mute">Editando item</p>
-            <input
-              className={inputCls}
-              value={editingItem.descricao}
-              onChange={(e) => setEditingItem({ ...editingItem, descricao: e.target.value })}
-            />
-            <div className="grid grid-cols-3 gap-2">
-              <select
-                className={selectCls}
-                value={editingItem.tipo}
-                onChange={(e) => setEditingItem({ ...editingItem, tipo: e.target.value as 'mao_obra' | 'peca' })}
-              >
-                <option value="mao_obra">Mão de obra</option>
-                <option value="peca">Peça</option>
-              </select>
+          <div className="mt-3 p-4 bg-surface-2 border border-line rounded-lg space-y-3">
+            <p className="text-[12px] font-semibold text-gunmetal uppercase tracking-wider">Editar item</p>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-semibold text-gunmetal">Descrição</label>
               <input
-                type="number"
-                min="1"
                 className={inputCls}
-                placeholder="Qtd"
-                value={editingItem.quantidade}
-                onChange={(e) => setEditingItem({ ...editingItem, quantidade: e.target.value })}
-              />
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                className={inputCls}
-                placeholder="Valor unit."
-                value={editingItem.valor_unitario}
-                onChange={(e) => setEditingItem({ ...editingItem, valor_unitario: e.target.value })}
+                value={editingItem.descricao}
+                onChange={(e) => setEditingItem({ ...editingItem, descricao: e.target.value })}
               />
             </div>
-            <div className="flex gap-2">
-              <button onClick={handleUpdateItem} className="h-9 px-3.5 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors">Salvar</button>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gunmetal">Tipo</label>
+                <select
+                  className={selectCls + ' w-full'}
+                  value={editingItem.tipo}
+                  onChange={(e) => setEditingItem({ ...editingItem, tipo: e.target.value as 'mao_obra' | 'peca' })}
+                >
+                  <option value="mao_obra">Mão de obra</option>
+                  <option value="peca">Peça</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gunmetal">Quantidade</label>
+                <input
+                  type="number"
+                  min="1"
+                  className={inputCls}
+                  value={editingItem.quantidade}
+                  onChange={(e) => setEditingItem({ ...editingItem, quantidade: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold text-gunmetal">Valor unit. (R$)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className={inputCls}
+                  value={editingItem.valor_unitario}
+                  onChange={(e) => setEditingItem({ ...editingItem, valor_unitario: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button onClick={handleUpdateItem} className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors">Salvar</button>
               <button onClick={() => { setEditingItem(null); setItemError(null) }} className="h-9 px-3.5 border border-line bg-surface text-[13px] text-gunmetal rounded-md hover:border-gunmetal transition-colors">Cancelar</button>
             </div>
           </div>
