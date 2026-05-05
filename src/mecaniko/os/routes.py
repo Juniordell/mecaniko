@@ -44,7 +44,7 @@ def _service() -> OSService:
         veiculo_repo=VeiculoRepository(),
         whatsapp=make_whatsapp_client(settings),
         nfse_client=make_nfse_client(settings),
-        base_url=settings.frontend_url,
+        base_url=settings.canonical_frontend_url,
     )
 
 
@@ -299,7 +299,7 @@ async def enviar_aprovacao(
 
     updated = await repo.find_by_id(session, os_id)
     assert updated is not None
-    frontend_url = getattr(request.app.state, "frontend_url", get_settings().frontend_url)
+    frontend_url = getattr(request.app.state, "canonical_frontend_url", get_settings().canonical_frontend_url)
     link = f"{frontend_url}/aprovacao/{updated.token_aprovacao}"
     return {
         "token": str(updated.token_aprovacao),
@@ -331,6 +331,17 @@ async def get_aprovacao(
         "tipo_servico": os_row.tipo_servico,
         "total": str(os_row.total),
         "expira_em": os_row.token_expira_em,
+        "itens": [
+            {
+                "id": str(item.id),
+                "descricao": item.descricao,
+                "tipo": item.tipo,
+                "quantidade": str(item.quantidade),
+                "valor_unitario": str(item.valor_unitario),
+                "valor_total": str(item.valor_total),
+            }
+            for item in os_row.itens
+        ],
     }
 
 

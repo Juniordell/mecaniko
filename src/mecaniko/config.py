@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [o.strip() for o in self.frontend_url.split(",") if o.strip()]
+
+    @property
+    def canonical_frontend_url(self) -> str:
+        origins = self.allowed_origins
+        return origins[0] if origins else self.frontend_url
     pix_key: str | None = None
     cnpj: str | None = None
     nfse_provider: str | None = None

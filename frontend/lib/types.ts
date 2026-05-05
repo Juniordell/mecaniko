@@ -50,6 +50,7 @@ export interface AprovacaoView {
   tipo_servico: string | null
   total: string
   expira_em: string | null
+  itens: ItemOS[]
 }
 
 export interface TraceEvent {
