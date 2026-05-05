@@ -23,6 +23,7 @@ export async function criarOS(body: {
   modelo: string
   ano: number
   nome_cliente?: string
+  descricao?: string
 }): Promise<{ id: string; numero: string; status: string }> {
   const resp = await fetch(`${API_URL}/api/os`, {
     method: 'POST',

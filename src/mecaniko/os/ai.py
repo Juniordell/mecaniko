@@ -45,8 +45,8 @@ async def gerar_descricao(transcript: str) -> tuple[TipoServico, str]:
     """Generate a structured service description from a voice transcript using Claude."""
     if not transcript:
         raise ValueError("transcript must not be empty")
-    from langchain_anthropic import ChatAnthropic as _ChatAnthropic
-    llm = _ChatAnthropic(model="claude-haiku-4-5-20251001")  # type: ignore[call-arg]
+    import mecaniko.os.ai as _self
+    llm = _self.ChatAnthropic(model="claude-haiku-4-5-20251001")  # type: ignore[call-arg]
     message = llm.invoke(_PROMPT.format(tipos=_TIPOS, transcript=transcript))
     try:
         data = json.loads(str(message.content))

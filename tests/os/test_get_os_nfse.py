@@ -93,6 +93,7 @@ def _os_row(
     row.nfse_numero = nfse_numero
     row.nfse_pdf_url = nfse_pdf_url
     row.nfse_emitida_em = nfse_emitida_em
+    row.mecanico_id = None
     return row
 
 

@@ -102,19 +102,13 @@ export default function NovaOSPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-gunmetal">Ano</label>
-              <select className={inputCls} value={form.ano} onChange={set('ano')}>
-                {Array.from({ length: 8 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-gunmetal">Quilometragem <span className="text-faint font-normal">(opcional)</span></label>
-              <input className={inputCls} placeholder="142.380" />
-            </div>
+          <div className="flex flex-col gap-1.5 max-w-[200px]">
+            <label className="text-xs font-semibold text-gunmetal">Ano</label>
+            <select className={inputCls} value={form.ano} onChange={set('ano')}>
+              {Array.from({ length: 8 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
           </div>
 
           <hr className="border-line-soft" />

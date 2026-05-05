@@ -52,7 +52,10 @@ def mock_veiculo_repo():
 
 @pytest.fixture
 def mock_whatsapp():
-    return MagicMock()
+    m = MagicMock()
+    m.send_template_async = AsyncMock()
+    return m
+
 
 
 @pytest.fixture

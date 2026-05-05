@@ -139,7 +139,7 @@ describe('CotacaoPanel', () => {
       tipo: 'peca',
       descricao: 'Filtro de óleo 5W30',
       quantidade: 1,
-      preco_unitario: '45.00',
+      valor_unitario: '45.00',
     })
   })
 

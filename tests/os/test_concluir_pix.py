@@ -58,7 +58,9 @@ def mock_veiculo_repo():
 
 @pytest.fixture
 def mock_whatsapp():
-    return MagicMock()
+    m = MagicMock()
+    m.send_template_async = AsyncMock()
+    return m
 
 
 @pytest.fixture
@@ -111,7 +113,7 @@ class TestConcluirPixTemplate:
     async def test_concluir_sends_template_pix_when_provided(
         self, service, mock_os_repo, mock_session, mock_whatsapp
     ):
-        """When pix_copia_cola is provided, send_template must be called with 'os_pix_cobranca'.
+        """When pix_copia_cola is provided, send_template_async must be called with 'os_pix_cobranca'.
 
         Fails RED because concluir() does not yet accept pix_copia_cola param.
         """
@@ -126,20 +128,20 @@ class TestConcluirPixTemplate:
             pix_copia_cola="FAKEPIX",
         )
 
-        # At least one send_template call must use TEMPLATE_PIX ("os_pix_cobranca")
+        # At least one send_template_async call must use TEMPLATE_PIX ("os_pix_cobranca")
         template_names_called = [
             c.kwargs.get("template") or (c.args[0] if c.args else None)
-            for c in mock_whatsapp.send_template.call_args_list
+            for c in mock_whatsapp.send_template_async.call_args_list
         ]
         assert "os_pix_cobranca" in template_names_called, (
-            f"Expected 'os_pix_cobranca' in send_template calls. Got: {template_names_called}"
+            f"Expected 'os_pix_cobranca' in send_template_async calls. Got: {template_names_called}"
         )
 
     @pytest.mark.fast
-    async def test_concluir_does_not_send_template_pix_when_none(
+    async def test_concluir_does_not_send_template_async_pix_when_none(
         self, service, mock_os_repo, mock_session, mock_whatsapp
     ):
-        """When pix_copia_cola=None, send_template must NOT be called with 'os_pix_cobranca'.
+        """When pix_copia_cola=None, send_template_async must NOT be called with 'os_pix_cobranca'.
 
         Fails RED because concluir() does not yet accept pix_copia_cola param.
         """
@@ -156,7 +158,7 @@ class TestConcluirPixTemplate:
 
         template_names_called = [
             c.kwargs.get("template") or (c.args[0] if c.args else None)
-            for c in mock_whatsapp.send_template.call_args_list
+            for c in mock_whatsapp.send_template_async.call_args_list
         ]
         assert "os_pix_cobranca" not in template_names_called, (
             f"Expected 'os_pix_cobranca' NOT to appear when pix_copia_cola=None. "
@@ -182,16 +184,16 @@ class TestConcluirPixTemplate:
             pix_copia_cola="FAKEPIX123",
         )
 
-        # Find the send_template call for "os_pix_cobranca" and inspect its variables
+        # Find the send_template_async call for "os_pix_cobranca" and inspect its variables
         pix_call = None
-        for c in mock_whatsapp.send_template.call_args_list:
+        for c in mock_whatsapp.send_template_async.call_args_list:
             template = c.kwargs.get("template") or (c.args[0] if c.args else None)
             if template == "os_pix_cobranca":
                 pix_call = c
                 break
 
         assert pix_call is not None, (
-            "send_template was never called with template='os_pix_cobranca'"
+            "send_template_async was never called with template='os_pix_cobranca'"
         )
 
         variables = pix_call.kwargs.get("variables") or {}
@@ -220,16 +222,16 @@ class TestConcluirPixTemplate:
 
         template_names_called = [
             c.kwargs.get("template") or (c.args[0] if c.args else None)
-            for c in mock_whatsapp.send_template.call_args_list
+            for c in mock_whatsapp.send_template_async.call_args_list
         ]
         assert "os_veiculo_pronto" in template_names_called, (
-            f"Expected 'os_veiculo_pronto' in send_template calls. Got: {template_names_called}"
+            f"Expected 'os_veiculo_pronto' in send_template_async calls. Got: {template_names_called}"
         )
         assert "os_pix_cobranca" in template_names_called, (
-            f"Expected 'os_pix_cobranca' in send_template calls. Got: {template_names_called}"
+            f"Expected 'os_pix_cobranca' in send_template_async calls. Got: {template_names_called}"
         )
-        assert mock_whatsapp.send_template.call_count >= 2, (
-            f"Expected at least 2 send_template calls, got {mock_whatsapp.send_template.call_count}"
+        assert mock_whatsapp.send_template_async.call_count >= 2, (
+            f"Expected at least 2 send_template_async calls, got {mock_whatsapp.send_template_async.call_count}"
         )
 
 

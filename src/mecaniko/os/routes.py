@@ -10,6 +10,7 @@ from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
 from mecaniko.config import get_settings
 from mecaniko.database import get_session, get_session_factory
+from mecaniko.mecanicos.db import MecanicoTable
 from mecaniko.mecanicos.models import AtribuirMecanicoRequest
 from mecaniko.mecanicos.repository import MecanicoRepository
 from mecaniko.nfse import make_nfse_client
@@ -57,8 +58,20 @@ async def listar_os(
     oficina: Oficina = Depends(get_current_oficina),
     session: AsyncSession = Depends(get_session),
 ):
+    from sqlalchemy import select as _select
+
     repo = OSRepository()
     rows = await repo.list_by_oficina(session, oficina.id)
+
+    mecanico_ids = {r.mecanico_id for r in rows if r.mecanico_id}
+    mecanico_names: dict = {}
+    if mecanico_ids:
+        result = await session.execute(
+            _select(MecanicoTable).where(MecanicoTable.id.in_(mecanico_ids))
+        )
+        for m in result.scalars():
+            mecanico_names[m.id] = m.nome
+
     return [
         {
             "id": str(r.id),
@@ -89,6 +102,8 @@ async def listar_os(
             "token_aprovacao": str(r.token_aprovacao) if r.token_aprovacao else None,
             "token_expira_em": r.token_expira_em,
             "aprovado_em": r.aprovado_em,
+            "mecanico_id": str(r.mecanico_id) if r.mecanico_id else None,
+            "mecanico_nome": mecanico_names.get(r.mecanico_id) if r.mecanico_id else None,
         }
         for r in rows
     ]
@@ -109,6 +124,12 @@ async def get_os(
     row = await repo.find_by_id(session, os_id)
     if row is None or str(row.oficina_id) != str(oficina.id):
         raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    mecanico_nome = None
+    if row.mecanico_id:
+        mecanico_row = await session.get(MecanicoTable, row.mecanico_id)
+        mecanico_nome = mecanico_row.nome if mecanico_row else None
+
     return {
         "id": str(row.id),
         "numero": row.numero,
@@ -141,6 +162,8 @@ async def get_os(
         "nfse_numero": row.nfse_numero,
         "nfse_pdf_url": row.nfse_pdf_url,
         "nfse_emitida_em": row.nfse_emitida_em,
+        "mecanico_id": str(row.mecanico_id) if row.mecanico_id else None,
+        "mecanico_nome": mecanico_nome,
     }
 
 

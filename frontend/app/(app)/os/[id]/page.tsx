@@ -27,6 +27,7 @@ import { Spinner } from '@/components/primitives/Spinner'
 import type { OrdemServico, ItemOS, PixResponse, LembreteResponse } from '@/lib/types'
 
 const inputCls = 'h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all w-full'
+const selectCls = 'h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -47,11 +48,14 @@ export default function OSDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
+  const [sendSuccess, setSendSuccess] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [pix, setPix] = useState<PixResponse | null>(null)
   const [pixOpen, setPixOpen] = useState(false)
   const [lembretes, setLembretes] = useState<LembreteResponse[]>([])
-  const [newItem, setNewItem] = useState({ descricao: '', tipo: 'mao_obra' as const, quantidade: '1', valor_unitario: '0' })
+  const [newItem, setNewItem] = useState({ descricao: '', tipo: 'mao_obra' as 'mao_obra' | 'peca', quantidade: '1', valor_unitario: '' })
   const [editingItem, setEditingItem] = useState<ItemOS | null>(null)
+  const [itemError, setItemError] = useState<string | null>(null)
 
   const fetchOS = async () => {
     try { setOS(await getOS(id)) } catch (err) { setError(String(err)) }
@@ -66,33 +70,88 @@ export default function OSDetailPage() {
   }, [id])
 
   const handleSendAprovacao = async () => {
-    setSending(true); setSendError(null)
+    setSending(true); setSendError(null); setSendSuccess(null)
     try {
       const result = await enviarAprovacao(id)
-      alert(`Link enviado! Expira em: ${new Date(result.expira_em).toLocaleDateString('pt-BR')}`)
+      const expiry = new Date(result.expira_em).toLocaleDateString('pt-BR')
+      setSendSuccess(`Link enviado via WhatsApp! Expira em ${expiry}.`)
       fetchOS()
-    } catch (err) { setSendError(String(err)) }
-    finally { setSending(false) }
+    } catch (err) {
+      const msg = String(err)
+      if (msg.includes('422') || msg.includes('sem itens')) {
+        setSendError('Adicione pelo menos um item antes de enviar para aprovação.')
+      } else {
+        setSendError('Falha ao enviar. Tente novamente.')
+      }
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleAction = async (fn: () => Promise<unknown>, label: string) => {
+    setActionError(null)
+    try {
+      await fn()
+      fetchOS()
+    } catch {
+      setActionError(`Falha ao ${label}. Tente novamente.`)
+    }
   }
 
   const handleAddItem = async () => {
-    if (!newItem.descricao.trim()) return
-    await addItem(id, { ...newItem, quantidade: Number(newItem.quantidade), valor_unitario: newItem.valor_unitario })
-    setNewItem({ descricao: '', tipo: 'mao_obra', quantidade: '1', valor_unitario: '0' })
-    fetchOS()
+    if (!newItem.descricao.trim()) { setItemError('Informe a descrição do item.'); return }
+    const valor = parseFloat(newItem.valor_unitario)
+    if (!newItem.valor_unitario || isNaN(valor) || valor < 0) { setItemError('Informe um valor unitário válido.'); return }
+    setItemError(null)
+    try {
+      await addItem(id, {
+        descricao: newItem.descricao.trim(),
+        tipo: newItem.tipo,
+        quantidade: Number(newItem.quantidade) || 1,
+        valor_unitario: valor,
+      })
+      setNewItem({ descricao: '', tipo: 'mao_obra', quantidade: '1', valor_unitario: '' })
+      fetchOS()
+    } catch (err) {
+      setItemError(`Erro ao adicionar item: ${String(err)}`)
+    }
   }
 
   const handleUpdateItem = async () => {
     if (!editingItem) return
-    await updateItem(id, editingItem.id, { descricao: editingItem.descricao, tipo: editingItem.tipo, quantidade: Number(editingItem.quantidade), valor_unitario: editingItem.valor_unitario })
-    setEditingItem(null); fetchOS()
+    if (!editingItem.descricao.trim()) { setItemError('Descrição não pode ser vazia.'); return }
+    const valor = parseFloat(editingItem.valor_unitario)
+    if (isNaN(valor) || valor < 0) { setItemError('Valor unitário inválido.'); return }
+    setItemError(null)
+    try {
+      await updateItem(id, editingItem.id, {
+        descricao: editingItem.descricao.trim(),
+        tipo: editingItem.tipo,
+        quantidade: Number(editingItem.quantidade) || 1,
+        valor_unitario: valor,
+      })
+      setEditingItem(null)
+      fetchOS()
+    } catch (err) {
+      setItemError(`Erro ao salvar item: ${String(err)}`)
+    }
+  }
+
+  const handleDeleteItem = async (itemId: string) => {
+    setItemError(null)
+    try {
+      await deleteItem(id, itemId)
+      fetchOS()
+    } catch (err) {
+      setItemError(`Erro ao excluir item: ${String(err)}`)
+    }
   }
 
   if (loading) return <div className="p-8"><Spinner /></div>
   if (error) return <div className="p-8 text-sm text-red-500">Erro: {error}</div>
   if (!os) return null
 
-  const editable = os.status === 'rascunho' || os.status === 'em_andamento'
+  const editable = os.status === 'rascunho' || os.status === 'aprovada' || os.status === 'em_andamento'
   const totalPecas = Number(os.total_pecas ?? 0)
   const totalMaoObra = Number(os.total_mao_obra ?? 0)
 
@@ -107,10 +166,7 @@ export default function OSDetailPage() {
         {os.descricao_estruturada ? (
           <p className="text-[13px] text-body leading-relaxed">{os.descricao_estruturada}</p>
         ) : (
-          <div className="flex items-center gap-2 text-[13px] text-mute">
-            <Spinner />
-            <span>Aguardando análise de IA…</span>
-          </div>
+          <p className="text-[13px] text-faint italic">Nenhuma descrição informada.</p>
         )}
         {(totalPecas > 0 || totalMaoObra > 0) && (
           <div className="mt-4 pt-4 border-t border-line-soft flex items-center gap-6 text-[13px]">
@@ -152,21 +208,62 @@ export default function OSDetailPage() {
       <Section title="Itens do orçamento">
         <div className="space-y-2">
           {os.itens.map((item) => (
-            <ItemRow key={item.id} item={item} editable={editable} onEdit={setEditingItem} onDelete={async (itemId) => { await deleteItem(id, itemId); fetchOS() }} />
+            <ItemRow
+              key={item.id}
+              item={item}
+              editable={editable}
+              onEdit={(i) => { setEditingItem(i); setItemError(null) }}
+              onDelete={handleDeleteItem}
+            />
           ))}
           {os.itens.length === 0 && (
             <p className="text-[13px] text-mute text-center py-4">Nenhum item adicionado.</p>
           )}
         </div>
 
-        {editable && (
+        {itemError && (
+          <p className="mt-2 text-xs text-red-500">{itemError}</p>
+        )}
+
+        {editable && !editingItem && (
           <div className="mt-3 space-y-2.5 pt-3 border-t border-line-soft">
-            <input className={inputCls} placeholder="Descrição do item" value={newItem.descricao} onChange={(e) => setNewItem({ ...newItem, descricao: e.target.value })} />
-            <div className="grid grid-cols-2 gap-2">
-              <input type="number" min="0" className={inputCls} placeholder="Qtd" value={newItem.quantidade} onChange={(e) => setNewItem({ ...newItem, quantidade: e.target.value })} />
-              <input type="number" min="0" className={inputCls} placeholder="Valor unit." value={newItem.valor_unitario} onChange={(e) => setNewItem({ ...newItem, valor_unitario: e.target.value })} />
+            <input
+              className={inputCls}
+              placeholder="Descrição do item"
+              value={newItem.descricao}
+              onChange={(e) => setNewItem({ ...newItem, descricao: e.target.value })}
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <select
+                className={selectCls}
+                value={newItem.tipo}
+                onChange={(e) => setNewItem({ ...newItem, tipo: e.target.value as 'mao_obra' | 'peca' })}
+              >
+                <option value="mao_obra">Mão de obra</option>
+                <option value="peca">Peça</option>
+              </select>
+              <input
+                type="number"
+                min="1"
+                className={inputCls}
+                placeholder="Qtd"
+                value={newItem.quantidade}
+                onChange={(e) => setNewItem({ ...newItem, quantidade: e.target.value })}
+              />
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                className={inputCls}
+                placeholder="Valor unit."
+                value={newItem.valor_unitario}
+                onChange={(e) => setNewItem({ ...newItem, valor_unitario: e.target.value })}
+              />
             </div>
-            <button onClick={handleAddItem} className="h-9 px-3.5 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors">
+            <button
+              onClick={handleAddItem}
+              className="h-9 px-3.5 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors"
+            >
               + Adicionar item
             </button>
           </div>
@@ -175,10 +272,41 @@ export default function OSDetailPage() {
         {editingItem && (
           <div className="mt-3 p-4 bg-surface-2 border border-line rounded-lg space-y-2.5">
             <p className="text-[12px] font-semibold text-mute">Editando item</p>
-            <input className={inputCls} value={editingItem.descricao} onChange={(e) => setEditingItem({ ...editingItem, descricao: e.target.value })} />
+            <input
+              className={inputCls}
+              value={editingItem.descricao}
+              onChange={(e) => setEditingItem({ ...editingItem, descricao: e.target.value })}
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <select
+                className={selectCls}
+                value={editingItem.tipo}
+                onChange={(e) => setEditingItem({ ...editingItem, tipo: e.target.value as 'mao_obra' | 'peca' })}
+              >
+                <option value="mao_obra">Mão de obra</option>
+                <option value="peca">Peça</option>
+              </select>
+              <input
+                type="number"
+                min="1"
+                className={inputCls}
+                placeholder="Qtd"
+                value={editingItem.quantidade}
+                onChange={(e) => setEditingItem({ ...editingItem, quantidade: e.target.value })}
+              />
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                className={inputCls}
+                placeholder="Valor unit."
+                value={editingItem.valor_unitario}
+                onChange={(e) => setEditingItem({ ...editingItem, valor_unitario: e.target.value })}
+              />
+            </div>
             <div className="flex gap-2">
               <button onClick={handleUpdateItem} className="h-9 px-3.5 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors">Salvar</button>
-              <button onClick={() => setEditingItem(null)} className="h-9 px-3.5 border border-line bg-surface text-[13px] text-gunmetal rounded-md hover:border-gunmetal transition-colors">Cancelar</button>
+              <button onClick={() => { setEditingItem(null); setItemError(null) }} className="h-9 px-3.5 border border-line bg-surface text-[13px] text-gunmetal rounded-md hover:border-gunmetal transition-colors">Cancelar</button>
             </div>
           </div>
         )}
@@ -186,36 +314,71 @@ export default function OSDetailPage() {
 
       <CotacaoPanel
         osId={os.id}
-        onAdicionarItem={({ tipo, descricao, quantidade, preco_unitario }) => {
-          addItem(os.id, { tipo, descricao, quantidade, preco_unitario: parseFloat(preco_unitario) }).then(fetchOS)
+        onAdicionarItem={({ tipo, descricao, quantidade, valor_unitario }) => {
+          addItem(os.id, {
+            tipo,
+            descricao,
+            quantidade,
+            valor_unitario: parseFloat(valor_unitario),
+          }).then(fetchOS).catch((err) => setItemError(`Erro ao adicionar peça: ${String(err)}`))
         }}
       />
 
-      {sendError && <p className="text-sm text-red-500">{sendError}</p>}
-
       {/* Actions */}
       <div className="space-y-2.5">
+        {sendSuccess && (
+          <div className="rounded-lg bg-green-soft border border-green/20 p-3">
+            <p className="text-[13px] text-green">{sendSuccess}</p>
+          </div>
+        )}
+        {sendError && <p className="text-sm text-red-500">{sendError}</p>}
+        {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+
         {os.status === 'rascunho' && (
-          <button onClick={handleSendAprovacao} disabled={sending} className="w-full h-10 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
+          <button
+            onClick={handleSendAprovacao}
+            disabled={sending}
+            className="w-full h-10 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          >
             {sending ? 'Enviando…' : 'Enviar para aprovação'}
           </button>
         )}
         {os.status === 'aprovada' && (
-          <button onClick={async () => { await iniciarOS(id); fetchOS() }} className="w-full h-10 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors">
+          <button
+            onClick={() => handleAction(() => iniciarOS(id), 'iniciar OS')}
+            className="w-full h-10 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors"
+          >
             Iniciar OS
           </button>
         )}
         {os.status === 'em_andamento' && (
-          <button onClick={async () => { await concluirOS(id); fetchOS() }} className="w-full h-10 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors">
+          <button
+            onClick={() => handleAction(() => concluirOS(id), 'concluir OS')}
+            className="w-full h-10 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors"
+          >
             Concluir OS
           </button>
         )}
         {os.status === 'concluida' && (
           <div className="flex gap-2">
-            <button onClick={async () => { await pagarOS(id); fetchOS() }} className="flex-1 h-10 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors">
+            <button
+              onClick={() => handleAction(() => pagarOS(id), 'registrar pagamento')}
+              className="flex-1 h-10 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors"
+            >
               Registrar pagamento
             </button>
-            <button onClick={async () => { const data = await getPixOS(id); setPix(data); setPixOpen(true) }} className="flex-1 h-10 border border-line bg-surface text-gunmetal text-[13px] font-medium rounded-md hover:border-gunmetal transition-colors">
+            <button
+              onClick={async () => {
+                try {
+                  const data = await getPixOS(id)
+                  setPix(data)
+                  setPixOpen(true)
+                } catch {
+                  setActionError('Erro ao gerar Pix. Verifique a chave Pix nas configurações.')
+                }
+              }}
+              className="flex-1 h-10 border border-line bg-surface text-gunmetal text-[13px] font-medium rounded-md hover:border-gunmetal transition-colors"
+            >
               Gerar Pix
             </button>
           </div>
@@ -224,6 +387,16 @@ export default function OSDetailPage() {
           <div className="rounded-lg bg-green-soft border border-green/20 p-4">
             <p className="text-[14px] font-semibold text-green">Pagamento registrado ✓</p>
             {os.nfse_numero && <p className="text-[13px] text-body mt-1">NFS-e: {os.nfse_numero}</p>}
+          </div>
+        )}
+        {os.status === 'aguardando_aprovacao' && (
+          <div className="rounded-lg bg-surface-2 border border-line p-4">
+            <p className="text-[13px] text-mute">Aguardando aprovação do cliente…</p>
+            {os.token_expira_em && (
+              <p className="text-[12px] text-faint mt-1">
+                Expira em {new Date(os.token_expira_em).toLocaleDateString('pt-BR')}
+              </p>
+            )}
           </div>
         )}
       </div>
