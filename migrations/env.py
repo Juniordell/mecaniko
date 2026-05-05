@@ -26,7 +26,8 @@ if config.config_file_name is not None:
 # Override with DATABASE_URL env var if present (Railway, CI, etc.)
 db_url = os.environ.get("DATABASE_URL")
 if db_url:
-    # SQLAlchemy async drivers: postgres:// → postgresql+asyncpg://
+    # SQLAlchemy async drivers — handle both Railway variants
+    db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
     db_url = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
     config.set_main_option("sqlalchemy.url", db_url)
 
