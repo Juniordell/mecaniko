@@ -1,14 +1,21 @@
 import asyncio
+import sys
+from pathlib import Path
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from src.mecaniko.database import Base
+# Ensure src/ is on the path so `mecaniko.*` imports resolve
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from mecaniko.database import Base
 
 # Import all ORM tables so their metadata is registered on Base
-from src.mecaniko.clientes.db import ClienteTable, VeiculoTable  # noqa: F401
-from src.mecaniko.os.db import ItemOSTable, OSTable  # noqa: F401
+from mecaniko.clientes.db import ClienteTable, VeiculoTable  # noqa: F401
+from mecaniko.mecanicos.db import MecanicoTable  # noqa: F401
+from mecaniko.oficinas.db import OficinasTable  # noqa: F401
+from mecaniko.os.db import ItemOSTable, LembreteRevisaoTable, OSTable  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
