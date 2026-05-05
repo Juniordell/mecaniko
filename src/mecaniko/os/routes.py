@@ -10,6 +10,7 @@ from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
 from mecaniko.config import get_settings
 from mecaniko.database import get_session, get_session_factory
+from mecaniko.clientes.db import ClienteTable, VeiculoTable
 from mecaniko.mecanicos.db import MecanicoTable
 from mecaniko.mecanicos.models import AtribuirMecanicoRequest
 from mecaniko.mecanicos.repository import MecanicoRepository
@@ -156,6 +157,11 @@ async def get_os(
         mecanico_row = await session.get(MecanicoTable, row.mecanico_id)
         mecanico_nome = mecanico_row.nome if mecanico_row else None
 
+    veiculo = await session.get(VeiculoTable, row.veiculo_id)
+    cliente = None
+    if veiculo:
+        cliente = await session.get(ClienteTable, veiculo.cliente_id)
+
     return {
         "id": str(row.id),
         "numero": row.numero,
@@ -190,6 +196,11 @@ async def get_os(
         "nfse_emitida_em": row.nfse_emitida_em,
         "mecanico_id": str(row.mecanico_id) if row.mecanico_id else None,
         "mecanico_nome": mecanico_nome,
+        "cliente_nome": cliente.nome if cliente else None,
+        "veiculo_placa": veiculo.placa if veiculo else None,
+        "veiculo_marca": veiculo.marca if veiculo else None,
+        "veiculo_modelo": veiculo.modelo if veiculo else None,
+        "veiculo_ano": veiculo.ano if veiculo else None,
     }
 
 

@@ -53,8 +53,6 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-[11px] font-semibold text-mute uppercase tracking-wider">Buscar Peça</h2>
-
       <div className="flex gap-2">
         <input
           type="text"

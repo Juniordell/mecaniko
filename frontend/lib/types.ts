@@ -42,6 +42,9 @@ export interface OrdemServico {
   mecanico_nome: string | null
   cliente_nome: string | null
   veiculo_placa: string | null
+  veiculo_marca: string | null
+  veiculo_modelo: string | null
+  veiculo_ano: number | null
 }
 
 export interface AprovacaoView {

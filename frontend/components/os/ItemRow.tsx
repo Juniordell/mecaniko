@@ -7,38 +7,50 @@ interface ItemRowProps {
   editable: boolean
 }
 
-const TIPO_LABEL: Record<string, string> = {
-  mao_obra: 'M.O.',
-  peca: 'Peça',
-}
+const fmtBRL = (v: number) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
 
 export function ItemRow({ item, onEdit, onDelete, editable }: ItemRowProps) {
   return (
-    <div className="flex items-center gap-2 text-[13px] bg-surface border border-line-soft rounded-md px-3 py-2.5">
-      <span className="shrink-0 text-[11px] font-semibold text-mute bg-surface-2 border border-line-soft rounded px-1.5 py-0.5">
-        {TIPO_LABEL[item.tipo] ?? item.tipo}
+    <div className="group flex items-center px-4 py-3 gap-2.5 hover:bg-surface-2 transition-colors">
+      <span
+        className={`shrink-0 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded ${
+          item.tipo === 'peca'
+            ? 'bg-blue-soft text-blue'
+            : 'bg-amber-soft text-[#92600A]'
+        }`}
+      >
+        {item.tipo === 'peca' ? 'Peça' : 'M.O.'}
       </span>
-      <span className="flex-1 min-w-0 truncate text-gunmetal">{item.descricao}</span>
-      <span className="font-mono text-[13px] font-semibold text-gunmetal shrink-0">
-        R$ {Number(item.valor_total).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+
+      <span className="flex-1 min-w-0 text-[13px] text-gunmetal truncate">
+        {item.descricao}
       </span>
+
+      <span className="hidden sm:block text-[11px] text-faint shrink-0 text-right">
+        {item.quantidade}× {fmtBRL(Number(item.valor_unitario))}
+      </span>
+
+      <span className="font-mono text-[13px] font-semibold text-gunmetal shrink-0 min-w-[90px] text-right">
+        {fmtBRL(Number(item.valor_total))}
+      </span>
+
       {editable && (
-        <>
+        <div className="shrink-0 flex gap-1 opacity-50 group-hover:opacity-100 transition-opacity">
           <button
             onClick={() => onEdit(item)}
-            aria-label="Editar"
-            className="shrink-0 px-2.5 py-1 rounded-md border border-line bg-surface text-body text-xs hover:border-gunmetal hover:text-gunmetal transition-colors"
+            className="h-7 px-2.5 text-[11px] font-medium text-mute rounded-md hover:bg-surface hover:text-gunmetal border border-transparent hover:border-line transition-all"
           >
             Editar
           </button>
           <button
             onClick={() => onDelete(item.id)}
             aria-label="Excluir"
-            className="shrink-0 px-2.5 py-1 rounded-md bg-red-50 border border-red-200 text-red text-xs hover:bg-red-100 transition-colors"
+            className="h-7 w-7 text-sm text-mute rounded-md hover:bg-red-50 hover:text-red border border-transparent hover:border-red-200 transition-all flex items-center justify-center"
           >
-            Excluir
+            ×
           </button>
-        </>
+        </div>
       )}
     </div>
   )
