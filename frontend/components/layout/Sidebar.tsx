@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { MecanikoLockup } from '@/components/landing/Brand'
 
 const OsIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -47,9 +48,7 @@ export function Sidebar({ pathname, onLogout }: SidebarProps) {
   return (
     <aside className="bg-surface border-r border-line flex flex-col px-4 py-5 gap-1">
       <div className="px-2 pb-6 border-b border-line-soft mb-4">
-        <span className="text-[17px] font-bold tracking-tight text-gunmetal">
-          <span className="text-yellow-deep">⬡</span> Mecaniko
-        </span>
+        <MecanikoLockup iconSize={28} wordSize={18} />
       </div>
 
       <nav className="flex flex-col gap-0.5 flex-1">
