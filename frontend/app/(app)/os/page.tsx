@@ -109,10 +109,10 @@ export default function OSListPage() {
               <span className="font-mono text-[13px] text-gunmetal font-medium">{o.numero}</span>
               <span>
                 <div className="text-[13px] text-gunmetal font-medium truncate">
-                  {(o as OrdemServico & { cliente_nome?: string }).cliente_nome ?? '—'}
+                  {o.cliente_nome ?? '—'}
                 </div>
                 <div className="text-[12px] text-mute font-mono truncate">
-                  {(o as OrdemServico & { veiculo_placa?: string }).veiculo_placa ?? ''}
+                  {o.veiculo_placa ?? ''}
                 </div>
               </span>
               <span className="text-[13px] text-body truncate pr-4">{o.descricao_estruturada ?? '—'}</span>

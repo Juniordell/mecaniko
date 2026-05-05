@@ -40,6 +40,8 @@ export interface OrdemServico {
   nfse_emitida_em: string | null
   mecanico_id: string | null
   mecanico_nome: string | null
+  cliente_nome: string | null
+  veiculo_placa: string | null
 }
 
 export interface AprovacaoView {

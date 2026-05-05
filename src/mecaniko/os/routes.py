@@ -60,6 +60,8 @@ async def listar_os(
 ):
     from sqlalchemy import select as _select
 
+    from mecaniko.clientes.db import ClienteTable, VeiculoTable
+
     repo = OSRepository()
     rows = await repo.list_by_oficina(session, oficina.id)
 
@@ -71,6 +73,24 @@ async def listar_os(
         )
         for m in result.scalars():
             mecanico_names[m.id] = m.nome
+
+    veiculo_ids = {r.veiculo_id for r in rows}
+    veiculo_map: dict = {}
+    cliente_map: dict = {}
+    if veiculo_ids:
+        v_result = await session.execute(
+            _select(VeiculoTable).where(VeiculoTable.id.in_(veiculo_ids))
+        )
+        veiculos = list(v_result.scalars())
+        for v in veiculos:
+            veiculo_map[v.id] = v
+        cliente_ids = {v.cliente_id for v in veiculos}
+        if cliente_ids:
+            c_result = await session.execute(
+                _select(ClienteTable).where(ClienteTable.id.in_(cliente_ids))
+            )
+            for c in c_result.scalars():
+                cliente_map[c.id] = c
 
     return [
         {
@@ -104,6 +124,12 @@ async def listar_os(
             "aprovado_em": r.aprovado_em,
             "mecanico_id": str(r.mecanico_id) if r.mecanico_id else None,
             "mecanico_nome": mecanico_names.get(r.mecanico_id) if r.mecanico_id else None,
+            "cliente_nome": (
+                cliente_map[veiculo_map[r.veiculo_id].cliente_id].nome
+                if r.veiculo_id in veiculo_map and veiculo_map[r.veiculo_id].cliente_id in cliente_map
+                else None
+            ),
+            "veiculo_placa": veiculo_map[r.veiculo_id].placa if r.veiculo_id in veiculo_map else None,
         }
         for r in rows
     ]

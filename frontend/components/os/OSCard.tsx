@@ -12,6 +12,14 @@ export function OSCard({ os }: { os: OrdemServico }) {
         <span className="font-mono text-[13px] text-gunmetal font-medium">{os.numero}</span>
         <StatusBadge status={os.status} />
       </div>
+      {(os.cliente_nome || os.veiculo_placa) && (
+        <div className="text-[13px] text-gunmetal font-medium mb-1 truncate">
+          {os.cliente_nome ?? '—'}
+          {os.veiculo_placa && (
+            <span className="text-mute font-mono font-normal ml-2">{os.veiculo_placa}</span>
+          )}
+        </div>
+      )}
       <div className="text-[13px] text-body line-clamp-2 mb-3">
         {os.descricao_estruturada ?? (
           <span className="text-faint italic">Aguardando análise de IA…</span>
