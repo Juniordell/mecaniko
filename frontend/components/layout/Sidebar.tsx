@@ -46,7 +46,7 @@ interface SidebarProps {
 
 export function Sidebar({ pathname, onLogout }: SidebarProps) {
   return (
-    <aside className="bg-surface border-r border-line flex flex-col px-4 py-5 gap-1">
+    <aside className="h-full bg-surface border-r border-line flex flex-col px-4 py-5 gap-1">
       <div className="px-2 pb-6 border-b border-line-soft mb-4">
         <MecanikoLockup iconSize={28} wordSize={18} />
       </div>
