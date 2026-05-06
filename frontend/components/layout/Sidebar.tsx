@@ -79,12 +79,12 @@ const SearchIcon = () => (
 
 const navLinks = [
   { href: '/os', label: 'Workflow', Icon: OsIcon, kbd: 'W' },
+  { href: '/pedidos', label: 'Pedidos', Icon: PartsIcon, kbd: 'P' },
   { href: '/dashboard', label: 'Dashboard', Icon: DashIcon, kbd: 'D' },
 ]
 
 const cadastros = [
   { href: '/clientes', label: 'Clientes', Icon: CliIcon },
-  { href: '/pedidos', label: 'Pedidos', Icon: PartsIcon },
 ]
 
 interface SidebarProps {
@@ -195,21 +195,6 @@ export function Sidebar({ pathname, onLogout, workshopName }: SidebarProps) {
             </Link>
           )
         })}
-
-        <div className="px-2.5 pt-4 pb-1.5 text-[10px] uppercase tracking-widest text-[var(--sidebar-faint)] font-semibold">
-          Inteligência
-        </div>
-
-        <button
-          type="button"
-          className="nav-item--ai flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] transition-colors"
-        >
-          <span className="ai-dot" />
-          <span className="flex-1 truncate font-medium">Assistente Mecaniko</span>
-          <span className="text-[10px] text-[var(--sidebar-faint)] px-1.5 py-px border border-[var(--sidebar-line)] rounded font-mono">
-            ⌘J
-          </span>
-        </button>
 
         <div className="flex-1" />
 
