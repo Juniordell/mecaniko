@@ -117,11 +117,15 @@ export default function DashboardPage() {
     [],
   )
 
+  // Approximate revenue per pipeline column from total_pecas + total_mao_obra ratios.
+  // Real per-status faturamento isn't in the dashboard payload yet — show count-based bars
+  // for now, with concluida using mes faturamento as a proxy.
+  const fatMes = parseFloat(data.faturamento_mes) || 0
   const pipeline = [
-    { l: 'Rascunho', n: data.os_rascunho, c: 'var(--ink-5)' },
-    { l: 'Em andamento', n: data.os_em_andamento, c: 'var(--blue)' },
-    { l: 'Aguardando peça', n: data.os_aguardando, c: 'var(--accent)' },
-    { l: 'Concluída', n: data.os_concluidas_mes, c: 'var(--green)' },
+    { l: 'Rascunho', n: data.os_rascunho, c: 'var(--ink-5)', v: 0 },
+    { l: 'Em andamento', n: data.os_em_andamento, c: 'var(--blue)', v: 0 },
+    { l: 'Aguardando peça', n: data.os_aguardando, c: 'var(--accent)', v: 0 },
+    { l: 'Concluída', n: data.os_concluidas_mes, c: 'var(--green)', v: fatMes },
   ]
   const maxPipe = Math.max(...pipeline.map((p) => p.n), 1)
 
@@ -169,14 +173,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr',
-          gap: 16,
-        }}
-        className="md:grid-cols-[1.4fr_1fr]"
-      >
+      <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-4">
         {/* Faturamento por dia */}
         <div className="card">
           <div className="card__head">
@@ -185,6 +182,11 @@ export default function DashboardPage() {
               <div className="card__sub">
                 Últimos 14 dias · {fmtBR(dailyValues.reduce((s, v) => s + v, 0))} acumulado
               </div>
+            </div>
+            <div className="seg">
+              <button className="is-active">14d</button>
+              <button>30d</button>
+              <button>90d</button>
             </div>
           </div>
           <div className="card__body">
@@ -235,6 +237,7 @@ export default function DashboardPage() {
                     height: 8,
                     borderRadius: '50%',
                     background: s.c,
+                    flexShrink: 0,
                   }}
                 />
                 <span
@@ -242,7 +245,7 @@ export default function DashboardPage() {
                     fontSize: 12.5,
                     color: 'var(--ink-10)',
                     fontWeight: 500,
-                    flex: 1,
+                    width: 120,
                   }}
                 >
                   {s.l}
@@ -254,7 +257,7 @@ export default function DashboardPage() {
                     background: 'var(--ink-2)',
                     borderRadius: 2,
                     overflow: 'hidden',
-                    minWidth: 60,
+                    minWidth: 40,
                   }}
                 >
                   <div
@@ -270,11 +273,23 @@ export default function DashboardPage() {
                   style={{
                     fontSize: 11.5,
                     color: 'var(--ink-7)',
-                    width: 26,
+                    width: 22,
                     textAlign: 'right',
                   }}
                 >
                   {s.n}
+                </span>
+                <span
+                  className="num"
+                  style={{
+                    fontSize: 12,
+                    color: 'var(--ink-11)',
+                    fontWeight: 600,
+                    width: 70,
+                    textAlign: 'right',
+                  }}
+                >
+                  {fmtBRshort(s.v)}
                 </span>
               </div>
             ))}
@@ -282,16 +297,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Bottom row: Serviços + Próximos retornos */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr',
-          gap: 16,
-          marginTop: 16,
-        }}
-        className="md:grid-cols-2"
-      >
+      {/* Bottom row: Próximos retornos + Serviços do mês */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <div className="card">
           <div className="card__head">
             <div className="card__title">Serviços do mês</div>
