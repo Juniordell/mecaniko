@@ -8,21 +8,25 @@ import {
   getMecanicos,
   criarMecanico,
   patchMecanico,
+  getFornecedores,
+  criarFornecedor,
+  patchFornecedor,
   getIntegrationsStatus,
   testWhatsApp,
   testNFSe,
   OficinaMeResponse,
   IntegrationsStatus,
 } from '@/lib/api'
-import type { MecanicoResponse } from '@/lib/types'
+import type { MecanicoResponse, Fornecedor } from '@/lib/types'
 import { Spinner } from '@/components/primitives/Spinner'
 
-type Section = 'oficina' | 'fiscal' | 'equipe' | 'integracoes' | 'conta'
+type Section = 'oficina' | 'fiscal' | 'equipe' | 'fornecedores' | 'integracoes' | 'conta'
 
 const SECTIONS: [Section, string][] = [
   ['oficina', 'Oficina'],
   ['fiscal', 'Fiscal e pagamento'],
   ['equipe', 'Equipe'],
+  ['fornecedores', 'Fornecedores'],
   ['integracoes', 'Integrações'],
   ['conta', 'Conta'],
 ]
@@ -329,6 +333,225 @@ function EquipeTab() {
                       className="text-[12px] text-mute hover:text-gunmetal transition-colors px-1"
                     >
                       {m.ativo ? 'Desativar' : 'Ativar'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Fornecedores tab ────────────────────────────────────────────────────────
+
+function FornecedoresTab() {
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [newNome, setNewNome] = useState('')
+  const [newWhatsapp, setNewWhatsapp] = useState('')
+  const [newEsp, setNewEsp] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<Fornecedor | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    getFornecedores()
+      .then(setFornecedores)
+      .catch((e) => setError(String(e)))
+      .finally(() => setLoading(false))
+  }, [])
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault()
+    if (!newNome.trim()) return
+    setAdding(true); setError('')
+    try {
+      const created = await criarFornecedor({
+        nome: newNome.trim(),
+        whatsapp: newWhatsapp.trim() || null,
+        especialidade: newEsp.trim() || null,
+      })
+      setFornecedores((prev) => [...prev, created].sort((a, b) => a.nome.localeCompare(b.nome)))
+      setNewNome(''); setNewWhatsapp(''); setNewEsp(''); setShowForm(false)
+    } catch (err) {
+      setError(String(err))
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  async function saveEdit() {
+    if (!editing) return
+    try {
+      const updated = await patchFornecedor(editing.id, {
+        nome: editing.nome,
+        whatsapp: editing.whatsapp,
+        especialidade: editing.especialidade,
+      })
+      setFornecedores((prev) => prev.map((f) => (f.id === updated.id ? updated : f)))
+      setEditing(null)
+    } catch (err) {
+      setError(String(err))
+    }
+  }
+
+  async function toggleAtivo(f: Fornecedor) {
+    try {
+      const updated = await patchFornecedor(f.id, { ativo: !f.ativo })
+      setFornecedores((prev) => prev.map((x) => (x.id === updated.id ? updated : x)))
+    } catch (err) {
+      setError(String(err))
+    }
+  }
+
+  if (loading) return <div className="py-8"><Spinner /></div>
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className={SECTION_TITLE}>Fornecedores de peças</p>
+          <p className={SECTION_SUB}>
+            Cadastre os fornecedores que você usa pra que o "Pedir" envie WhatsApp automaticamente.
+          </p>
+        </div>
+        {!showForm && (
+          <button
+            onClick={() => setShowForm(true)}
+            className="h-9 px-3.5 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors"
+          >
+            + Novo fornecedor
+          </button>
+        )}
+      </div>
+
+      {error && <p className="text-[13px] text-red-500">{error}</p>}
+
+      {showForm && (
+        <form onSubmit={add} className="bg-surface-2 border border-line rounded-lg p-4 space-y-3">
+          <p className="text-[11px] font-semibold text-mute uppercase tracking-widest">Novo fornecedor</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
+              <label className={LABEL}>Nome</label>
+              <input
+                value={newNome}
+                onChange={(e) => setNewNome(e.target.value)}
+                placeholder="AutoPeças BR"
+                className={INPUT}
+                autoFocus
+                required
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className={LABEL}>WhatsApp</label>
+              <input
+                value={newWhatsapp}
+                onChange={(e) => setNewWhatsapp(e.target.value)}
+                placeholder="+5511999999999"
+                className={INPUT}
+                type="tel"
+              />
+            </div>
+            <div className="flex flex-col gap-1 md:col-span-2">
+              <label className={LABEL}>Especialidade <span className="text-faint font-normal">(opcional)</span></label>
+              <input
+                value={newEsp}
+                onChange={(e) => setNewEsp(e.target.value)}
+                placeholder="Filtros, freios, suspensão…"
+                className={INPUT}
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => { setShowForm(false); setNewNome(''); setNewWhatsapp(''); setNewEsp('') }}
+              className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={adding}
+              className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+            >
+              {adding ? 'Salvando…' : 'Salvar'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {fornecedores.length === 0 && !showForm ? (
+        <div className="text-center py-10 text-[13px] text-mute">
+          Nenhum fornecedor cadastrado.
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {fornecedores.map((f) => (
+            <div
+              key={f.id}
+              className={`bg-surface border border-line rounded-lg p-3.5 ${!f.ativo ? 'opacity-50' : ''}`}
+            >
+              {editing?.id === f.id ? (
+                <div className="space-y-2">
+                  <input
+                    value={editing.nome}
+                    onChange={(e) => setEditing({ ...editing, nome: e.target.value })}
+                    className={INPUT}
+                    placeholder="Nome"
+                  />
+                  <input
+                    value={editing.whatsapp ?? ''}
+                    onChange={(e) => setEditing({ ...editing, whatsapp: e.target.value })}
+                    className={INPUT}
+                    placeholder="WhatsApp"
+                  />
+                  <input
+                    value={editing.especialidade ?? ''}
+                    onChange={(e) => setEditing({ ...editing, especialidade: e.target.value })}
+                    className={INPUT}
+                    placeholder="Especialidade"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={() => setEditing(null)}
+                      className="h-8 px-3 border border-line bg-surface text-[12px] text-gunmetal rounded-md hover:border-gunmetal transition-colors"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      onClick={saveEdit}
+                      className="h-8 px-3 bg-gunmetal text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors"
+                    >
+                      Salvar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-gunmetal truncate">{f.nome}</p>
+                    <p className="text-[12px] text-mute font-mono truncate">
+                      {f.whatsapp ?? <span className="font-sans italic">sem WhatsApp</span>}
+                      {f.especialidade && <span className="font-sans"> · {f.especialidade}</span>}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      onClick={() => setEditing(f)}
+                      className="h-7 px-2.5 text-[11px] text-mute rounded-md hover:bg-surface-2 hover:text-gunmetal border border-transparent hover:border-line transition-colors"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      onClick={() => toggleAtivo(f)}
+                      className="h-7 px-2.5 text-[11px] text-mute rounded-md hover:bg-surface-2 hover:text-gunmetal border border-transparent hover:border-line transition-colors"
+                    >
+                      {f.ativo ? 'Desativar' : 'Ativar'}
                     </button>
                   </div>
                 </div>
@@ -925,6 +1148,7 @@ export default function ConfiguracoesPage() {
           {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} />}
           {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
           {section === 'equipe' && <EquipeTab />}
+          {section === 'fornecedores' && <FornecedoresTab />}
           {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => setSection('fiscal')} />}
           {section === 'conta' && <ContaTab me={me} onSaved={setMe} />}
         </div>

@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 
 class MecanizouStub:
-    def buscar(self, query: str) -> list[CotacaoResult]:
+    async def buscar(self, query: str, **_ignored) -> list[CotacaoResult]:
         logger.info("Mecanizou [stub] buscar query=%s", query)
         return [
             CotacaoResult(

@@ -146,12 +146,18 @@ class CotacaoResponse(BaseModel):
 
 
 class PedirRequest(BaseModel):
-    part_number: str
+    part_number: str = ""
     supplier_name: str
     part_description: str
-    price: Decimal = Field(..., gt=0)
+    price: Decimal = Field(..., ge=0)
+    quantidade: int = Field(default=1, ge=1)
+    fornecedor_id: str | None = None
+    fornecedor_whatsapp: str | None = None
+    salvar_fornecedor: bool = False
 
 
 class PedirResponse(BaseModel):
     pedido_id: str
-    status: Literal["solicitado"]
+    status: Literal["enviado_whatsapp", "aguardando_envio_manual", "solicitado"]
+    fornecedor_whatsapp: str | None = None
+    wa_link: str | None = None

@@ -13,6 +13,7 @@ from mecaniko.database import Base
 
 # Import all ORM tables so their metadata is registered on Base
 from mecaniko.clientes.db import ClienteTable, VeiculoTable  # noqa: F401
+from mecaniko.fornecedores.db import FornecedoresTable, PedidoPecaTable  # noqa: F401
 from mecaniko.mecanicos.db import MecanicoTable  # noqa: F401
 from mecaniko.oficinas.db import OficinasTable  # noqa: F401
 from mecaniko.os.db import ItemOSTable, LembreteRevisaoTable, OSTable  # noqa: F401

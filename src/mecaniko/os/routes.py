@@ -782,8 +782,16 @@ async def get_cotacao(
     os_row = await repo.find_by_id(session, os_id)
     if os_row is None or str(os_row.oficina_id) != str(oficina.id):
         raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    veiculo = await session.get(VeiculoTable, os_row.veiculo_id)
+
     svc = CotacaoService()
-    results = await svc.buscar(q)
+    results = await svc.buscar(
+        q,
+        veiculo_marca=veiculo.marca if veiculo else None,
+        veiculo_modelo=veiculo.modelo if veiculo else None,
+        veiculo_ano=veiculo.ano if veiculo else None,
+    )
     return CotacaoResponse(
         query=q,
         os_id=str(os_id),
@@ -812,8 +820,57 @@ async def pedir_cotacao(
     if os_row is None or str(os_row.oficina_id) != str(oficina.id):
         raise HTTPException(status_code=404, detail="OS não encontrada")
     svc = CotacaoService()
-    result = await svc.pedir(os_row, body)
-    return PedirResponse(pedido_id=result["pedido_id"], status=result["status"])
+    result = await svc.pedir(
+        session,
+        os_row,
+        body,
+        oficina_id=oficina.id,
+        oficina_nome=getattr(oficina, "nome", "") or "Oficina",
+    )
+    return PedirResponse(
+        pedido_id=result["pedido_id"],
+        status=result["status"],
+        fornecedor_whatsapp=result.get("fornecedor_whatsapp"),
+        wa_link=result.get("wa_link"),
+    )
+
+
+@router.get("/os/{os_id}/pedidos")
+async def listar_pedidos_os(
+    os_id: UUID,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    from sqlalchemy import select
+    from mecaniko.fornecedores.db import PedidoPecaTable
+
+    os_repo = OSRepository()
+    os_row = await os_repo.find_by_id(session, os_id)
+    if os_row is None or str(os_row.oficina_id) != str(oficina.id):
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    stmt = (
+        select(PedidoPecaTable)
+        .where(PedidoPecaTable.os_id == os_id)
+        .order_by(PedidoPecaTable.criado_em.desc())
+    )
+    result = await session.execute(stmt)
+    rows = list(result.scalars().all())
+    return [
+        {
+            "id": str(r.id),
+            "fornecedor_nome": r.fornecedor_nome,
+            "fornecedor_whatsapp": r.fornecedor_whatsapp,
+            "peca_descricao": r.peca_descricao,
+            "part_number": r.part_number,
+            "valor": str(r.valor),
+            "quantidade": r.quantidade,
+            "status": r.status,
+            "whatsapp_enviado_em": r.whatsapp_enviado_em.isoformat() if r.whatsapp_enviado_em else None,
+            "criado_em": r.criado_em.isoformat(),
+        }
+        for r in rows
+    ]
 
 
 # ---------------------------------------------------------------------------

@@ -319,16 +319,150 @@ class OSService:
 
 
 class CotacaoService:
-    async def buscar(self, query: str):
+    async def buscar(
+        self,
+        query: str,
+        *,
+        veiculo_marca: str | None = None,
+        veiculo_modelo: str | None = None,
+        veiculo_ano: int | None = None,
+    ):
         from mecaniko.config import get_settings
-        from mecaniko.mecanizou import make_mecanizou_client
+        from mecaniko.cotacao_llm import make_cotacao_client
 
         settings = get_settings()
-        client = make_mecanizou_client(settings)
-        return client.buscar(query)
+        client = make_cotacao_client(settings)
+        return await client.buscar(
+            query,
+            veiculo_marca=veiculo_marca,
+            veiculo_modelo=veiculo_modelo,
+            veiculo_ano=veiculo_ano,
+        )
 
-    async def pedir(self, os_row, req) -> dict:
-        return {
-            "pedido_id": f"PED-{os_row.numero}-{req.part_number}",
-            "status": "solicitado",
+    async def pedir(
+        self,
+        session: AsyncSession,
+        os_row,
+        req,
+        *,
+        oficina_id,
+        oficina_nome: str = "",
+    ) -> dict:
+        """Hybrid order flow: persist pedido row, send WhatsApp if fornecedor
+        has a number, otherwise return a wa.me link the user can click.
+        """
+        from datetime import datetime, timezone
+        from decimal import Decimal
+        from urllib.parse import quote
+        from uuid import UUID, uuid4
+
+        from mecaniko.config import get_settings
+        from mecaniko.fornecedores.db import FornecedoresTable, PedidoPecaTable
+        from mecaniko.fornecedores.repository import FornecedoresRepository
+        from mecaniko.whatsapp import make_whatsapp_client
+
+        settings = get_settings()
+        repo = FornecedoresRepository()
+
+        fornecedor_row = None
+        if req.fornecedor_id:
+            try:
+                fornecedor_row = await repo.find_by_id(session, UUID(req.fornecedor_id))
+                if fornecedor_row and str(fornecedor_row.oficina_id) != str(oficina_id):
+                    fornecedor_row = None
+            except (ValueError, AttributeError):
+                fornecedor_row = None
+
+        if fornecedor_row is None and req.salvar_fornecedor and req.fornecedor_whatsapp:
+            existing = await repo.find_by_nome(session, oficina_id, req.supplier_name)
+            if existing:
+                fornecedor_row = existing
+                if not existing.whatsapp:
+                    fornecedor_row = await repo.update(
+                        session, existing.id, whatsapp=_normalize_phone(req.fornecedor_whatsapp)
+                    )
+            else:
+                fornecedor_row = await repo.create(
+                    session,
+                    oficina_id=oficina_id,
+                    nome=req.supplier_name,
+                    whatsapp=_normalize_phone(req.fornecedor_whatsapp),
+                    especialidade=None,
+                )
+
+        whatsapp_to = (
+            _normalize_phone(req.fornecedor_whatsapp)
+            if req.fornecedor_whatsapp
+            else (fornecedor_row.whatsapp if fornecedor_row else None)
+        )
+
+        valor_fmt = f"R$ {req.price:.2f}".replace(".", ",")
+        message_vars = {
+            "1": oficina_nome or "Oficina",
+            "2": os_row.numero,
+            "3": req.part_description,
+            "4": str(req.quantidade),
+            "5": valor_fmt,
+            "6": req.part_number or "—",
         }
+
+        status = "aguardando_envio_manual"
+        whatsapp_enviado_em = None
+        wa_link: str | None = None
+
+        if whatsapp_to and settings.twilio_account_sid:
+            try:
+                client = make_whatsapp_client(settings)
+                await client.send_template_async(
+                    whatsapp_to, "pedido_peca_fornecedor", message_vars
+                )
+                status = "enviado_whatsapp"
+                whatsapp_enviado_em = datetime.now(timezone.utc)
+            except Exception as exc:  # pragma: no cover
+                import logging
+                logging.getLogger(__name__).warning(
+                    "Falha ao enviar WhatsApp ao fornecedor: %s", exc
+                )
+
+        if status == "aguardando_envio_manual" and whatsapp_to:
+            from mecaniko.whatsapp import _render_body
+            body = _render_body("pedido_peca_fornecedor", message_vars)
+            digits = "".join(c for c in whatsapp_to if c.isdigit())
+            wa_link = f"https://wa.me/{digits}?text={quote(body)}"
+
+        pedido = PedidoPecaTable(
+            id=uuid4(),
+            oficina_id=oficina_id,
+            os_id=os_row.id,
+            fornecedor_id=fornecedor_row.id if fornecedor_row else None,
+            fornecedor_nome=req.supplier_name[:120],
+            fornecedor_whatsapp=whatsapp_to,
+            peca_descricao=req.part_description[:500],
+            part_number=(req.part_number or None),
+            valor=Decimal(str(req.price)),
+            quantidade=req.quantidade,
+            status=status,
+            whatsapp_enviado_em=whatsapp_enviado_em,
+            criado_em=datetime.now(timezone.utc),
+        )
+        session.add(pedido)
+        await session.commit()
+        await session.refresh(pedido)
+
+        return {
+            "pedido_id": str(pedido.id),
+            "status": status,
+            "fornecedor_whatsapp": whatsapp_to,
+            "wa_link": wa_link,
+        }
+
+
+def _normalize_phone(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    digits = "".join(c for c in raw if c.isdigit() or c == "+")
+    if not digits:
+        return None
+    if not digits.startswith("+"):
+        digits = f"+55{digits.lstrip('0')}"
+    return digits

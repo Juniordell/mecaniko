@@ -44,6 +44,14 @@ _MESSAGES: dict[str, str] = {
         "Cobrança do {1}: {2}.\n\n"
         "Pix copia e cola:\n{3}"
     ),
+    "pedido_peca_fornecedor": (
+        "Olá! 🔧 Pedido de peça da {1} (OS {2}):\n\n"
+        "• Peça: {3}\n"
+        "• Quantidade: {4}\n"
+        "• Valor cotado: {5}\n"
+        "• Código/ref: {6}\n\n"
+        "Confirma disponibilidade e prazo de entrega? Obrigado!"
+    ),
 }
 
 

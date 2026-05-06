@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import { getCotacao, pedirPeca } from '@/lib/api'
+import { useEffect, useState } from 'react'
+import { getCotacao, pedirPeca, getFornecedores, type PedirPecaResponse } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
-import type { CotacaoResult } from '@/lib/types'
+import type { CotacaoResult, Fornecedor } from '@/lib/types'
 
 interface Props {
   osId: string
@@ -15,49 +15,69 @@ interface Props {
   }) => void
 }
 
+const fmtBRL = (v: number | string) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v))
+
 export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
+  const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState<CotacaoResult[]>([])
-  const [pedidos, setPedidos] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
+  const [pedidoTarget, setPedidoTarget] = useState<CotacaoResult | null>(null)
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
+  const [pedidoStatus, setPedidoStatus] = useState<Record<string, PedirPecaResponse>>({})
+
+  useEffect(() => {
+    if (open && fornecedores.length === 0) {
+      getFornecedores(true).then(setFornecedores).catch(() => { /* silent */ })
+    }
+  }, [open, fornecedores.length])
 
   const handleSearch = async () => {
     if (!query.trim()) return
     setLoading(true)
     setError(null)
+    setResults([])
     try {
       const response = await getCotacao(osId, query)
       setResults(response.results)
-      if (response.results.length === 0) setError('Nenhum resultado encontrado.')
+      if (response.results.length === 0) setError('Nenhum resultado. Tente outro termo.')
     } catch {
-      setError('Erro ao buscar cotação. Tente novamente.')
+      setError('Erro ao cotar. Tente novamente.')
     } finally {
       setLoading(false)
     }
   }
 
-  const handlePedir = async (result: CotacaoResult) => {
-    try {
-      await pedirPeca(osId, {
-        part_number: result.part_number,
-        supplier_name: result.supplier_name,
-        part_description: result.part_description,
-        price: result.price,
-      })
-      setPedidos((prev) => new Set(prev).add(result.part_number))
-    } catch {
-      setError('Erro ao solicitar peça.')
-    }
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="text-[13px] font-medium text-[#2A6FB7] hover:text-blue-700 transition-colors flex items-center gap-1.5"
+      >
+        + Cotar peça em fornecedor
+      </button>
+    )
   }
 
   return (
-    <section className="space-y-3">
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] text-mute">Busca em sites brasileiros via IA. Demora 5-15s.</p>
+        <button
+          onClick={() => { setOpen(false); setResults([]); setQuery(''); setError(null) }}
+          className="text-[12px] text-mute hover:text-gunmetal transition-colors"
+        >
+          Fechar
+        </button>
+      </div>
+
       <div className="flex gap-2">
         <input
           type="text"
           className="flex-1 h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all"
-          placeholder="Ex: filtro de óleo"
+          placeholder="Ex: filtro de óleo, pastilha de freio dianteira"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
@@ -65,9 +85,9 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
         <button
           onClick={handleSearch}
           disabled={loading}
-          className="h-[38px] px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors disabled:opacity-50"
+          className="h-[38px] px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
         >
-          {loading ? <Spinner size="sm" /> : 'Buscar'}
+          {loading ? <Spinner size="sm" /> : 'Cotar'}
         </button>
       </div>
 
@@ -75,44 +95,244 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
 
       {results.length > 0 && (
         <ul className="space-y-2">
-          {results.map((result) => (
-            <li
-              key={result.part_number}
-              data-testid="cotacao-result-row"
-              className="rounded-lg bg-surface-2 border border-line-soft px-4 py-3 text-sm space-y-1"
-            >
-              <p className="text-gunmetal font-medium">{result.part_description}</p>
-              <p className="text-mute text-[12px]">{result.supplier_name}</p>
-              <p className="text-[13px] font-mono font-semibold text-gunmetal">{result.price}</p>
-              {pedidos.has(result.part_number) ? (
-                <p className="text-green text-xs">Pedido solicitado!</p>
-              ) : (
-                <div className="flex gap-2 pt-1">
-                  <button
-                    onClick={() =>
-                      onAdicionarItem({
-                        tipo: 'peca',
-                        descricao: result.part_description,
-                        quantidade: 1,
-                        valor_unitario: result.price,
-                      })
-                    }
-                    className="text-xs rounded-md border border-line bg-surface px-3 py-1.5 text-gunmetal hover:border-gunmetal transition-colors"
-                  >
-                    Adicionar ao orçamento
-                  </button>
-                  <button
-                    onClick={() => handlePedir(result)}
-                    className="text-xs rounded-md border border-line px-3 py-1.5 text-mute hover:border-gunmetal hover:text-gunmetal transition-colors"
-                  >
-                    Pedir
-                  </button>
+          {results.map((result, idx) => {
+            const key = `${result.supplier_name}-${result.part_number}-${idx}`
+            const status = pedidoStatus[key]
+            return (
+              <li
+                key={key}
+                data-testid="cotacao-result-row"
+                className="rounded-lg bg-surface-2 border border-line-soft px-4 py-3 text-sm space-y-1.5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-gunmetal font-medium truncate">{result.part_description}</p>
+                    <p className="text-mute text-[12px]">{result.supplier_name}</p>
+                  </div>
+                  <p className="font-mono font-semibold text-gunmetal shrink-0">
+                    {fmtBRL(result.price)}
+                  </p>
                 </div>
-              )}
-            </li>
-          ))}
+
+                {status ? (
+                  <PedidoStatusRow status={status} />
+                ) : (
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      onClick={() =>
+                        onAdicionarItem({
+                          tipo: 'peca',
+                          descricao: result.part_description,
+                          quantidade: 1,
+                          valor_unitario: result.price,
+                        })
+                      }
+                      className="text-xs rounded-md border border-line bg-surface px-3 py-1.5 text-gunmetal hover:border-gunmetal transition-colors"
+                    >
+                      Adicionar ao orçamento
+                    </button>
+                    <button
+                      onClick={() => setPedidoTarget(result)}
+                      className="text-xs rounded-md bg-gunmetal text-white px-3 py-1.5 hover:bg-black transition-colors"
+                    >
+                      Pedir
+                    </button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
-    </section>
+
+      {pedidoTarget && (
+        <PedirModal
+          osId={osId}
+          target={pedidoTarget}
+          fornecedores={fornecedores}
+          onClose={() => setPedidoTarget(null)}
+          onSuccess={(response) => {
+            const key = `${pedidoTarget.supplier_name}-${pedidoTarget.part_number}-${results.indexOf(pedidoTarget)}`
+            setPedidoStatus((prev) => ({ ...prev, [key]: response }))
+            setPedidoTarget(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function PedidoStatusRow({ status }: { status: PedirPecaResponse }) {
+  if (status.status === 'enviado_whatsapp') {
+    return (
+      <p className="text-[12px] text-green flex items-center gap-1.5 pt-1">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        Pedido enviado via WhatsApp para {status.fornecedor_whatsapp}
+      </p>
+    )
+  }
+  if (status.wa_link) {
+    return (
+      <a
+        href={status.wa_link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-[12px] text-blue underline pt-1 inline-flex items-center gap-1.5"
+      >
+        Abrir WhatsApp pra enviar manualmente →
+      </a>
+    )
+  }
+  return <p className="text-[12px] text-mute pt-1">Pedido registrado. Envie pro fornecedor manualmente.</p>
+}
+
+function PedirModal({
+  osId,
+  target,
+  fornecedores,
+  onClose,
+  onSuccess,
+}: {
+  osId: string
+  target: CotacaoResult
+  fornecedores: Fornecedor[]
+  onClose: () => void
+  onSuccess: (r: PedirPecaResponse) => void
+}) {
+  const matchedFornecedor = fornecedores.find(
+    (f) => f.nome.toLowerCase() === target.supplier_name.toLowerCase(),
+  )
+  const [fornecedorId, setFornecedorId] = useState<string | null>(matchedFornecedor?.id ?? null)
+  const [whatsapp, setWhatsapp] = useState(matchedFornecedor?.whatsapp ?? '')
+  const [salvar, setSalvar] = useState(!matchedFornecedor)
+  const [quantidade, setQuantidade] = useState('1')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    setSending(true)
+    setError(null)
+    try {
+      const response = await pedirPeca(osId, {
+        part_number: target.part_number,
+        supplier_name: target.supplier_name,
+        part_description: target.part_description,
+        price: target.price,
+        quantidade: Number(quantidade) || 1,
+        fornecedor_id: fornecedorId,
+        fornecedor_whatsapp: whatsapp || null,
+        salvar_fornecedor: salvar && !fornecedorId,
+      })
+      onSuccess(response)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
+      <div
+        className="bg-surface rounded-xl border border-line max-w-md w-full p-5 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div>
+          <h2 className="text-[15px] font-semibold text-gunmetal">Pedir peça</h2>
+          <p className="text-[12px] text-mute mt-0.5">{target.supplier_name} · {fmtBRL(target.price)}</p>
+        </div>
+
+        <div className="bg-surface-2 rounded-lg p-3 text-[13px] text-body">
+          {target.part_description}
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-semibold text-gunmetal uppercase tracking-wide">Quantidade</label>
+            <input
+              type="number"
+              min="1"
+              className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal w-24"
+              value={quantidade}
+              onChange={(e) => setQuantidade(e.target.value)}
+            />
+          </div>
+
+          {fornecedores.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-semibold text-gunmetal uppercase tracking-wide">Fornecedor cadastrado</label>
+              <select
+                className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+                value={fornecedorId ?? ''}
+                onChange={(e) => {
+                  const id = e.target.value || null
+                  setFornecedorId(id)
+                  if (id) {
+                    const f = fornecedores.find((x) => x.id === id)
+                    setWhatsapp(f?.whatsapp ?? '')
+                    setSalvar(false)
+                  }
+                }}
+              >
+                <option value="">— Não cadastrado —</option>
+                {fornecedores.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.nome}{f.whatsapp ? ` · ${f.whatsapp}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-semibold text-gunmetal uppercase tracking-wide">WhatsApp do fornecedor</label>
+            <input
+              type="tel"
+              placeholder="+5511999999999"
+              className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(e.target.value)}
+              disabled={!!fornecedorId}
+            />
+            {!whatsapp && (
+              <p className="text-[11px] text-faint">Sem WhatsApp, o pedido só fica registrado.</p>
+            )}
+          </div>
+
+          {!fornecedorId && whatsapp && (
+            <label className="flex items-center gap-2 text-[12px] text-body cursor-pointer">
+              <input
+                type="checkbox"
+                checked={salvar}
+                onChange={(e) => setSalvar(e.target.checked)}
+                className="rounded"
+              />
+              Salvar {target.supplier_name} pra próxima vez
+            </label>
+          )}
+        </div>
+
+        {error && <p className="text-[12px] text-red-500">{error}</p>}
+
+        <div className="flex justify-end gap-2 pt-2">
+          <button
+            onClick={onClose}
+            disabled={sending}
+            className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={submit}
+            disabled={sending}
+            className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          >
+            {sending ? 'Enviando…' : 'Enviar pedido'}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }

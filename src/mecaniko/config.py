@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     sentry_dsn: str | None = None
     focus_nfe_token: str | None = None
     focus_nfe_sandbox: bool = True
+    cotacao_llm_enabled: bool = True
 
     model_config = {"env_file": ".env"}
 

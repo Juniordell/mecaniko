@@ -164,6 +164,27 @@ export interface MecanicoResponse {
   ativo: boolean
 }
 
+export interface Fornecedor {
+  id: string
+  nome: string
+  whatsapp: string | null
+  especialidade: string | null
+  ativo: boolean
+}
+
+export interface PedidoPeca {
+  id: string
+  fornecedor_nome: string
+  fornecedor_whatsapp: string | null
+  peca_descricao: string
+  part_number: string | null
+  valor: string
+  quantidade: number
+  status: 'enviado_whatsapp' | 'aguardando_envio_manual' | 'concluido' | 'cancelado'
+  whatsapp_enviado_em: string | null
+  criado_em: string
+}
+
 export interface TopMecanico {
   mecanico_id: string
   mecanico_nome: string

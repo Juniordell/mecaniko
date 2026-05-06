@@ -258,14 +258,70 @@ export async function getCotacao(osId: string, q: string): Promise<import('./typ
   return _json(resp)
 }
 
-export async function pedirPeca(
-  osId: string,
-  body: { part_number: string; supplier_name: string; part_description: string; price: string },
-): Promise<import('./types').PedirResponse> {
+export interface PedirPecaRequest {
+  part_number: string
+  supplier_name: string
+  part_description: string
+  price: string
+  quantidade?: number
+  fornecedor_id?: string | null
+  fornecedor_whatsapp?: string | null
+  salvar_fornecedor?: boolean
+}
+
+export interface PedirPecaResponse {
+  pedido_id: string
+  status: 'enviado_whatsapp' | 'aguardando_envio_manual' | 'solicitado'
+  fornecedor_whatsapp: string | null
+  wa_link: string | null
+}
+
+export async function pedirPeca(osId: string, body: PedirPecaRequest): Promise<PedirPecaResponse> {
   const resp = await fetch(`${API_URL}/api/os/${osId}/cotacao/pedir`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ..._auth() },
     body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function getPedidos(osId: string): Promise<import('./types').PedidoPeca[]> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/pedidos`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function getFornecedores(onlyActive = false): Promise<import('./types').Fornecedor[]> {
+  const resp = await fetch(`${API_URL}/api/fornecedores?only_active=${onlyActive}`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function criarFornecedor(body: {
+  nome: string
+  whatsapp?: string | null
+  especialidade?: string | null
+}): Promise<import('./types').Fornecedor> {
+  const resp = await fetch(`${API_URL}/api/fornecedores`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function patchFornecedor(
+  id: string,
+  data: { nome?: string; whatsapp?: string | null; especialidade?: string | null; ativo?: boolean },
+): Promise<import('./types').Fornecedor> {
+  const resp = await fetch(`${API_URL}/api/fornecedores/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(data),
   })
   return _json(resp)
 }

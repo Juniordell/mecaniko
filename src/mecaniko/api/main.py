@@ -24,6 +24,7 @@ from mecaniko.clientes.routes import router as clientes_router
 from mecaniko.config import get_settings
 from mecaniko.dashboard.routes import router as dashboard_router
 from mecaniko.database import get_engine, init_db
+from mecaniko.fornecedores.routes import router as fornecedores_router
 from mecaniko.mecanicos.routes import router as mecanicos_router
 from mecaniko.oficinas.routes import router as auth_router
 from mecaniko.os.routes import router as os_router
@@ -78,6 +79,7 @@ app.include_router(clientes_router)
 app.include_router(os_router)
 app.include_router(dashboard_router)
 app.include_router(mecanicos_router)
+app.include_router(fornecedores_router)
 
 _storage_dir = Path(_settings.storage_path)
 _storage_dir.mkdir(parents=True, exist_ok=True)
