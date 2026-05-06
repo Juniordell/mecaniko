@@ -76,6 +76,27 @@ class OSRepository:
         await session.refresh(row)
         return row
 
+    async def remove_foto(self, session: AsyncSession, os_id: UUID, url: str) -> OSTable | None:
+        row = await session.get(OSTable, os_id)
+        if row is None:
+            return None
+        fotos = list(row.fotos or [])
+        # Match either the bare stored path (e.g. 'os/abc/foo.jpg') or the
+        # /uploads/-prefixed form returned by the API
+        candidates = {url}
+        if url.startswith("/uploads/"):
+            candidates.add(url[len("/uploads/"):])
+        else:
+            candidates.add(f"/uploads/{url}")
+        new_fotos = [f for f in fotos if f not in candidates]
+        if len(new_fotos) == len(fotos):
+            return row  # nothing removed
+        row.fotos = new_fotos
+        row.atualizado_em = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
     async def set_voz_url(self, session: AsyncSession, os_id: UUID, url: str) -> OSTable:
         row = await session.get(OSTable, os_id)
         assert row is not None

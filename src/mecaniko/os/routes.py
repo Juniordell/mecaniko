@@ -274,6 +274,38 @@ async def upload_foto(
     return {"foto_url": _photo_url(url), "total_fotos": len(row.fotos)}
 
 
+@router.delete("/os/{os_id}/fotos")
+async def delete_foto(
+    os_id: UUID,
+    foto_url: str,
+    request: Request,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    row = await repo.find_by_id(session, os_id)
+    if row is None or str(row.oficina_id) != str(oficina.id):
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    updated = await repo.remove_foto(session, os_id, foto_url)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    # Best-effort: also remove the file from disk
+    relative = foto_url[len("/uploads/"):] if foto_url.startswith("/uploads/") else foto_url
+    if not (relative.startswith("http://") or relative.startswith("https://")):
+        from pathlib import Path
+        storage_path = getattr(request.app.state, "storage_path", get_settings().storage_path)
+        file_path = Path(storage_path) / relative
+        try:
+            if file_path.exists():
+                file_path.unlink()
+        except Exception:
+            logger.warning("Falha ao remover arquivo de foto %s", file_path, exc_info=True)
+
+    return {"total_fotos": len(updated.fotos or [])}
+
+
 # ---------------------------------------------------------------------------
 # POST /api/os/{os_id}/voz — attach voice note and kick off AI processing
 # ---------------------------------------------------------------------------

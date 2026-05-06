@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { uploadFoto, photoUrl } from '@/lib/api'
+import { uploadFoto, deleteFoto, photoUrl } from '@/lib/api'
 
 interface FotoUploadProps {
   osId: string
@@ -12,6 +12,7 @@ interface FotoUploadProps {
 export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [removing, setRemoving] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const handleFiles = async (files: FileList | null) => {
@@ -30,6 +31,20 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
     }
   }
 
+  const handleDelete = async (url: string) => {
+    if (!confirm('Remover esta foto?')) return
+    setRemoving(url)
+    setError(null)
+    try {
+      await deleteFoto(osId, url)
+      onUploaded?.()
+    } catch (err) {
+      setError(String(err))
+    } finally {
+      setRemoving(null)
+    }
+  }
+
   return (
     <div>
       <input
@@ -44,9 +59,28 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
         {fotos.map((url, i) => (
           <div
             key={url}
-            className="w-20 h-20 rounded-lg overflow-hidden bg-surface-2 border border-line-soft shrink-0"
+            className="group relative w-20 h-20 rounded-lg overflow-hidden bg-surface-2 border border-line-soft shrink-0"
           >
             <img src={photoUrl(url)} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
+            <button
+              type="button"
+              onClick={() => handleDelete(url)}
+              disabled={removing === url}
+              aria-label="Remover foto"
+              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 hover:bg-red-600 text-white flex items-center justify-center text-[12px] leading-none opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all disabled:opacity-50"
+            >
+              {removing === url ? (
+                <svg width="10" height="10" viewBox="0 0 24 24" className="animate-spin" fill="none" stroke="currentColor" strokeWidth="3">
+                  <circle cx="12" cy="12" r="9" strokeOpacity="0.3" />
+                  <path d="M21 12a9 9 0 0 0-9-9" strokeLinecap="round" />
+                </svg>
+              ) : (
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                </svg>
+              )}
+            </button>
           </div>
         ))}
         <button

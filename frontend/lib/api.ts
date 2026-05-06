@@ -54,6 +54,17 @@ export async function uploadFoto(
   return _json(resp)
 }
 
+export async function deleteFoto(
+  osId: string,
+  fotoUrl: string,
+): Promise<{ total_fotos: number }> {
+  const resp = await fetch(
+    `${API_URL}/api/os/${osId}/fotos?foto_url=${encodeURIComponent(fotoUrl)}`,
+    { method: 'DELETE', headers: _auth() },
+  )
+  return _json(resp)
+}
+
 export async function uploadVoz(
   osId: string,
   file: File,
