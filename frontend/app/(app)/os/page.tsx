@@ -105,16 +105,6 @@ export default function OSListPage() {
               <div className="metric__value">{fmtBRshort(totalSemana)}</div>
               <div className="metric__sub">{concluidos.length} OS finalizadas</div>
             </div>
-            <div className="metric hidden md:block">
-              <div className="metric__label">Tempo médio · ciclo</div>
-              <div className="metric__value">—</div>
-              <div className="metric__sub">do orçamento à entrega</div>
-            </div>
-            <div className="metric hidden md:block">
-              <div className="metric__label">Taxa de aprovação</div>
-              <div className="metric__value">—</div>
-              <div className="metric__sub">últimos 30 dias</div>
-            </div>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
