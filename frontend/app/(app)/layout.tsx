@@ -24,13 +24,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="bg-bg md:h-screen md:overflow-hidden">
       {/* Desktop layout */}
-      <div className="hidden md:grid" style={{ gridTemplateColumns: '240px 1fr', minHeight: '100vh' }}>
+      <div className="hidden md:grid h-full" style={{ gridTemplateColumns: '240px 1fr' }}>
         <Sidebar pathname={pathname} onLogout={handleLogout} />
-        <div className="flex flex-col min-w-0">
-          {/* Topbar */}
-          <div className="h-14 bg-surface border-b border-line flex items-center justify-between px-7 gap-4">
+        <div className="flex flex-col min-w-0 h-full">
+          {/* Topbar — pinned */}
+          <div className="h-14 bg-surface border-b border-line flex items-center justify-between px-7 gap-4 shrink-0">
             <CommandSearch />
             <div className="flex items-center gap-2">
               <NotificationBell />
@@ -43,7 +43,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </Link>
             </div>
           </div>
-          <main className="flex-1">
+          {/* Content — only this scrolls */}
+          <main className="flex-1 min-h-0 overflow-y-auto">
             {children}
           </main>
         </div>
