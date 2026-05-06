@@ -293,6 +293,44 @@ export async function getPedidos(osId: string): Promise<import('./types').Pedido
   return _json(resp)
 }
 
+export async function getAllPedidos(abertos = true): Promise<import('./types').PedidoPeca[]> {
+  const resp = await fetch(`${API_URL}/api/pedidos?abertos=${abertos}`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function patchPedido(
+  id: string,
+  status: 'aguardando_envio_manual' | 'enviado_whatsapp' | 'concluido' | 'cancelado',
+): Promise<import('./types').PedidoPeca> {
+  const resp = await fetch(`${API_URL}/api/pedidos/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ status }),
+  })
+  return _json(resp)
+}
+
+export async function imprimirPedido(id: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/pedidos/${id}/imprimir`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) {
+    throw new Error(`${resp.status}: ${await resp.text()}`)
+  }
+  const html = await resp.text()
+  const w = window.open('', '_blank', 'width=820,height=900')
+  if (!w) {
+    throw new Error('Pop-up bloqueado. Permita pop-ups deste site e tente novamente.')
+  }
+  w.document.open()
+  w.document.write(html)
+  w.document.close()
+}
+
 export async function getFornecedores(onlyActive = false): Promise<import('./types').Fornecedor[]> {
   const resp = await fetch(`${API_URL}/api/fornecedores?only_active=${onlyActive}`, {
     method: 'GET',

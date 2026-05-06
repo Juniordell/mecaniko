@@ -174,6 +174,9 @@ export interface Fornecedor {
 
 export interface PedidoPeca {
   id: string
+  os_id: string
+  os_numero: string | null
+  fornecedor_id: string | null
   fornecedor_nome: string
   fornecedor_whatsapp: string | null
   peca_descricao: string
@@ -183,6 +186,7 @@ export interface PedidoPeca {
   status: 'enviado_whatsapp' | 'aguardando_envio_manual' | 'concluido' | 'cancelado'
   whatsapp_enviado_em: string | null
   criado_em: string
+  wa_link: string | null
 }
 
 export interface TopMecanico {

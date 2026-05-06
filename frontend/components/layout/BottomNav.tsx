@@ -30,10 +30,17 @@ const CfgIcon = ({ active }: { active: boolean }) => (
     <path d="M8 1.5v2M8 12.5v2M14.5 8h-2M3.5 8h-2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
   </svg>
 )
+const PedidosIcon = ({ active }: { active: boolean }) => (
+  <svg width="20" height="20" viewBox="0 0 16 16" fill="none" className={active ? 'text-gunmetal' : 'text-mute'}>
+    <path d="M2.5 4.5h11l-1 8.5a1 1 0 0 1-1 .9H4.5a1 1 0 0 1-1-.9l-1-8.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
+    <path d="M5.5 6.5V4.5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+  </svg>
+)
 
 const links = [
   { href: '/os', label: 'OS', Icon: OsIcon },
   { href: '/dashboard', label: 'Dashboard', Icon: DashIcon },
+  { href: '/pedidos', label: 'Pedidos', Icon: PedidosIcon },
   { href: '/clientes', label: 'Clientes', Icon: ClienteIcon },
   { href: '/configuracoes', label: 'Config', Icon: CfgIcon },
 ]
