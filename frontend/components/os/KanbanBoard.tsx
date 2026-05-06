@@ -1,12 +1,13 @@
 'use client'
 
-import Link from 'next/link'
 import type { OrdemServico, OSStatus } from '@/lib/types'
 import { OSKanbanCard } from './OSKanbanCard'
 import { Icon, fmtBRshort } from '@/components/primitives/Design'
 
 interface KanbanBoardProps {
   orders: OrdemServico[]
+  onOpen?: (os: OrdemServico) => void
+  activeId?: string | null
 }
 
 const COLUMNS: { label: string; statuses: OSStatus[]; dot: string }[] = [
@@ -16,7 +17,7 @@ const COLUMNS: { label: string; statuses: OSStatus[]; dot: string }[] = [
   { label: 'Concluída', statuses: ['concluida', 'pago'], dot: 'var(--green)' },
 ]
 
-export function KanbanBoard({ orders }: KanbanBoardProps) {
+export function KanbanBoard({ orders, onOpen, activeId }: KanbanBoardProps) {
   return (
     <div className="board">
       {COLUMNS.map((col) => {
@@ -33,9 +34,12 @@ export function KanbanBoard({ orders }: KanbanBoardProps) {
             </div>
             <div className="column__body">
               {colOrders.map((os) => (
-                <Link key={os.id} href={`/os/${os.id}`} className="block">
-                  <OSKanbanCard os={os} />
-                </Link>
+                <OSKanbanCard
+                  key={os.id}
+                  os={os}
+                  onOpen={onOpen}
+                  isActive={activeId === os.id}
+                />
               ))}
               {colOrders.length === 0 && (
                 <div

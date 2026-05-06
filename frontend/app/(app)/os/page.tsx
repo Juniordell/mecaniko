@@ -7,7 +7,8 @@ import { getOSList } from '@/lib/api'
 import { OSCard } from '@/components/os/OSCard'
 import { Spinner } from '@/components/primitives/Spinner'
 import { KanbanBoard } from '@/components/os/KanbanBoard'
-import { Avatar, Icon, StatusBadgeNew, fmtBR, fmtBRshort } from '@/components/primitives/Design'
+import { OSDrawer } from '@/components/os/OSDrawer'
+import { Icon, StatusBadgeNew, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 
 const VIEW_KEY = 'mecaniko_os_view'
 type View = 'board' | 'list'
@@ -18,6 +19,7 @@ export default function OSListPage() {
   const [error, setError] = useState<string | null>(null)
   const [view, setView] = useState<View>('board')
   const [search, setSearch] = useState('')
+  const [drawerOS, setDrawerOS] = useState<OrdemServico | null>(null)
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -225,7 +227,19 @@ export default function OSListPage() {
         <div style={{ padding: 24, color: 'var(--red)', fontSize: 13 }}>Erro: {error}</div>
       )}
 
-      {!loading && !error && view === 'board' && <KanbanBoard orders={filtered} />}
+      {!loading && !error && view === 'board' && (
+        <KanbanBoard
+          orders={filtered}
+          onOpen={(os) => setDrawerOS(os)}
+          activeId={drawerOS?.id ?? null}
+        />
+      )}
+
+      <OSDrawer
+        osId={drawerOS?.id ?? null}
+        initial={drawerOS}
+        onClose={() => setDrawerOS(null)}
+      />
 
       {!loading && !error && view === 'list' && (
         <div style={{ padding: 16, overflow: 'auto' }}>

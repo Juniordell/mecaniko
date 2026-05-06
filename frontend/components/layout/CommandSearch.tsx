@@ -77,29 +77,31 @@ export function CommandSearch() {
   }
 
   return (
-    <div className="relative">
-      <div className="flex items-center gap-2 w-72 px-3 py-1.5 border border-line bg-bg rounded-md text-mute text-[13px] focus-within:border-gunmetal/40 transition-colors">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0">
+    <div className="relative flex-1 flex justify-center" style={{ maxWidth: 380, margin: '0 auto' }}>
+      <div className="topbar__cmd" style={{ width: '100%' }}>
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" className="shrink-0">
           <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
           <line x1="9.2" y1="9.2" x2="12" y2="12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
         <input
           ref={inputRef}
           type="text"
-          placeholder="Buscar OS, cliente, placa…"
+          placeholder="Buscar OS, cliente, placa, peça…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => { setOpen(true); loadData() }}
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-          className="flex-1 bg-transparent outline-none text-gunmetal placeholder:text-mute text-[13px] min-w-0"
         />
-        {query && (
+        {query ? (
           <button
             onClick={() => setQuery('')}
             className="shrink-0 text-faint hover:text-mute text-base leading-none transition-colors"
+            style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
           >
             ×
           </button>
+        ) : (
+          <span className="topbar__cmd-kbd">⌘K</span>
         )}
       </div>
 
