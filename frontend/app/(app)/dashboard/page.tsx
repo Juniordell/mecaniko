@@ -242,11 +242,6 @@ export default function DashboardPage() {
                 Últimos 14 dias · {fmtBR(dailyValues.reduce((s, v) => s + v, 0))} acumulado
               </div>
             </div>
-            <div className="seg">
-              <button className="is-active">14d</button>
-              <button>30d</button>
-              <button>90d</button>
-            </div>
           </div>
           <div className="card__body">
             {dailyValues.every((v) => v === 0) ? (
