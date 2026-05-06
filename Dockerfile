@@ -8,5 +8,9 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --no-dev --frozen
 
 COPY src/ src/
+COPY migrations/ migrations/
+COPY alembic.ini ./
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-CMD uv run uvicorn mecaniko.api.main:app --host 0.0.0.0 --port ${PORT:-8000}
+CMD ["/usr/local/bin/docker-entrypoint.sh"]
