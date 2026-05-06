@@ -317,6 +317,21 @@ class OSService:
 
         return nfse_numero
 
+    async def cancelar(
+        self,
+        session: AsyncSession,
+        *,
+        os_id,
+    ) -> None:
+        os_row = await self.os_repo.find_by_id(session, os_id)
+        if os_row is None:
+            raise ValueError("OS não encontrada")
+        if os_row.status == "pago":
+            raise ValueError("OS paga não pode ser cancelada")
+        if os_row.status == "cancelada":
+            return
+        await self.os_repo.set_status(session, os_id, "cancelada")
+
 
 class CotacaoService:
     async def buscar(

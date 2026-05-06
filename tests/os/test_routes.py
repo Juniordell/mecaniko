@@ -399,3 +399,74 @@ class TestPagarOS:
             )
 
         assert resp.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# POST /api/os/{id}/cancelar  (Module 11 — cancel/delete OS)
+# ---------------------------------------------------------------------------
+
+
+class TestCancelarOS:
+    """Tests for POST /api/os/{id}/cancelar — soft-delete via status=cancelada."""
+
+    @pytest.mark.fast
+    async def test_cancelar_rascunho_returns_200_cancelada(self, client):
+        row = _os_row(status="rascunho")
+        row.oficina_id = _OFICINA_ID
+
+        with (
+            patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
+            patch("mecaniko.os.routes.OSService") as mock_svc_cls,
+            patch("mecaniko.os.routes.ClienteRepository"),
+            patch("mecaniko.os.routes.VeiculoRepository"),
+        ):
+            mock_repo_cls.return_value.find_by_id = AsyncMock(return_value=row)
+            mock_svc_cls.return_value.cancelar = AsyncMock(return_value=None)
+
+            resp = await client.post(
+                f"/api/os/{_OS_ID}/cancelar",
+                headers={"Authorization": f"Bearer {_PILOT_KEY}"},
+            )
+
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "cancelada"
+
+    @pytest.mark.fast
+    async def test_cancelar_pago_returns_422(self, client):
+        row = _os_row(status="pago")
+        row.oficina_id = _OFICINA_ID
+
+        with (
+            patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
+            patch("mecaniko.os.routes.OSService") as mock_svc_cls,
+            patch("mecaniko.os.routes.ClienteRepository"),
+            patch("mecaniko.os.routes.VeiculoRepository"),
+        ):
+            mock_repo_cls.return_value.find_by_id = AsyncMock(return_value=row)
+            mock_svc_cls.return_value.cancelar = AsyncMock(
+                side_effect=ValueError("OS paga não pode ser cancelada")
+            )
+
+            resp = await client.post(
+                f"/api/os/{_OS_ID}/cancelar",
+                headers={"Authorization": f"Bearer {_PILOT_KEY}"},
+            )
+
+        assert resp.status_code == 422
+
+    @pytest.mark.fast
+    async def test_cancelar_nonexistent_returns_404(self, client):
+        with (
+            patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
+            patch("mecaniko.os.routes.OSService"),
+            patch("mecaniko.os.routes.ClienteRepository"),
+            patch("mecaniko.os.routes.VeiculoRepository"),
+        ):
+            mock_repo_cls.return_value.find_by_id = AsyncMock(return_value=None)
+
+            resp = await client.post(
+                f"/api/os/{_OS_ID}/cancelar",
+                headers={"Authorization": f"Bearer {_PILOT_KEY}"},
+            )
+
+        assert resp.status_code == 404

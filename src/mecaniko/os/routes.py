@@ -603,6 +603,31 @@ async def pagar_os(
 
 
 # ---------------------------------------------------------------------------
+# POST /api/os/{os_id}/cancelar — soft-delete OS (status=cancelada)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/os/{os_id}/cancelar")
+async def cancelar_os(
+    os_id: UUID,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_id(session, os_id)
+    if os_row is None or str(os_row.oficina_id) != str(oficina.id):
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
+    svc = _service()
+    try:
+        await svc.cancelar(session, os_id=os_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return {"status": "cancelada", "os_id": str(os_id)}
+
+
+# ---------------------------------------------------------------------------
 # GET /api/os/{os_id}/pix — generate Pix payment QR code
 # ---------------------------------------------------------------------------
 

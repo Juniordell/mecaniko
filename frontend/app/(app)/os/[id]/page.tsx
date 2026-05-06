@@ -10,6 +10,7 @@ import {
   iniciarOS,
   concluirOS,
   pagarOS,
+  cancelarOS,
   getPixOS,
   getOS,
   getLembretes,
@@ -555,6 +556,30 @@ export default function OSDetailPage() {
                   Link expira em {new Date(os.token_expira_em).toLocaleDateString('pt-BR')}
                 </p>
               )}
+            </div>
+          )}
+
+          {os.status !== 'pago' && os.status !== 'cancelada' && (
+            <button
+              onClick={async () => {
+                const reason = os.status === 'rascunho' ? 'esta OS' : `a OS ${os.numero}`
+                if (!window.confirm(`Cancelar ${reason}? Essa ação muda o status para "cancelada" e não pode ser desfeita.`)) return
+                try {
+                  await cancelarOS(id)
+                  fetchOS()
+                } catch (err) {
+                  setActionError(`Falha ao cancelar OS: ${String(err)}`)
+                }
+              }}
+              className="w-full h-9 text-[12px] font-medium text-mute hover:text-red border border-line bg-surface rounded-lg hover:border-red transition-colors"
+            >
+              Cancelar OS
+            </button>
+          )}
+
+          {os.status === 'cancelada' && (
+            <div className="rounded-xl bg-surface-2 border border-line p-4 text-center">
+              <p className="text-[13px] font-semibold text-mute">OS cancelada</p>
             </div>
           )}
         </div>
