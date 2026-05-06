@@ -245,7 +245,7 @@ def make_nfse_client(settings) -> NFSeClient:
     the first paying customer arrives), this returns the logging stub.
     """
     token = getattr(settings, "focus_nfe_token", None)
-    if token:
-        sandbox = getattr(settings, "focus_nfe_sandbox", True)
+    if isinstance(token, str) and token:
+        sandbox = bool(getattr(settings, "focus_nfe_sandbox", True))
         return FocusNFeClient(token=token, sandbox=sandbox)
     return LoggingNFSeClient()

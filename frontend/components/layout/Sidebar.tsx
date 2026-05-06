@@ -1,49 +1,89 @@
 'use client'
 
 import Link from 'next/link'
-import { MecanikoLockup } from '@/components/landing/Brand'
 
 const OsIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <rect x="2.5" y="2" width="11" height="12" rx="1.5" stroke="currentColor" strokeWidth="1.4"/>
-    <line x1="5" y1="6" x2="11" y2="6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-    <line x1="5" y1="9" x2="11" y2="9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-    <line x1="5" y1="12" x2="9" y2="12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <rect x="2.5" y="3" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.4" />
+    <rect x="2.5" y="3" width="11" height="3" rx="1.5" fill="currentColor" fillOpacity="0.15" />
+    <path d="M5 8.5h6M5 11h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 )
 const DashIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <rect x="2" y="2" width="5" height="6" rx="1" stroke="currentColor" strokeWidth="1.4"/>
-    <rect x="9" y="2" width="5" height="9" rx="1" stroke="currentColor" strokeWidth="1.4"/>
-    <rect x="2" y="10" width="5" height="4" rx="1" stroke="currentColor" strokeWidth="1.4"/>
-    <rect x="9" y="13" width="5" height="1" rx="0.5" stroke="currentColor" strokeWidth="1.4"/>
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <path
+      d="M2 13.5V9l3-1.5L8 10l3-3.5 3 1V13.5"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    />
+    <circle cx="5" cy="7.5" r="1.2" fill="currentColor" />
+    <circle cx="8" cy="10" r="1.2" fill="currentColor" />
+    <circle cx="11" cy="6.5" r="1.2" fill="currentColor" />
   </svg>
 )
-const ClienteIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <circle cx="8" cy="6" r="2.5" stroke="currentColor" strokeWidth="1.4"/>
-    <path d="M3 14c0-2.5 2.2-4.5 5-4.5s5 2 5 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+const CliIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <circle cx="8" cy="6" r="2.5" stroke="currentColor" strokeWidth="1.4" />
+    <path
+      d="M3 13.5c0-2.3 2.2-4 5-4s5 1.7 5 4"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
+  </svg>
+)
+const PartsIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <path
+      d="M2.5 5L8 2l5.5 3v6L8 14 2.5 11V5z"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2.5 5L8 8m0 0l5.5-3M8 8v6"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
   </svg>
 )
 const CfgIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.4"/>
-    <path d="M8 1.5v2M8 12.5v2M14.5 8h-2M3.5 8h-2M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4M12.6 12.6l-1.4-1.4M4.8 4.8L3.4 3.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.4" />
+    <path
+      d="M8 1.5v1.8M8 12.7v1.8M14.5 8h-1.8M3.3 8H1.5M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3M12.6 12.6l-1.3-1.3M4.7 4.7L3.4 3.4"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
   </svg>
 )
-const PedidosIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-    <path d="M2.5 4.5h11l-1 8.5a1 1 0 0 1-1 .9H4.5a1 1 0 0 1-1-.9l-1-8.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
-    <path d="M5.5 6.5V4.5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+const SearchIcon = () => (
+  <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+    <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
+    <line
+      x1="9.2"
+      y1="9.2"
+      x2="12"
+      y2="12"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
   </svg>
 )
 
 const navLinks = [
-  { href: '/os', label: 'Ordens de Serviço', icon: <OsIcon /> },
-  { href: '/dashboard', label: 'Dashboard', icon: <DashIcon /> },
-  { href: '/clientes', label: 'Clientes', icon: <ClienteIcon /> },
-  { href: '/pedidos', label: 'Pedidos', icon: <PedidosIcon /> },
-  { href: '/configuracoes', label: 'Configurações', icon: <CfgIcon /> },
+  { href: '/os', label: 'Workflow', Icon: OsIcon, kbd: 'W' },
+  { href: '/dashboard', label: 'Dashboard', Icon: DashIcon, kbd: 'D' },
+]
+
+const cadastros = [
+  { href: '/clientes', label: 'Clientes', Icon: CliIcon },
+  { href: '/pedidos', label: 'Pedidos', Icon: PartsIcon },
 ]
 
 interface SidebarProps {
@@ -52,46 +92,152 @@ interface SidebarProps {
 }
 
 export function Sidebar({ pathname, onLogout }: SidebarProps) {
-  return (
-    <aside className="h-full bg-surface border-r border-line flex flex-col px-4 py-5 gap-1">
-      <div className="px-2 pb-6 border-b border-line-soft mb-4">
-        <MecanikoLockup iconSize={28} wordSize={18} />
-      </div>
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(href + '/')
 
-      <nav className="flex flex-col gap-0.5 flex-1">
-        {navLinks.map(({ href, label, icon }) => {
-          const active = pathname === href || pathname.startsWith(href + '/')
+  return (
+    <aside className="h-full bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] flex flex-col border-r border-[var(--sidebar-line)]">
+      {/* Workspace block */}
+      <button
+        type="button"
+        className="px-3 py-3 flex items-center gap-2.5 border-b border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
+      >
+        <div className="w-[30px] h-[30px] rounded-[7px] bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(229,185,53,0.4)]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="#1A1D23" strokeWidth="1.8" />
+            <rect x="9" y="5" width="6" height="6" rx="1.5" fill="#1A1D23" />
+            <rect x="11" y="11" width="2" height="7" fill="#1A1D23" />
+            <rect x="13" y="14" width="2" height="1.5" fill="#1A1D23" />
+          </svg>
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] font-semibold text-white tracking-[-0.005em] truncate">
+            Mecaniko
+          </div>
+          <div className="text-[10.5px] text-[var(--sidebar-mute)] uppercase tracking-wider">
+            Pro · 1 box
+          </div>
+        </div>
+        <span className="text-[var(--sidebar-mute)] opacity-55">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+            <path
+              d="M3 5l3 3 3-3"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </button>
+
+      {/* Search button (visual only — desktop topbar has the real one) */}
+      <button
+        type="button"
+        className="mx-3 my-2.5 flex items-center gap-2 h-8 px-2.5 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-md text-[var(--sidebar-mute)] text-[12.5px] hover:border-[#353A44] hover:text-[var(--sidebar-text)] transition-all"
+      >
+        <SearchIcon />
+        <span>Buscar</span>
+        <span className="ml-auto text-[10px] text-[var(--sidebar-faint)] px-1.5 py-px border border-[var(--sidebar-line)] rounded font-mono bg-black/20">
+          ⌘K
+        </span>
+      </button>
+
+      {/* Nav */}
+      <nav className="flex-1 flex flex-col px-2 py-1 gap-0.5 overflow-y-auto">
+        {navLinks.map(({ href, label, Icon, kbd }) => {
+          const active = isActive(href)
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-2.5 px-2.5 py-2 text-[13px] font-medium rounded-md transition-all ${
+              className={`flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] transition-colors ${
                 active
-                  ? 'bg-gunmetal text-white'
-                  : 'text-body hover:bg-surface-2 hover:text-gunmetal'
+                  ? 'bg-[var(--sidebar-bg-2)] text-white'
+                  : 'text-[var(--sidebar-text)] hover:bg-[var(--sidebar-bg-2)] hover:text-white'
               }`}
             >
-              {icon}
-              {label}
+              <span className={active ? 'text-accent' : 'text-[var(--sidebar-mute)]'}>
+                <Icon />
+              </span>
+              <span className="flex-1 truncate font-medium">{label}</span>
+              {kbd && (
+                <span className="text-[10px] text-[var(--sidebar-faint)] px-1.5 py-px border border-[var(--sidebar-line)] rounded font-mono">
+                  {kbd}
+                </span>
+              )}
             </Link>
           )
         })}
+
+        <div className="px-2.5 pt-4 pb-1.5 text-[10px] uppercase tracking-widest text-[var(--sidebar-faint)] font-semibold">
+          Cadastros
+        </div>
+
+        {cadastros.map(({ href, label, Icon }) => {
+          const active = isActive(href)
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={`flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] transition-colors ${
+                active
+                  ? 'bg-[var(--sidebar-bg-2)] text-white'
+                  : 'text-[var(--sidebar-text)] hover:bg-[var(--sidebar-bg-2)] hover:text-white'
+              }`}
+            >
+              <span className={active ? 'text-accent' : 'text-[var(--sidebar-mute)]'}>
+                <Icon />
+              </span>
+              <span className="flex-1 truncate font-medium">{label}</span>
+            </Link>
+          )
+        })}
+
+        <div className="flex-1" />
+
+        <Link
+          href="/configuracoes"
+          className={`flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] transition-colors mt-2 ${
+            isActive('/configuracoes')
+              ? 'bg-[var(--sidebar-bg-2)] text-white'
+              : 'text-[var(--sidebar-text)] hover:bg-[var(--sidebar-bg-2)] hover:text-white'
+          }`}
+        >
+          <span
+            className={isActive('/configuracoes') ? 'text-accent' : 'text-[var(--sidebar-mute)]'}
+          >
+            <CfgIcon />
+          </span>
+          <span className="flex-1 font-medium">Configurações</span>
+        </Link>
       </nav>
 
-      <div className="border-t border-line-soft pt-3 flex items-center gap-2.5 px-2">
-        <div className="w-8 h-8 rounded-full bg-gunmetal text-white flex items-center justify-center text-xs font-semibold flex-shrink-0">
-          JZ
+      {/* User block */}
+      <button
+        type="button"
+        onClick={onLogout}
+        className="px-3 py-2.5 flex items-center gap-2.5 border-t border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
+      >
+        <div className="w-8 h-8 rounded-full t-3 flex items-center justify-center text-[11px] font-bold shrink-0">
+          MO
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-semibold text-gunmetal truncate">Minha Oficina</div>
-          <button
-            onClick={onLogout}
-            className="text-[11px] text-mute hover:text-gunmetal transition-colors"
-          >
-            Sair
-          </button>
+          <div className="text-[12.5px] font-semibold text-white truncate">Minha Oficina</div>
+          <div className="text-[10.5px] text-[var(--sidebar-mute)]">Sair</div>
         </div>
-      </div>
+        <span className="text-[var(--sidebar-mute)] opacity-55">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+            <path
+              d="M3 7l3-3 3 3"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </button>
     </aside>
   )
 }

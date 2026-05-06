@@ -30,7 +30,13 @@ export default function OSListPage() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem(VIEW_KEY)
-      if (saved === 'board' || saved === 'list') setView(saved)
+      if (saved === 'board' || saved === 'list') {
+        setView(saved)
+      } else {
+        // No saved preference: default to list on narrow screens, board on desktop
+        const isDesktop = window.matchMedia('(min-width: 768px)').matches
+        setView(isDesktop ? 'board' : 'list')
+      }
     }
   }, [])
 

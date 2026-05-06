@@ -478,8 +478,8 @@ class TestServicosMes:
         repo = DashboardRepository()
         data = await repo.get_dashboard(db_session, oficina_id)
 
-        # servicos_mes is list[tuple[str | None, int]]
-        groups = {tipo: count for tipo, count in data.servicos_mes}
+        # servicos_mes is list[tuple[str | None, int, Decimal]]
+        groups = {tipo: count for tipo, count, _ in data.servicos_mes}
         assert groups.get("motor") == 3
         assert groups.get("freios") == 1
 
@@ -511,7 +511,9 @@ class TestServicosMes:
         # the contract flexible, but the key "sem_categoria" must appear somewhere
         # in the final DashboardResponse (tested in test_routes.py).
         # Here we verify a row for NULL/sem_categoria is present with count 1.
-        group_dict = {(tipo or "sem_categoria"): count for tipo, count in data.servicos_mes}
+        group_dict = {
+            (tipo or "sem_categoria"): count for tipo, count, _ in data.servicos_mes
+        }
         assert group_dict.get("sem_categoria") == 1
 
 

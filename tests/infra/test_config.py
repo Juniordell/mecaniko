@@ -30,11 +30,13 @@ class TestSettingsDefaults:
         settings = Settings()
         assert settings.base_url == "http://localhost:8000"
 
-    def test_openai_api_key_is_none_by_default(self):
+    def test_openai_api_key_is_none_by_default(self, monkeypatch):
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
         settings = Settings()
         assert settings.openai_api_key is None
 
-    def test_twilio_account_sid_is_none_by_default(self):
+    def test_twilio_account_sid_is_none_by_default(self, monkeypatch):
+        monkeypatch.delenv("TWILIO_ACCOUNT_SID", raising=False)
         settings = Settings()
         assert settings.twilio_account_sid is None
 

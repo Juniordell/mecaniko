@@ -146,7 +146,7 @@ class CotacaoResponse(BaseModel):
 
 
 class PedirRequest(BaseModel):
-    part_number: str = ""
+    part_number: str
     supplier_name: str
     part_description: str
     price: Decimal = Field(..., ge=0)

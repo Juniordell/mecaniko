@@ -30,6 +30,10 @@ router = APIRouter(prefix="/api/auth")
 _pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
+def _str_or_none(value) -> str | None:
+    return value if isinstance(value, str) else None
+
+
 def _me_response(row, settings=None) -> OficinaMeResponse:
     if settings is None:
         settings = get_settings()
@@ -42,11 +46,11 @@ def _me_response(row, settings=None) -> OficinaMeResponse:
         oficina_id=row.id,
         nome=row.nome,
         email=row.email,
-        pix_key=row.pix_key,
-        cnpj=row.cnpj,
-        nfse_provider=getattr(row, "nfse_provider", None),
-        inscricao_municipal=getattr(row, "inscricao_municipal", None),
-        municipio_codigo_ibge=getattr(row, "municipio_codigo_ibge", None),
+        pix_key=_str_or_none(row.pix_key),
+        cnpj=_str_or_none(row.cnpj),
+        nfse_provider=_str_or_none(getattr(row, "nfse_provider", None)),
+        inscricao_municipal=_str_or_none(getattr(row, "inscricao_municipal", None)),
+        municipio_codigo_ibge=_str_or_none(getattr(row, "municipio_codigo_ibge", None)),
         whatsapp_from=wpp,
     )
 

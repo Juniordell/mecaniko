@@ -26,27 +26,48 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="bg-bg md:h-screen md:overflow-hidden">
       {/* Desktop layout */}
-      <div className="hidden md:grid h-full" style={{ gridTemplateColumns: '240px 1fr' }}>
+      <div className="hidden md:grid h-full" style={{ gridTemplateColumns: '248px 1fr' }}>
         <Sidebar pathname={pathname} onLogout={handleLogout} />
         <div className="min-w-0 h-full">
           {/* Topbar — sits at top, never scrolls */}
-          <div className="h-14 bg-surface border-b border-line flex items-center justify-between px-7 gap-4">
+          <div className="h-14 bg-surface border-b border-line flex items-center justify-between px-6 gap-4">
             <CommandSearch />
             <div className="flex items-center gap-2">
               <NotificationBell />
-              <Link href="/os/novo" className="flex items-center gap-1.5 h-9 px-3.5 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                  <line x1="8" y1="3" x2="8" y2="13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                  <line x1="3" y1="8" x2="13" y2="8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <div className="w-px h-6 bg-line mx-1" />
+              <Link
+                href="/os/novo"
+                className="flex items-center gap-1.5 h-8 px-3 bg-ink-12 text-white text-[12.5px] font-semibold rounded-mk-md hover:bg-ink-11 transition-colors"
+              >
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                  <line
+                    x1="7"
+                    y1="2.5"
+                    x2="7"
+                    y2="11.5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1="2.5"
+                    y1="7"
+                    x2="11.5"
+                    y2="7"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
                 </svg>
                 Nova OS
+                <span className="text-[10px] text-white/55 px-1.5 py-px border border-white/15 rounded font-mono ml-0.5">
+                  N
+                </span>
               </Link>
             </div>
           </div>
-          {/* Content area — exactly viewport-minus-topbar tall, only this scrolls */}
-          <main className="h-[calc(100vh-3.5rem)] overflow-y-auto">
-            {children}
-          </main>
+          {/* Content area — only this scrolls */}
+          <main className="h-[calc(100vh-3.5rem)] overflow-y-auto bg-bg">{children}</main>
         </div>
       </div>
 

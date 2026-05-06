@@ -44,10 +44,14 @@ def _dashboard_data(
     total_pecas_mes: Decimal = Decimal("120.00"),
     os_count_pago_mes: int = 2,
     os_abertas: int = 3,
+    os_rascunho: int = 1,
     os_em_andamento: int = 1,
+    os_aguardando: int = 1,
     os_concluidas_mes: int = 2,
     top_clientes: list | None = None,
     servicos_mes: list | None = None,
+    faturamento_por_dia: list | None = None,
+    proximos_retornos: list | None = None,
 ) -> DashboardData:
     now = datetime.now(timezone.utc)
     periodo_inicio = datetime(now.year, now.month, 1, 0, 0, 0, tzinfo=timezone.utc)
@@ -56,7 +60,11 @@ def _dashboard_data(
             (uuid4(), "Cliente Alpha", Decimal("500.00"), 2),
         ]
     if servicos_mes is None:
-        servicos_mes = [("motor", 3), (None, 1)]
+        servicos_mes = [("motor", 3, Decimal("180.00")), (None, 1, Decimal("120.00"))]
+    if faturamento_por_dia is None:
+        faturamento_por_dia = []
+    if proximos_retornos is None:
+        proximos_retornos = []
     return DashboardData(
         faturamento_mes=faturamento_mes,
         faturamento_mes_anterior=faturamento_mes_anterior,
@@ -64,10 +72,14 @@ def _dashboard_data(
         total_pecas_mes=total_pecas_mes,
         os_count_pago_mes=os_count_pago_mes,
         os_abertas=os_abertas,
+        os_rascunho=os_rascunho,
         os_em_andamento=os_em_andamento,
+        os_aguardando=os_aguardando,
         os_concluidas_mes=os_concluidas_mes,
         top_clientes=top_clientes,
         servicos_mes=servicos_mes,
+        faturamento_por_dia=faturamento_por_dia,
+        proximos_retornos=proximos_retornos,
         periodo_inicio=periodo_inicio,
         periodo_fim=now,
     )
@@ -172,7 +184,7 @@ class TestGetDashboard:
         response."""
         # servicos_mes has a raw None entry — route must map it
         data = _dashboard_data(
-            servicos_mes=[(None, 1), ("freios", 2)],
+            servicos_mes=[(None, 1, Decimal("0.00")), ("freios", 2, Decimal("400.00"))],
         )
         with patch("mecaniko.dashboard.routes.DashboardRepository") as mock_repo_cls:
             mock_repo_cls.return_value.get_dashboard = AsyncMock(return_value=data)

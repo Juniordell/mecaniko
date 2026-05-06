@@ -36,9 +36,22 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 
+def _str_or_none(value):
+    return value if isinstance(value, str) else None
+
+
+def _int_or_none(value):
+    return value if isinstance(value, int) else None
+
+
 def _veiculo_field(veiculo_id, veiculo_map, field):
     v = veiculo_map.get(veiculo_id)
-    return getattr(v, field, None) if v else None
+    if v is None:
+        return None
+    val = getattr(v, field, None)
+    if field == "ano":
+        return _int_or_none(val)
+    return _str_or_none(val)
 
 
 def _cliente_name(veiculo_id, veiculo_map, cliente_map):
@@ -46,7 +59,7 @@ def _cliente_name(veiculo_id, veiculo_map, cliente_map):
     if v is None:
         return None
     c = cliente_map.get(v.cliente_id)
-    return c.nome if c else None
+    return _str_or_none(c.nome) if c else None
 
 
 def _photo_url(path: str) -> str:
@@ -222,11 +235,11 @@ async def get_os(
         "nfse_emitida_em": row.nfse_emitida_em,
         "mecanico_id": str(row.mecanico_id) if row.mecanico_id else None,
         "mecanico_nome": mecanico_nome,
-        "cliente_nome": cliente.nome if cliente else None,
-        "veiculo_placa": veiculo.placa if veiculo else None,
-        "veiculo_marca": veiculo.marca if veiculo else None,
-        "veiculo_modelo": veiculo.modelo if veiculo else None,
-        "veiculo_ano": veiculo.ano if veiculo else None,
+        "cliente_nome": _str_or_none(cliente.nome) if cliente else None,
+        "veiculo_placa": _str_or_none(veiculo.placa) if veiculo else None,
+        "veiculo_marca": _str_or_none(veiculo.marca) if veiculo else None,
+        "veiculo_modelo": _str_or_none(veiculo.modelo) if veiculo else None,
+        "veiculo_ano": _int_or_none(veiculo.ano) if veiculo else None,
     }
 
 
