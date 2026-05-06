@@ -21,14 +21,21 @@ export const tintFor = (name: string | null | undefined): string => {
   return 't-' + ((code % 7) + 1)
 }
 
-export const fmtBR = (n: number): string =>
-  'R$ ' +
-  n.toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
+export const fmtBR = (n: number | string): string => {
+  const v = typeof n === 'string' ? Number(n) : n
+  return (
+    'R$ ' +
+    v.toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+  )
+}
 
-export const fmtBRshort = (n: number): string => 'R$ ' + n.toLocaleString('pt-BR')
+export const fmtBRshort = (n: number | string): string => {
+  const v = typeof n === 'string' ? Number(n) : n
+  return 'R$ ' + v.toLocaleString('pt-BR')
+}
 
 interface AvatarProps {
   name: string | null | undefined
