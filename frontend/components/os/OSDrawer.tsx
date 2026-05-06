@@ -166,6 +166,18 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
               <dd className="num" style={{ fontWeight: 600 }}>
                 {formatPlaca(data.veiculo_placa) || '—'}
               </dd>
+              {data.veiculo_cor && (
+                <>
+                  <dt>Cor</dt>
+                  <dd>{data.veiculo_cor}</dd>
+                </>
+              )}
+              {data.quilometragem !== null && data.quilometragem !== undefined && (
+                <>
+                  <dt>Quilometragem</dt>
+                  <dd className="num">{data.quilometragem.toLocaleString('pt-BR')} km</dd>
+                </>
+              )}
               {data.tipo_servico && (
                 <>
                   <dt>Tipo</dt>
@@ -261,6 +273,20 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
                     Peças: {fmtBR(totalPecas)} · M.O.: {fmtBR(totalMaoObra)}
                   </div>
                 </div>
+                {Number(data.desconto) > 0 && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      padding: '6px 0 0',
+                      fontSize: 12,
+                      color: 'var(--orange)',
+                    }}
+                  >
+                    <span>Desconto</span>
+                    <span className="num">− {fmtBR(Number(data.desconto))}</span>
+                  </div>
+                )}
                 <div
                   style={{
                     display: 'flex',

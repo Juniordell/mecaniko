@@ -11,6 +11,7 @@ import {
   concluirOS,
   pagarOS,
   cancelarOS,
+  atualizarDesconto,
   getPixOS,
   getOS,
   getLembretes,
@@ -70,6 +71,7 @@ export default function OSDetailPage() {
     tipo: 'mao_obra' as 'mao_obra' | 'peca',
     quantidade: '1',
     valor_unitario: '',
+    garantia_meses: '',
   })
   const [editingItem, setEditingItem] = useState<ItemOS | null>(null)
   const [itemError, setItemError] = useState<string | null>(null)
@@ -130,13 +132,17 @@ export default function OSDetailPage() {
     if (!newItem.valor_unitario || isNaN(valor) || valor < 0) { setItemError('Valor unitário inválido.'); return }
     setItemError(null)
     try {
+      const garantia = newItem.tipo === 'peca' && newItem.garantia_meses
+        ? Number(newItem.garantia_meses) || null
+        : null
       await addItem(id, {
         descricao: newItem.descricao.trim(),
         tipo: newItem.tipo,
         quantidade: Number(newItem.quantidade) || 1,
         valor_unitario: valor,
+        garantia_meses: garantia,
       })
-      setNewItem({ descricao: '', tipo: 'mao_obra', quantidade: '1', valor_unitario: '' })
+      setNewItem({ descricao: '', tipo: 'mao_obra', quantidade: '1', valor_unitario: '', garantia_meses: '' })
       setShowAddForm(false)
       fetchOS()
     } catch (err) {
@@ -156,6 +162,7 @@ export default function OSDetailPage() {
         tipo: editingItem.tipo,
         quantidade: Number(editingItem.quantidade) || 1,
         valor_unitario: valor,
+        garantia_meses: editingItem.tipo === 'peca' ? editingItem.garantia_meses : null,
       })
       setEditingItem(null)
       fetchOS()
@@ -224,6 +231,15 @@ export default function OSDetailPage() {
                   {os.veiculo_placa.replace(/(.{3})(.{4})/, '$1-$2')}
                 </p>
               )}
+              {(os.veiculo_cor || os.quilometragem !== null) && (
+                <p className="text-[12px] text-mute mt-0.5">
+                  {os.veiculo_cor && <span>{os.veiculo_cor}</span>}
+                  {os.veiculo_cor && os.quilometragem !== null && <span> · </span>}
+                  {os.quilometragem !== null && os.quilometragem !== undefined && (
+                    <span className="font-mono">{os.quilometragem.toLocaleString('pt-BR')} km</span>
+                  )}
+                </p>
+              )}
               {os.cliente_nome && (
                 <p className="text-[13px] text-body mt-1.5">{os.cliente_nome}</p>
               )}
@@ -260,6 +276,21 @@ export default function OSDetailPage() {
           </div>
         ))}
       </div>
+
+      {/* Desconto */}
+      {editable && (
+        <DescontoCard
+          osId={id}
+          desconto={Number(os.desconto)}
+          onSaved={fetchOS}
+        />
+      )}
+      {!editable && Number(os.desconto) > 0 && (
+        <div className="bg-surface border border-line rounded-xl p-3.5 flex items-center justify-between">
+          <span className="text-[12px] text-mute uppercase tracking-widest font-semibold">Desconto</span>
+          <span className="font-mono font-semibold text-orange">− {fmtBRL(Number(os.desconto))}</span>
+        </div>
+      )}
 
       {/* Items */}
       <Card>
@@ -337,6 +368,21 @@ export default function OSDetailPage() {
                 onChange={(e) => setNewItem({ ...newItem, valor_unitario: e.target.value })}
               />
             </div>
+            {newItem.tipo === 'peca' && (
+              <div className="flex items-center gap-2">
+                <label className="text-[12px] text-mute">Garantia</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="120"
+                  placeholder="—"
+                  className={inputCls + ' max-w-[80px]'}
+                  value={newItem.garantia_meses}
+                  onChange={(e) => setNewItem({ ...newItem, garantia_meses: e.target.value })}
+                />
+                <span className="text-[12px] text-mute">meses</span>
+              </div>
+            )}
             {itemError && <p className="text-xs text-red-500">{itemError}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button
@@ -390,6 +436,26 @@ export default function OSDetailPage() {
                 onChange={(e) => setEditingItem({ ...editingItem, valor_unitario: e.target.value })}
               />
             </div>
+            {editingItem.tipo === 'peca' && (
+              <div className="flex items-center gap-2">
+                <label className="text-[12px] text-mute">Garantia</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="120"
+                  placeholder="—"
+                  className={inputCls + ' max-w-[80px]'}
+                  value={editingItem.garantia_meses ?? ''}
+                  onChange={(e) =>
+                    setEditingItem({
+                      ...editingItem,
+                      garantia_meses: e.target.value ? Number(e.target.value) : null,
+                    })
+                  }
+                />
+                <span className="text-[12px] text-mute">meses</span>
+              </div>
+            )}
             {itemError && <p className="text-xs text-red-500">{itemError}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button
@@ -586,6 +652,101 @@ export default function OSDetailPage() {
       </Card>
 
       <PixModal open={pixOpen} onClose={() => setPixOpen(false)} pix={pix} />
+    </div>
+  )
+}
+
+function DescontoCard({
+  osId,
+  desconto,
+  onSaved,
+}: {
+  osId: string
+  desconto: number
+  onSaved: () => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(desconto > 0 ? desconto.toFixed(2) : '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const save = async () => {
+    const n = parseFloat(value || '0')
+    if (!Number.isFinite(n) || n < 0) {
+      setError('Valor inválido')
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      await atualizarDesconto(osId, n)
+      setEditing(false)
+      onSaved()
+    } catch (err) {
+      setError(`Falha ao salvar: ${String(err)}`)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!editing && desconto === 0) {
+    return (
+      <button
+        onClick={() => setEditing(true)}
+        className="text-[13px] font-medium text-[#2A6FB7] hover:text-blue-700 transition-colors"
+      >
+        + Aplicar desconto
+      </button>
+    )
+  }
+
+  if (!editing) {
+    return (
+      <div className="bg-surface border border-line rounded-xl p-3.5 flex items-center justify-between">
+        <span className="text-[12px] text-mute uppercase tracking-widest font-semibold">Desconto</span>
+        <div className="flex items-center gap-3">
+          <span className="font-mono font-semibold text-orange">− R$ {desconto.toFixed(2).replace('.', ',')}</span>
+          <button
+            onClick={() => setEditing(true)}
+            className="text-[12px] text-mute hover:text-gunmetal transition-colors"
+          >
+            Editar
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-surface-2 border border-line rounded-xl p-4 space-y-2">
+      <p className="text-[10px] font-semibold text-mute uppercase tracking-widest">Desconto</p>
+      <div className="flex gap-2">
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          autoFocus
+          placeholder="0,00"
+          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal w-32"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+        />
+        <button
+          onClick={save}
+          disabled={saving}
+          className="h-[38px] px-4 bg-gunmetal text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+        >
+          {saving ? 'Salvando…' : 'Salvar'}
+        </button>
+        <button
+          onClick={() => { setEditing(false); setValue(desconto > 0 ? desconto.toFixed(2) : ''); setError(null) }}
+          className="h-[38px] px-3 text-[12px] text-mute hover:text-gunmetal"
+        >
+          Cancelar
+        </button>
+      </div>
+      {error && <p className="text-[12px] text-red-500">{error}</p>}
     </div>
   )
 }

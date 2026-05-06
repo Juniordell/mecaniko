@@ -18,6 +18,7 @@ from mecaniko.nfse import make_nfse_client
 from mecaniko.os.models import (
     AdicionarItemRequest,
     AprovarOSRequest,
+    AtualizarDescontoRequest,
     CotacaoResponse,
     CotacaoResult,
     CriarOSRequest,
@@ -154,12 +155,15 @@ async def listar_os(
                     "valor_unitario": str(i.valor_unitario),
                     "valor_total": str(i.valor_total),
                     "aprovado": i.aprovado,
+                    "garantia_meses": i.garantia_meses,
                 }
                 for i in (r.itens or [])
             ],
             "total_mao_obra": str(r.total_mao_obra),
             "total_pecas": str(r.total_pecas),
+            "desconto": str(r.desconto),
             "total": str(r.total),
+            "quilometragem": r.quilometragem,
             "token_aprovacao": str(r.token_aprovacao) if r.token_aprovacao else None,
             "token_expira_em": r.token_expira_em,
             "aprovado_em": r.aprovado_em,
@@ -170,6 +174,7 @@ async def listar_os(
             "veiculo_marca": _veiculo_field(r.veiculo_id, veiculo_map, "marca"),
             "veiculo_modelo": _veiculo_field(r.veiculo_id, veiculo_map, "modelo"),
             "veiculo_ano": _veiculo_field(r.veiculo_id, veiculo_map, "ano"),
+            "veiculo_cor": _veiculo_field(r.veiculo_id, veiculo_map, "cor"),
         }
         for r in rows
     ]
@@ -221,12 +226,15 @@ async def get_os(
                 "valor_unitario": str(i.valor_unitario),
                 "valor_total": str(i.valor_total),
                 "aprovado": i.aprovado,
+                "garantia_meses": i.garantia_meses,
             }
             for i in (row.itens or [])
         ],
         "total_mao_obra": str(row.total_mao_obra),
         "total_pecas": str(row.total_pecas),
+        "desconto": str(row.desconto),
         "total": str(row.total),
+        "quilometragem": row.quilometragem,
         "token_aprovacao": str(row.token_aprovacao) if row.token_aprovacao else None,
         "token_expira_em": row.token_expira_em,
         "aprovado_em": row.aprovado_em,
@@ -240,6 +248,7 @@ async def get_os(
         "veiculo_marca": _str_or_none(veiculo.marca) if veiculo else None,
         "veiculo_modelo": _str_or_none(veiculo.modelo) if veiculo else None,
         "veiculo_ano": _int_or_none(veiculo.ano) if veiculo else None,
+        "veiculo_cor": _str_or_none(veiculo.cor) if veiculo else None,
     }
 
 
@@ -266,6 +275,8 @@ async def criar_os(
             marca=body.marca,
             modelo=body.modelo,
             ano=body.ano,
+            cor=body.cor,
+            quilometragem=body.quilometragem,
             nome_cliente=body.nome_cliente,
             descricao=body.descricao,
         )
@@ -628,6 +639,32 @@ async def cancelar_os(
 
 
 # ---------------------------------------------------------------------------
+# PATCH /api/os/{os_id}/desconto — update OS discount and recalculate total
+# ---------------------------------------------------------------------------
+
+
+@router.patch("/os/{os_id}/desconto")
+async def atualizar_desconto(
+    os_id: UUID,
+    body: AtualizarDescontoRequest,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    row = await repo.find_by_id(session, os_id)
+    if row is None or str(row.oficina_id) != str(oficina.id):
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+    if row.status not in {s.value for s in EDITABLE_STATUSES}:
+        raise HTTPException(status_code=409, detail="OS não pode ser editada neste status")
+    updated = await repo.set_desconto(session, os_id, body.desconto)
+    assert updated is not None
+    return {
+        "desconto": str(updated.desconto),
+        "total": str(updated.total),
+    }
+
+
+# ---------------------------------------------------------------------------
 # GET /api/os/{os_id}/pix — generate Pix payment QR code
 # ---------------------------------------------------------------------------
 
@@ -699,6 +736,7 @@ async def adicionar_item(
         "quantidade": body.quantidade,
         "valor_unitario": body.valor_unitario,
         "valor_total": valor_total,
+        "garantia_meses": body.garantia_meses,
     })
     await repo.recalculate_totals(session, os_id)
     return {
@@ -709,6 +747,7 @@ async def adicionar_item(
         "valor_unitario": str(item.valor_unitario),
         "valor_total": str(item.valor_total),
         "aprovado": item.aprovado,
+        "garantia_meses": item.garantia_meses,
     }
 
 
@@ -732,6 +771,7 @@ async def atualizar_item(
         quantidade=body.quantidade,
         valor_unitario=body.valor_unitario,
         valor_total=valor_total,
+        garantia_meses=body.garantia_meses,
     )
     if item is None:
         raise HTTPException(status_code=404, detail="Item não encontrado")
@@ -744,6 +784,7 @@ async def atualizar_item(
         "valor_unitario": str(item.valor_unitario),
         "valor_total": str(item.valor_total),
         "aprovado": item.aprovado,
+        "garantia_meses": item.garantia_meses,
     }
 
 

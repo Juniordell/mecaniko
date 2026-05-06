@@ -47,6 +47,8 @@ class OSService:
         marca: str,
         modelo: str,
         ano: int,
+        cor: str | None = None,
+        quilometragem: int | None = None,
         nome_cliente: str | None = None,
         descricao: str | None = None,
     ):
@@ -69,15 +71,20 @@ class OSService:
                 marca=marca,
                 modelo=modelo,
                 ano=ano,
+                cor=cor,
                 cliente_id=cliente.id,
                 oficina_id=oficina_id,
             )
+        elif cor and not veiculo.cor:
+            veiculo.cor = cor
+            await session.commit()
 
         row = await self.os_repo.create(
             session,
             oficina_id=oficina_id,
             mecanico_id=mecanico_id,
             veiculo_id=veiculo.id,
+            quilometragem=quilometragem,
         )
 
         if descricao:

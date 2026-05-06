@@ -25,6 +25,11 @@ export function ItemRow({ item, onEdit, onDelete, editable }: ItemRowProps) {
 
       <span className="flex-1 min-w-0 text-[13px] text-gunmetal truncate">
         {item.descricao}
+        {item.garantia_meses ? (
+          <span className="ml-2 text-[11px] text-mute font-normal">
+            · garantia {item.garantia_meses}m
+          </span>
+        ) : null}
       </span>
 
       <span className="hidden sm:block text-[11px] text-faint shrink-0 text-right">

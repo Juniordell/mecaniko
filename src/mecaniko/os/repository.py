@@ -19,6 +19,7 @@ class OSRepository:
         oficina_id: UUID,
         mecanico_id: UUID | None = None,
         veiculo_id: UUID,
+        quilometragem: int | None = None,
     ) -> OSTable:
         count_result = await session.execute(
             select(func.count()).select_from(OSTable)
@@ -36,6 +37,7 @@ class OSRepository:
             mecanico_id=mecanico_id,
             veiculo_id=veiculo_id,
             fotos=[],
+            quilometragem=quilometragem,
         )
         session.add(row)
         await session.commit()
@@ -139,6 +141,7 @@ class OSRepository:
             quantidade=item_data["quantidade"],
             valor_unitario=item_data["valor_unitario"],
             valor_total=item_data["valor_total"],
+            garantia_meses=item_data.get("garantia_meses"),
         )
         session.add(item)
         await session.commit()
@@ -225,6 +228,7 @@ class OSRepository:
         quantidade: Decimal,
         valor_unitario: Decimal,
         valor_total: Decimal,
+        garantia_meses: int | None = None,
     ) -> ItemOSTable | None:
         item = await session.get(ItemOSTable, item_id)
         if item is None or item.os_id != os_id:
@@ -234,6 +238,7 @@ class OSRepository:
         item.quantidade = quantidade
         item.valor_unitario = valor_unitario
         item.valor_total = valor_total
+        item.garantia_meses = garantia_meses
         await session.commit()
         await session.refresh(item)
         return item
@@ -285,10 +290,26 @@ class OSRepository:
         pecas = sum(
             (i.valor_total for i in items if i.tipo == "peca"), Decimal("0.00")
         )
-        total = mao_obra + pecas
+        os_row = await session.get(OSTable, os_id)
+        desconto = os_row.desconto if os_row is not None else Decimal("0.00")
+        total = max(mao_obra + pecas - desconto, Decimal("0.00"))
         return await self.update_totals(
             session, os_id, mao_obra=mao_obra, pecas=pecas, total=total
         )
+
+    async def set_desconto(
+        self,
+        session: AsyncSession,
+        os_id: UUID,
+        desconto: Decimal,
+    ) -> OSTable | None:
+        row = await session.get(OSTable, os_id)
+        if row is None:
+            return None
+        row.desconto = desconto
+        row.atualizado_em = datetime.now(timezone.utc)
+        await session.commit()
+        return await self.recalculate_totals(session, os_id)
 
 
 class LembreteRepository:

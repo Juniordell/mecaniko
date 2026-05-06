@@ -15,6 +15,7 @@ export interface ItemOS {
   valor_unitario: string
   valor_total: string
   aprovado: boolean | null
+  garantia_meses: number | null
 }
 
 export interface OrdemServico {
@@ -29,8 +30,10 @@ export interface OrdemServico {
   tipo_servico: string | null
   descricao_estruturada: string | null
   itens: ItemOS[]
+  quilometragem: number | null
   total_mao_obra: string
   total_pecas: string
+  desconto: string
   total: string
   token_aprovacao: string | null
   token_expira_em: string | null
@@ -45,6 +48,7 @@ export interface OrdemServico {
   veiculo_marca: string | null
   veiculo_modelo: string | null
   veiculo_ano: number | null
+  veiculo_cor: string | null
 }
 
 export interface AprovacaoView {

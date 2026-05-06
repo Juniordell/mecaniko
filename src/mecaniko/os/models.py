@@ -57,6 +57,7 @@ class ItemOS(BaseModel):
     valor_unitario: Decimal = Field(..., ge=0, decimal_places=2)
     valor_total: Decimal = Field(..., ge=0, decimal_places=2)
     aprovado: bool | None = None
+    garantia_meses: int | None = Field(default=None, ge=0, le=120)
 
 
 class OrdemServico(BaseModel):
@@ -74,8 +75,10 @@ class OrdemServico(BaseModel):
     tipo_servico: TipoServico | None = None
     descricao_estruturada: str | None = None
     itens: list[ItemOS] = Field(default_factory=list)
+    quilometragem: int | None = None
     total_mao_obra: Decimal = Decimal("0.00")
     total_pecas: Decimal = Decimal("0.00")
+    desconto: Decimal = Decimal("0.00")
     total: Decimal = Decimal("0.00")
     token_aprovacao: UUID | None = None
     token_expira_em: datetime | None = None
@@ -90,8 +93,14 @@ class CriarOSRequest(BaseModel):
     marca: str
     modelo: str
     ano: int
+    cor: str | None = None
+    quilometragem: int | None = Field(default=None, ge=0, le=2_000_000)
     nome_cliente: str | None = None
     descricao: str | None = None
+
+
+class AtualizarDescontoRequest(BaseModel):
+    desconto: Decimal = Field(..., ge=0, decimal_places=2)
 
 
 class AprovacaoPublicView(BaseModel):
@@ -119,6 +128,7 @@ class AdicionarItemRequest(BaseModel):
     tipo: Literal["mao_obra", "peca"]
     quantidade: Decimal = Field(..., gt=0, decimal_places=2)
     valor_unitario: Decimal = Field(..., ge=0, decimal_places=2)
+    garantia_meses: int | None = Field(default=None, ge=0, le=120)
 
 
 AtualizarItemRequest = AdicionarItemRequest

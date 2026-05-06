@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Numeric, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from mecaniko.database import Base
@@ -28,7 +28,9 @@ class OSTable(Base):
     descricao_estruturada: Mapped[str | None] = mapped_column(Text, nullable=True)
     total_mao_obra: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
     total_pecas: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    desconto: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    quilometragem: Mapped[int | None] = mapped_column(Integer, nullable=True)
     token_aprovacao: Mapped[UUID | None] = mapped_column(nullable=True)
     token_expira_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     aprovado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -53,6 +55,7 @@ class ItemOSTable(Base):
     valor_unitario: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     valor_total: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     aprovado: Mapped[bool | None] = mapped_column(nullable=True)
+    garantia_meses: Mapped[int | None] = mapped_column(Integer, nullable=True)
     os: Mapped["OSTable"] = relationship(back_populates="itens")
 
 

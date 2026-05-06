@@ -13,6 +13,8 @@ export default function NovaOSPage() {
     marca: '',
     modelo: '',
     ano: new Date().getFullYear(),
+    cor: '',
+    quilometragem: '',
     descricao: '',
   })
   const [loading, setLoading] = useState(false)
@@ -26,10 +28,15 @@ export default function NovaOSPage() {
     setLoading(true)
     setError(null)
     try {
-      const { nome_cliente, descricao, ...rest } = form
+      const { nome_cliente, descricao, cor, quilometragem, ...rest } = form
       const body: Record<string, unknown> = { ...rest }
       if (nome_cliente) body.nome_cliente = nome_cliente
       if (descricao) body.descricao = descricao
+      if (cor.trim()) body.cor = cor.trim()
+      if (quilometragem) {
+        const km = Number(quilometragem)
+        if (Number.isFinite(km) && km >= 0) body.quilometragem = km
+      }
       const os = await criarOS(body as Parameters<typeof criarOS>[0])
       router.push(`/os/${os.id}`)
     } catch (err) {
@@ -102,13 +109,31 @@ export default function NovaOSPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5 max-w-[200px]">
-            <label className="text-xs font-semibold text-gunmetal">Ano</label>
-            <select className={inputCls} value={form.ano} onChange={set('ano')}>
-              {Array.from({ length: 8 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
+          <div className="grid grid-cols-3 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gunmetal">Ano</label>
+              <select className={inputCls} value={form.ano} onChange={set('ano')}>
+                {Array.from({ length: 8 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gunmetal">Cor <span className="text-faint font-normal">(opcional)</span></label>
+              <input className={inputCls} placeholder="Prata" value={form.cor} onChange={set('cor')} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-gunmetal">Quilometragem <span className="text-faint font-normal">(opcional)</span></label>
+              <input
+                className={inputCls}
+                type="number"
+                inputMode="numeric"
+                min="0"
+                placeholder="84500"
+                value={form.quilometragem}
+                onChange={set('quilometragem')}
+              />
+            </div>
           </div>
 
           <hr className="border-line-soft" />
