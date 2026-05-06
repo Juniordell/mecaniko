@@ -225,13 +225,6 @@ export default function ClientesPage() {
         </div>
       )}
 
-      <style jsx>{`
-        @keyframes spin {
-          to {
-            transform: rotate(360deg);
-          }
-        }
-      `}</style>
     </div>
   )
 }
