@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { initials, tintFor } from '@/components/primitives/Design'
 
 const OsIcon = () => (
   <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
@@ -89,9 +90,10 @@ const cadastros = [
 interface SidebarProps {
   pathname: string
   onLogout: () => void
+  workshopName: string
 }
 
-export function Sidebar({ pathname, onLogout }: SidebarProps) {
+export function Sidebar({ pathname, onLogout, workshopName }: SidebarProps) {
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + '/')
 
@@ -112,7 +114,7 @@ export function Sidebar({ pathname, onLogout }: SidebarProps) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-[13px] font-semibold text-white tracking-[-0.005em] truncate">
-            Mecaniko
+            {workshopName}
           </div>
           <div className="text-[10.5px] text-[var(--sidebar-mute)] uppercase tracking-wider">
             Pro · 1 box
@@ -234,11 +236,11 @@ export function Sidebar({ pathname, onLogout }: SidebarProps) {
         onClick={onLogout}
         className="px-3 py-2.5 flex items-center gap-2.5 border-t border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
       >
-        <div className="w-8 h-8 rounded-full t-3 flex items-center justify-center text-[11px] font-bold shrink-0">
-          MO
+        <div className={`avatar avatar--md ${tintFor(workshopName)}`}>
+          {initials(workshopName)}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[12.5px] font-semibold text-white truncate">Minha Oficina</div>
+          <div className="text-[12.5px] font-semibold text-white truncate">{workshopName}</div>
           <div className="text-[10.5px] text-[var(--sidebar-mute)]">Sair</div>
         </div>
         <span className="text-[var(--sidebar-mute)] opacity-55">

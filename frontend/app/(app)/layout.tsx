@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { CommandSearch } from '@/components/layout/CommandSearch'
 import { NotificationBell } from '@/components/layout/NotificationBell'
+import { getMe, type OficinaMeResponse } from '@/lib/api'
 
 const PAGE_LABELS: Record<string, string> = {
   os: 'Workflow',
@@ -16,12 +17,12 @@ const PAGE_LABELS: Record<string, string> = {
   configuracoes: 'Configurações',
 }
 
-function DesktopCrumb({ pathname }: { pathname: string }) {
+function DesktopCrumb({ pathname, workshopName }: { pathname: string; workshopName: string }) {
   const seg = pathname.split('/').filter(Boolean)[0] ?? 'os'
   const label = PAGE_LABELS[seg] ?? 'Workflow'
   return (
     <div className="crumb" style={{ minWidth: 0, flexShrink: 0 }}>
-      <span style={{ color: 'var(--ink-7)' }}>Mecaniko</span>
+      <span style={{ color: 'var(--ink-7)' }}>{workshopName}</span>
       <span className="crumb__sep">/</span>
       <span className="crumb__cur">{label}</span>
       <span className="crumb__chip">Sincronizado</span>
@@ -32,11 +33,17 @@ function DesktopCrumb({ pathname }: { pathname: string }) {
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
+  const [me, setMe] = useState<OficinaMeResponse | null>(null)
 
   useEffect(() => {
+    if (typeof window === 'undefined') return
     if (!localStorage.getItem('mecaniko_api_key')) {
       router.push('/login')
+      return
     }
+    getMe()
+      .then(setMe)
+      .catch(() => { /* keep placeholder */ })
   }, [router])
 
   function handleLogout() {
@@ -44,11 +51,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     router.push('/login')
   }
 
+  const workshopName = me?.nome ?? 'Oficina'
+
   return (
     <div className="bg-bg md:h-screen md:overflow-hidden">
       {/* Desktop layout */}
       <div className="hidden md:grid h-full" style={{ gridTemplateColumns: '248px 1fr' }}>
-        <Sidebar pathname={pathname} onLogout={handleLogout} />
+        <Sidebar pathname={pathname} onLogout={handleLogout} workshopName={workshopName} />
         <div className="min-w-0 h-full">
           {/* Topbar — sits at top, never scrolls */}
           <div
@@ -62,7 +71,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               gap: 12,
             }}
           >
-            <DesktopCrumb pathname={pathname} />
+            <DesktopCrumb pathname={pathname} workshopName={workshopName} />
             <CommandSearch />
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <button className="icon-btn" title="Agenda">

@@ -2,40 +2,102 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { getDashboard } from '@/lib/api'
+import { getDashboard, getOSList } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
 import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort } from '@/components/primitives/Design'
-import type { DashboardResponse } from '@/lib/types'
+import type { DashboardResponse, OrdemServico } from '@/lib/types'
 
-const TIPO_LABELS: Record<string, string> = {
-  motor: 'Motor',
-  freios: 'Freios',
-  suspensao: 'Suspensão',
-  eletrica: 'Elétrica',
-  funilaria: 'Funilaria',
-  preventiva: 'Manutenção preventiva',
-  manutencao_preventiva: 'Manutenção preventiva',
-  manutencao_corretiva: 'Manutenção corretiva',
-  revisao: 'Revisão',
-  outros: 'Outros',
-  sem_categoria: 'Sem categoria',
+
+interface ActivityEvent {
+  kind: 'finalizou' | 'aprovou' | 'aguardando' | 'criada'
+  text: React.ReactNode
+  when: string
+  ts: number
 }
 
-const formatTipo = (tipo: string) =>
-  TIPO_LABELS[tipo] ??
-  tipo
-    .split('_')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ')
+function buildActivity(orders: OrdemServico[]): ActivityEvent[] {
+  const events: ActivityEvent[] = []
+  const now = Date.now()
+  const fmtTime = (iso: string | null) => {
+    if (!iso) return ''
+    const diff = now - new Date(iso).getTime()
+    const mins = Math.floor(diff / 60000)
+    if (mins < 60) return `há ${mins} min`
+    const hours = Math.floor(mins / 60)
+    if (hours < 24) return `há ${hours}h`
+    const days = Math.floor(hours / 24)
+    if (days === 1) return 'ontem'
+    return `há ${days} dias`
+  }
+
+  for (const o of orders) {
+    if ((o.status === 'concluida' || o.status === 'pago') && o.criado_em) {
+      events.push({
+        kind: 'finalizou',
+        text: (
+          <span>
+            {o.mecanico_nome ? <strong>{o.mecanico_nome}</strong> : 'Mecânico'} finalizou {o.numero}
+            {o.cliente_nome && ` · ${o.cliente_nome}`}
+          </span>
+        ),
+        when: fmtTime(o.criado_em),
+        ts: new Date(o.criado_em).getTime(),
+      })
+    } else if (o.aprovado_em) {
+      events.push({
+        kind: 'aprovou',
+        text: (
+          <span>
+            Cliente <strong>aprovou</strong> orçamento {o.numero}
+          </span>
+        ),
+        when: fmtTime(o.aprovado_em),
+        ts: new Date(o.aprovado_em).getTime(),
+      })
+    } else if (o.status === 'aguardando_aprovacao') {
+      events.push({
+        kind: 'aguardando',
+        text: (
+          <span>
+            {o.numero} marcada como <strong>aguardando peça</strong>
+          </span>
+        ),
+        when: fmtTime(o.criado_em),
+        ts: new Date(o.criado_em).getTime(),
+      })
+    }
+  }
+
+  // "X novas OS criadas hoje"
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+  const todayCount = orders.filter(
+    (o) => new Date(o.criado_em).getTime() >= todayStart.getTime() && o.status === 'rascunho',
+  ).length
+  if (todayCount > 0) {
+    events.push({
+      kind: 'criada',
+      text: <span>{todayCount} {todayCount === 1 ? 'nova OS criada' : 'novas OS criadas'} hoje</span>,
+      when: 'hoje',
+      ts: todayStart.getTime() + 1, // sort below today's specific events but above older
+    })
+  }
+
+  return events.sort((a, b) => b.ts - a.ts).slice(0, 5)
+}
 
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardResponse | null>(null)
+  const [orders, setOrders] = useState<OrdemServico[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    getDashboard()
-      .then(setData)
+    Promise.all([getDashboard(), getOSList()])
+      .then(([d, os]) => {
+        setData(d)
+        setOrders(os)
+      })
       .catch((e) => setError(String(e)))
       .finally(() => setLoading(false))
   }, [])
@@ -105,9 +167,6 @@ export default function DashboardPage() {
   ]
 
   const osAtivas = data.os_rascunho + data.os_em_andamento + data.os_aguardando
-  const servicosFiltrados = data.servicos_mes.filter((s) => s.total_os > 0)
-  const maxServico = Math.max(...servicosFiltrados.map((s) => Number(s.faturamento)), 1)
-
   const dedupedRetornos = data.proximos_retornos.reduce<typeof data.proximos_retornos>(
     (acc, r) => {
       const key = `${r.cliente_nome}|${r.veiculo_descricao}`
@@ -297,73 +356,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Bottom row: Próximos retornos + Serviços do mês */}
+      {/* Bottom row: Próximos retornos + Atividade recente */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-        <div className="card">
-          <div className="card__head">
-            <div className="card__title">Serviços do mês</div>
-            <span className="card__sub">{data.os_concluidas_mes} OS realizadas</span>
-          </div>
-          <div className="card__body">
-            {servicosFiltrados.length === 0 ? (
-              <div
-                style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ink-6)', fontSize: 13 }}
-              >
-                Nenhum serviço ainda.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {servicosFiltrados.map((s, i) => {
-                  const pct = (Number(s.faturamento) / maxServico) * 100
-                  return (
-                    <div key={s.tipo_servico + i}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          marginBottom: 5,
-                          fontSize: 12.5,
-                        }}
-                      >
-                        <span style={{ color: 'var(--ink-11)', fontWeight: 500 }}>
-                          {formatTipo(s.tipo_servico)}
-                        </span>
-                        <span>
-                          <span className="num" style={{ color: 'var(--ink-12)', fontWeight: 600 }}>
-                            {fmtBR(s.faturamento)}
-                          </span>
-                          <span
-                            style={{ color: 'var(--ink-7)', fontSize: 11, marginLeft: 6 }}
-                          >
-                            · {s.total_os} OS
-                          </span>
-                        </span>
-                      </div>
-                      <div
-                        style={{
-                          height: 5,
-                          background: 'var(--ink-2)',
-                          borderRadius: 2,
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: pct + '%',
-                            height: '100%',
-                            background: 'var(--ink-11)',
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
         <div className="card">
           <div className="card__head">
             <div className="card__title">Próximos retornos</div>
@@ -424,9 +418,67 @@ export default function DashboardPage() {
                   >
                     em {r.dias_restantes}d
                   </span>
+                  <button
+                    className="icon-btn"
+                    style={{ width: 26, height: 26 }}
+                    title="WhatsApp"
+                  >
+                    {Icon.whats(12)}
+                  </button>
                 </div>
               ))
             )}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card__head">
+            <div className="card__title">Atividade recente</div>
+            <Link href="/os" className="btn btn--quiet btn--sm">
+              Ver tudo {Icon.chev(10, 'right')}
+            </Link>
+          </div>
+          <div className="card__body">
+            {(() => {
+              const events = buildActivity(orders)
+              if (events.length === 0) {
+                return (
+                  <div
+                    style={{
+                      padding: '24px 0',
+                      textAlign: 'center',
+                      color: 'var(--ink-6)',
+                      fontSize: 13,
+                    }}
+                  >
+                    Nenhuma atividade ainda.
+                  </div>
+                )
+              }
+              return (
+                <div className="timeline">
+                  {events.map((e, i) => (
+                    <div key={i} className="timeline__item">
+                      <div
+                        className={
+                          'timeline__dot' +
+                          (e.kind === 'criada' ? '' : ' timeline__dot--active')
+                        }
+                      >
+                        {e.kind === 'finalizou' && Icon.check(10)}
+                        {e.kind === 'aprovou' && Icon.whats(10)}
+                        {e.kind === 'aguardando' && Icon.flag(10)}
+                        {e.kind === 'criada' && Icon.plus(10)}
+                      </div>
+                      <div>
+                        <div className="timeline__txt">{e.text}</div>
+                        <div className="timeline__time">{e.when}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            })()}
           </div>
         </div>
       </div>

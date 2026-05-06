@@ -46,16 +46,18 @@ interface OSDrawerProps {
 }
 
 export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
-  const [os, setOs] = useState<OrdemServico | null>(initial ?? null)
-  const [loading, setLoading] = useState(false)
+  const [os, setOs] = useState<OrdemServico | null>(null)
 
   useEffect(() => {
-    if (!osId) return
-    setLoading(true)
+    if (!osId) {
+      setOs(null)
+      return
+    }
     getOS(osId)
       .then(setOs)
-      .catch(() => { /* keep initial if fetch fails */ })
-      .finally(() => setLoading(false))
+      .catch(() => {
+        /* keep initial if fetch fails */
+      })
   }, [osId])
 
   // Lock body scroll while drawer is open
@@ -82,7 +84,11 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
 
   if (!osId) return null
 
-  const data = os ?? initial
+  // Prefer the freshly-fetched data only when it matches the currently
+  // selected osId. While switching cards, fall back to the initial (the
+  // kanban card's payload) to avoid a flash of the previous OS's content.
+  const data = os && os.id === osId ? os : initial
+
   if (!data) {
     return (
       <>
@@ -126,12 +132,6 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
         </div>
 
         <div className="drawer__body">
-          {loading && (
-            <div style={{ fontSize: 11, color: 'var(--ink-6)', marginBottom: 12 }}>
-              Atualizando dados…
-            </div>
-          )}
-
           {/* Cliente · veículo */}
           <div className="drawer__sec">
             <div className="drawer__sec-title">Cliente · veículo</div>
