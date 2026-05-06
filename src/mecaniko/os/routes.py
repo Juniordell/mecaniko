@@ -3,7 +3,7 @@
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
@@ -27,6 +27,7 @@ from mecaniko.os.models import (
     PedirResponse,
     PixResponse,
 )
+from mecaniko.os.pdf import build_orcamento_pdf, build_recibo_pdf
 from mecaniko.os.repository import LembreteRepository, OSRepository
 from mecaniko.os.service import CotacaoService, OSService
 from mecaniko.pix import build_pix_payload, build_pix_qr
@@ -611,6 +612,91 @@ async def pagar_os(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     return {"status": "pago", "os_id": str(os_id), "nfse_numero": nfse_numero}
+
+
+# ---------------------------------------------------------------------------
+# GET /api/os/{os_id}/orcamento.pdf — orçamento PDF (auth)
+# GET /api/os/{os_id}/recibo.pdf    — recibo PDF (auth, only if pago)
+# ---------------------------------------------------------------------------
+
+
+async def _load_os_with_context(
+    session: AsyncSession,
+    os_id: UUID,
+    oficina_id: UUID,
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_id(session, os_id)
+    if os_row is None or str(os_row.oficina_id) != str(oficina_id):
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+    veiculo = await session.get(VeiculoTable, os_row.veiculo_id)
+    cliente = None
+    if veiculo is not None:
+        cliente = await session.get(ClienteTable, veiculo.cliente_id)
+    return os_row, veiculo, cliente
+
+
+async def _load_oficina_row(session: AsyncSession, oficina_id: UUID):
+    from mecaniko.oficinas.db import OficinasTable
+    return await session.get(OficinasTable, oficina_id)
+
+
+def _pdf_response(content: bytes, filename: str) -> Response:
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )
+
+
+@router.get("/os/{os_id}/orcamento.pdf")
+async def orcamento_pdf(
+    os_id: UUID,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    os_row, veiculo, cliente = await _load_os_with_context(session, os_id, oficina.id)
+    oficina_row = await _load_oficina_row(session, oficina.id)
+    pdf = build_orcamento_pdf(
+        os_row=os_row, oficina=oficina_row, cliente=cliente, veiculo=veiculo,
+    )
+    return _pdf_response(pdf, f"orcamento-{os_row.numero}.pdf")
+
+
+@router.get("/os/{os_id}/recibo.pdf")
+async def recibo_pdf(
+    os_id: UUID,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    os_row, veiculo, cliente = await _load_os_with_context(session, os_id, oficina.id)
+    if os_row.status != "pago":
+        raise HTTPException(status_code=409, detail="Recibo só disponível após pagamento")
+    oficina_row = await _load_oficina_row(session, oficina.id)
+    pdf = build_recibo_pdf(
+        os_row=os_row, oficina=oficina_row, cliente=cliente, veiculo=veiculo,
+    )
+    return _pdf_response(pdf, f"recibo-{os_row.numero}.pdf")
+
+
+@router.get("/aprovacao/{token}/orcamento.pdf")
+async def orcamento_pdf_publico(
+    token: UUID,
+    session: AsyncSession = Depends(get_session),
+):
+    repo = OSRepository()
+    os_row = await repo.find_by_token(session, token)
+    if os_row is None:
+        raise HTTPException(status_code=404, detail="Link de aprovação inválido ou expirado")
+    veiculo = await session.get(VeiculoTable, os_row.veiculo_id)
+    cliente = None
+    if veiculo is not None:
+        cliente = await session.get(ClienteTable, veiculo.cliente_id)
+    oficina_row = await _load_oficina_row(session, os_row.oficina_id)
+    pdf = build_orcamento_pdf(
+        os_row=os_row, oficina=oficina_row, cliente=cliente, veiculo=veiculo,
+    )
+    return _pdf_response(pdf, f"orcamento-{os_row.numero}.pdf")
 
 
 # ---------------------------------------------------------------------------

@@ -63,10 +63,26 @@ export function AprovacaoView({ token, data }: Props) {
     <div className="space-y-4">
       {/* Header */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">
-          OS {data.numero}
-        </p>
-        <h1 className="text-xl font-bold text-gray-900 mt-1">Aprovação de orçamento</h1>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">
+              OS {data.numero}
+            </p>
+            <h1 className="text-xl font-bold text-gray-900 mt-1">Aprovação de orçamento</h1>
+          </div>
+          <a
+            href={`${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')}/api/aprovacao/${token}/orcamento.pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 border border-gray-200 rounded-lg px-3 py-2 hover:border-gray-400 transition-colors"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+            Baixar PDF
+          </a>
+        </div>
         {data.descricao && (
           <p className="mt-2 text-sm text-gray-600 leading-relaxed">{data.descricao}</p>
         )}

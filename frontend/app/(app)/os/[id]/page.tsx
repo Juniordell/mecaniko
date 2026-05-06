@@ -12,6 +12,8 @@ import {
   pagarOS,
   cancelarOS,
   atualizarDesconto,
+  downloadOrcamentoPdf,
+  downloadReciboPdf,
   getPixOS,
   getOS,
   getLembretes,
@@ -648,10 +650,64 @@ export default function OSDetailPage() {
               <p className="text-[13px] font-semibold text-mute">OS cancelada</p>
             </div>
           )}
+
+          <DocumentosRow os={os} />
         </div>
       </Card>
 
       <PixModal open={pixOpen} onClose={() => setPixOpen(false)} pix={pix} />
+    </div>
+  )
+}
+
+function DocumentosRow({ os }: { os: OrdemServico }) {
+  const [busy, setBusy] = useState<'orc' | 'rec' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const hasItems = os.itens.length > 0
+
+  const dl = async (kind: 'orc' | 'rec') => {
+    setBusy(kind)
+    setError(null)
+    try {
+      if (kind === 'orc') await downloadOrcamentoPdf(os.id, os.numero)
+      else await downloadReciboPdf(os.id, os.numero)
+    } catch (err) {
+      setError(`Falha ao baixar PDF: ${String(err).replace(/^.*:\s*/, '')}`)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="pt-3 border-t border-line-soft space-y-2">
+      <p className="text-[10px] font-semibold text-mute uppercase tracking-widest">Documentos</p>
+      <div className="flex gap-2 flex-wrap">
+        <button
+          onClick={() => dl('orc')}
+          disabled={!hasItems || busy !== null}
+          title={!hasItems ? 'Adicione pelo menos um item para gerar o orçamento' : ''}
+          className="h-9 px-3.5 text-[12px] font-medium border border-line bg-surface text-gunmetal rounded-md hover:border-gunmetal transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          {busy === 'orc' ? 'Gerando…' : 'Baixar orçamento (PDF)'}
+        </button>
+        {os.status === 'pago' && (
+          <button
+            onClick={() => dl('rec')}
+            disabled={busy !== null}
+            className="h-9 px-3.5 text-[12px] font-medium border border-line bg-surface text-gunmetal rounded-md hover:border-gunmetal transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            {busy === 'rec' ? 'Gerando…' : 'Baixar recibo (PDF)'}
+          </button>
+        )}
+      </div>
+      {error && <p className="text-[12px] text-red-500">{error}</p>}
     </div>
   )
 }
