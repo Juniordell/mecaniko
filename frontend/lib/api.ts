@@ -29,6 +29,8 @@ export async function criarOS(body: {
   marca: string
   modelo: string
   ano: number
+  cor?: string
+  quilometragem?: number
   nome_cliente?: string
   descricao?: string
 }): Promise<{ id: string; numero: string; status: string }> {
@@ -182,6 +184,72 @@ export async function pagarOS(osId: string): Promise<{ status: string; nfse_nume
   return _json(resp)
 }
 
+export async function cancelarOS(osId: string): Promise<{ status: string; os_id: string }> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/cancelar`, {
+    method: 'POST',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function atualizarDesconto(
+  osId: string,
+  desconto: number,
+): Promise<{ desconto: string; total: string }> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/desconto`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ desconto: desconto.toFixed(2) }),
+  })
+  return _json(resp)
+}
+
+export function orcamentoPdfUrl(osId: string): string {
+  const key = typeof window !== 'undefined'
+    ? localStorage.getItem('mecaniko_api_key') ?? ''
+    : ''
+  return `${API_URL}/api/os/${osId}/orcamento.pdf?key=${encodeURIComponent(key)}`
+}
+
+export function reciboPdfUrl(osId: string): string {
+  const key = typeof window !== 'undefined'
+    ? localStorage.getItem('mecaniko_api_key') ?? ''
+    : ''
+  return `${API_URL}/api/os/${osId}/recibo.pdf?key=${encodeURIComponent(key)}`
+}
+
+export async function downloadOrcamentoPdf(osId: string, numero: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/orcamento.pdf`, {
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) throw new Error(`${resp.status}: ${await resp.text()}`)
+  const blob = await resp.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `orcamento-${numero}.pdf`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
+export async function downloadReciboPdf(osId: string, numero: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/os/${osId}/recibo.pdf`, {
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) throw new Error(`${resp.status}: ${await resp.text()}`)
+  const blob = await resp.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `recibo-${numero}.pdf`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
 export async function getPixOS(osId: string): Promise<import('./types').PixResponse> {
   const resp = await fetch(`${API_URL}/api/os/${osId}/pix`, {
     method: 'GET',
@@ -244,6 +312,60 @@ export async function updateCliente(
 ): Promise<import('./types').ClienteDetalhe> {
   const resp = await fetch(`${API_URL}/api/clientes/${id}`, {
     method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function criarCliente(body: {
+  nome: string
+  telefone: string
+  email?: string | null
+}): Promise<import('./types').ClienteListItem> {
+  const resp = await fetch(`${API_URL}/api/clientes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function downloadClientesCSV(): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/clientes.csv`, {
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) throw new Error(`${resp.status}`)
+  const blob = await resp.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  const today = new Date().toISOString().slice(0, 10)
+  a.download = `clientes-${today}.csv`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
+export async function criarVeiculo(body: {
+  cliente_id: string
+  placa: string
+  marca: string
+  modelo: string
+  ano: number
+  cor?: string | null
+}): Promise<{
+  id: string
+  placa: string
+  marca: string
+  modelo: string
+  ano: number
+  total_os: number
+  ultima_visita: string | null
+}> {
+  const resp = await fetch(`${API_URL}/api/veiculos`, {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json', ..._auth() },
     body: JSON.stringify(body),
   })

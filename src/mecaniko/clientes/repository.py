@@ -153,14 +153,20 @@ class ClienteRepository:
         session: AsyncSession,
         id: UUID,
         *,
-        nome: str,
-        email: str | None,
+        nome: str | None = None,
+        telefone: str | None = None,
+        email: str | None = None,
+        email_provided: bool = False,
     ) -> ClienteTable | None:
         cliente = await session.get(ClienteTable, id)
         if cliente is None:
             return None
-        cliente.nome = nome
-        cliente.email = email
+        if nome is not None:
+            cliente.nome = nome
+        if telefone is not None:
+            cliente.telefone = telefone
+        if email_provided:
+            cliente.email = email
         await session.commit()
         await session.refresh(cliente)
         return cliente

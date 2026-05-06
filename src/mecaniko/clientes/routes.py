@@ -1,9 +1,11 @@
 """FastAPI router for Cliente and Veiculo endpoints."""
 
+import csv
 from datetime import datetime, timezone
+from io import StringIO
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
@@ -11,6 +13,7 @@ from mecaniko.clientes.models import (
     AtualizarClienteRequest,
     ClienteDetalheResponse,
     ClienteListItem,
+    CriarClienteRequest,
     CriarVeiculoRequest,
     OSResumo,
     VeiculoHistoricoResponse,
@@ -53,6 +56,47 @@ async def listar_clientes(
         )
         for s in stats
     ]
+
+
+# ---------------------------------------------------------------------------
+# GET /api/clientes.csv — export all clients to CSV
+# MUST come before /clientes/{id}
+# ---------------------------------------------------------------------------
+
+
+@router.get("/clientes.csv")
+async def exportar_clientes_csv(
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = ClienteRepository()
+    stats = await repo.list_with_stats(session, oficina.id)
+
+    buf = StringIO()
+    writer = csv.writer(buf, dialect="excel")
+    writer.writerow([
+        "nome", "telefone", "email", "veiculos", "os_count",
+        "ultima_visita", "dias_desde_ultima_visita",
+    ])
+    for s in stats:
+        writer.writerow([
+            s.cliente.nome,
+            s.cliente.telefone,
+            s.cliente.email or "",
+            s.total_veiculos,
+            s.total_os,
+            s.ultima_visita.strftime("%Y-%m-%d") if s.ultima_visita else "",
+            _dias(s.ultima_visita) if s.ultima_visita else "",
+        ])
+
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="clientes-{today}.csv"',
+        },
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -147,7 +191,18 @@ async def update_cliente(
     session: AsyncSession = Depends(get_session),
 ):
     repo = ClienteRepository()
-    updated = await repo.update(session, id, nome=body.nome, email=body.email)
+    existing = await repo.find_by_id(session, id)
+    if existing is None or str(existing.oficina_id) != str(oficina.id):
+        raise HTTPException(status_code=404, detail="Cliente não encontrado")
+    raw = body.model_dump(exclude_unset=True)
+    updated = await repo.update(
+        session,
+        id,
+        nome=raw.get("nome"),
+        telefone=raw.get("telefone"),
+        email=raw.get("email"),
+        email_provided="email" in raw,
+    )
     if updated is None:
         raise HTTPException(status_code=404, detail="Cliente não encontrado")
     result = await repo.get_with_vehicles(session, id, oficina.id)
@@ -177,6 +232,40 @@ async def update_cliente(
             )
             for vs in veiculo_stats
         ],
+    )
+
+
+# ---------------------------------------------------------------------------
+# POST /api/clientes — create a standalone client (without OS)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/clientes", response_model=ClienteListItem, status_code=201)
+async def criar_cliente(
+    body: CriarClienteRequest,
+    oficina: Oficina = Depends(get_current_oficina),
+    session: AsyncSession = Depends(get_session),
+):
+    repo = ClienteRepository()
+    existing = await repo.find_by_telefone_and_oficina(session, body.telefone, oficina.id)
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Telefone já cadastrado nesta oficina")
+    cliente = await repo.create(
+        session,
+        nome=body.nome,
+        telefone=body.telefone,
+        email=body.email,
+        oficina_id=oficina.id,
+    )
+    return ClienteListItem(
+        id=cliente.id,
+        nome=cliente.nome,
+        telefone=cliente.telefone,
+        email=cliente.email,
+        total_veiculos=0,
+        total_os=0,
+        ultima_visita=None,
+        dias_desde_ultima_visita=None,
     )
 
 

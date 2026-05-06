@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { getClientes, getClientesRetorno } from '@/lib/api'
+import { getClientes, getClientesRetorno, criarCliente, downloadClientesCSV } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
 import { Avatar, Icon, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import type { ClienteListItem } from '@/lib/types'
@@ -15,6 +15,7 @@ export default function ClientesPage() {
   const [loading, setLoading] = useState(true)
   const [initialized, setInitialized] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [showNew, setShowNew] = useState(false)
 
   useEffect(() => {
     setLoading(true)
@@ -55,6 +56,28 @@ export default function ClientesPage() {
               />
             )}
           </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => downloadClientesCSV().catch(() => { /* silent */ })}
+            className="btn btn--ghost btn--sm"
+            title="Baixar CSV com todos os clientes"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Exportar
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowNew(true)}
+            className="btn btn--primary btn--sm"
+          >
+            {Icon.plus(12)} Novo cliente
+          </button>
         </div>
       </div>
 
@@ -225,6 +248,113 @@ export default function ClientesPage() {
         </div>
       )}
 
+      {showNew && (
+        <NewClienteModal
+          onClose={() => setShowNew(false)}
+          onCreated={(c) => {
+            setShowNew(false)
+            setClientes((prev) => [c, ...prev])
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function NewClienteModal({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void
+  onCreated: (c: ClienteListItem) => void
+}) {
+  const [nome, setNome] = useState('')
+  const [telefone, setTelefone] = useState('')
+  const [email, setEmail] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    setError(null)
+    try {
+      const created = await criarCliente({
+        nome: nome.trim(),
+        telefone: telefone.trim(),
+        email: email.trim() || null,
+      })
+      onCreated(created)
+    } catch (err) {
+      setError(String(err).replace(/^.*:\s*/, ''))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <form
+        onSubmit={submit}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-surface border border-line rounded-xl max-w-md w-full p-5 space-y-3"
+      >
+        <h2 className="text-[15px] font-semibold text-gunmetal">Novo cliente</h2>
+        <p className="text-[12px] text-mute">Cadastre um cliente sem precisar criar uma OS.</p>
+
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold text-gunmetal">Nome</label>
+          <input
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            placeholder="João da Silva"
+            className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal w-full"
+            autoFocus
+            required
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold text-gunmetal">WhatsApp</label>
+          <input
+            value={telefone}
+            onChange={(e) => setTelefone(e.target.value)}
+            placeholder="+5551999999999"
+            type="tel"
+            className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal w-full"
+            required
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold text-gunmetal">Email <span className="text-faint font-normal">(opcional)</span></label>
+          <input
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="cliente@email.com"
+            type="email"
+            className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal w-full"
+          />
+        </div>
+        {error && <p className="text-[12px] text-red-500">{error}</p>}
+        <div className="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          >
+            {saving ? 'Criando…' : 'Criar cliente'}
+          </button>
+        </div>
+      </form>
     </div>
   )
 }

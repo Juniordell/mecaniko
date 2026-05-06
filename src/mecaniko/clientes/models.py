@@ -41,8 +41,31 @@ class Veiculo(BaseModel):
 
 
 class AtualizarClienteRequest(BaseModel):
-    nome: str = Field(..., min_length=2, max_length=120)
+    nome: str | None = Field(None, min_length=2, max_length=120)
+    telefone: str | None = None
     email: str | None = None
+
+    @field_validator("telefone")
+    @classmethod
+    def validar_telefone(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        if not re.match(r"^\+55\d{10,11}$", v):
+            raise ValueError("Telefone deve estar no formato E.164: +5511999999999")
+        return v
+
+
+class CriarClienteRequest(BaseModel):
+    nome: str = Field(..., min_length=2, max_length=120)
+    telefone: str
+    email: str | None = None
+
+    @field_validator("telefone")
+    @classmethod
+    def validar_telefone(cls, v: str) -> str:
+        if not re.match(r"^\+55\d{10,11}$", v):
+            raise ValueError("Telefone deve estar no formato E.164: +5511999999999")
+        return v
 
 
 class CriarVeiculoRequest(BaseModel):
