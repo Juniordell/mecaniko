@@ -75,7 +75,7 @@ export default function OSListPage() {
   )
 
   return (
-    <div className="p-4 md:p-7 md:h-full md:flex md:flex-col md:overflow-hidden">
+    <div className="p-4 md:p-7 md:h-[calc(100vh-3.5rem)] md:flex md:flex-col md:overflow-hidden">
       {/* Header */}
       <div className="flex items-start justify-between gap-4 mb-5 md:shrink-0">
         <div className="min-w-0">
