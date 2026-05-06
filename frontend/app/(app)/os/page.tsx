@@ -75,9 +75,9 @@ export default function OSListPage() {
   )
 
   return (
-    <div className="p-4 md:p-7">
+    <div className="p-4 md:p-7 md:h-[calc(100vh-3.5rem)] md:flex md:flex-col md:overflow-hidden">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 mb-5">
+      <div className="flex items-start justify-between gap-4 mb-5 md:shrink-0">
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold text-gunmetal tracking-tight">Workflow</h1>
           <p className="text-[13px] text-mute mt-1">
@@ -139,7 +139,7 @@ export default function OSListPage() {
       </div>
 
       {/* Search + filters bar */}
-      <div className="flex items-center gap-2 mb-5 flex-wrap">
+      <div className="flex items-center gap-2 mb-5 flex-wrap md:shrink-0">
         <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-md h-9 px-3 border border-line bg-surface rounded-md text-[13px] focus-within:border-gunmetal/40 transition-colors">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="text-mute shrink-0">
             <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
@@ -177,12 +177,14 @@ export default function OSListPage() {
 
       {/* Board view */}
       {!loading && !error && view === 'board' && (
-        <KanbanBoard orders={filteredBoard} />
+        <div className="md:flex-1 md:min-h-0 md:overflow-hidden">
+          <KanbanBoard orders={filteredBoard} />
+        </div>
       )}
 
       {/* List view */}
       {!loading && !error && view === 'list' && (
-        <>
+        <div className="md:flex-1 md:min-h-0 md:overflow-y-auto">
           {/* Tabs */}
           <div className="flex gap-1 border-b border-line overflow-x-auto">
             {TABS.map(({ label, status }) => (
@@ -262,7 +264,7 @@ export default function OSListPage() {
               <OSCard key={os.id} os={os} />
             ))}
           </div>
-        </>
+        </div>
       )}
 
       {/* Mobile FAB */}

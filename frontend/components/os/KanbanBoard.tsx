@@ -17,13 +17,13 @@ const COLUMNS: { label: string; statuses: OSStatus[]; color: string }[] = [
 
 export function KanbanBoard({ orders }: KanbanBoardProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-2">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-2 md:mt-0 md:h-full">
       {COLUMNS.map((col) => {
         const colOrders = orders.filter((o) => col.statuses.includes(o.status))
         return (
-          <div key={col.label} className="flex flex-col min-w-0">
+          <div key={col.label} className="flex flex-col min-w-0 md:min-h-0">
             {/* Column header */}
-            <div className="flex items-center justify-between px-1 py-2 mb-3">
+            <div className="flex items-center justify-between px-1 py-2 mb-3 md:shrink-0">
               <div className="flex items-center gap-2">
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
@@ -38,8 +38,8 @@ export function KanbanBoard({ orders }: KanbanBoardProps) {
               </span>
             </div>
 
-            {/* Cards */}
-            <div className="space-y-3 min-h-[100px]">
+            {/* Cards — scrolls independently on desktop */}
+            <div className="space-y-3 min-h-[100px] md:flex-1 md:min-h-0 md:overflow-y-auto md:pr-1 md:pb-4 md:-mr-1 kanban-column-scroll">
               {colOrders.map((os) => (
                 <Link key={os.id} href={`/os/${os.id}`} className="block">
                   <OSKanbanCard os={os} />
