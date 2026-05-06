@@ -2,6 +2,7 @@
 
 import logging
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -12,6 +13,19 @@ from mecaniko.os.templates import TEMPLATE_LEMBRETE, build_vars
 from mecaniko.whatsapp import make_whatsapp_client
 
 logger = logging.getLogger(__name__)
+
+_TZ_BR = ZoneInfo("America/Sao_Paulo")
+# Window of acceptable send hours (Brasília). Lembretes outside this range
+# wait until the next 5-min tick that lands inside the window.
+_LEMBRETE_HORA_INICIO = 8
+_LEMBRETE_HORA_FIM = 18  # exclusive — last send happens at 17:5x
+
+
+def _within_business_hours(now: datetime) -> bool:
+    local = now.astimezone(_TZ_BR)
+    if local.weekday() >= 6:  # Sunday
+        return False
+    return _LEMBRETE_HORA_INICIO <= local.hour < _LEMBRETE_HORA_FIM
 
 
 def make_scheduler(settings, engine: AsyncEngine) -> AsyncIOScheduler:
@@ -30,6 +44,11 @@ async def send_pending_lembretes(settings, engine: AsyncEngine) -> None:
     repo = LembreteRepository()
     whatsapp = make_whatsapp_client(settings)
     now = datetime.now(timezone.utc)
+
+    if not _within_business_hours(now):
+        # Out of business hours (Brasília) or Sunday — skip silently. The
+        # next 5-min tick that lands inside the window will dispatch.
+        return
 
     factory = get_session_factory(engine)
     session = factory()
