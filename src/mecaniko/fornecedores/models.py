@@ -47,5 +47,8 @@ class PedidoResponse(BaseModel):
     wa_link: str | None = None
 
 
+_PEDIDO_STATUS_PATTERN = r"^(aguardando_envio_manual|enviado_whatsapp|concluido|cancelado)$"
+
+
 class AtualizarPedidoRequest(BaseModel):
-    status: str = Field(..., pattern="^(aguardando_envio_manual|enviado_whatsapp|concluido|cancelado)$")
+    status: str = Field(..., pattern=_PEDIDO_STATUS_PATTERN)

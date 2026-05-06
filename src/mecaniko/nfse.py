@@ -173,7 +173,10 @@ class FocusNFeClient:
                         emitida_em=datetime.now(timezone.utc),
                     )
                 if status in ("erro_autorizacao", "cancelado"):
-                    logger.error("NFS-e Focus rejected ref=%s status=%s msg=%s", ref, status, data.get("mensagem_sefaz"))
+                    logger.error(
+                        "NFS-e Focus rejected ref=%s status=%s msg=%s",
+                        ref, status, data.get("mensagem_sefaz"),
+                    )
                     return self._fallback(os_numero, f"focus_{status}")
                 import time
                 time.sleep(delay)

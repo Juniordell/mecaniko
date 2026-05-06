@@ -4,7 +4,13 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
-from mecaniko.dashboard.models import DashboardResponse, ProximoRetorno, TipoServicoItem, TopCliente, TopMecanico
+from mecaniko.dashboard.models import (
+    DashboardResponse,
+    ProximoRetorno,
+    TipoServicoItem,
+    TopCliente,
+    TopMecanico,
+)
 from mecaniko.dashboard.repository import DashboardRepository
 from mecaniko.database import get_session
 

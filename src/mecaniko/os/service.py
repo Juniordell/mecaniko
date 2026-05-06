@@ -357,7 +357,7 @@ class CotacaoService:
         from uuid import UUID, uuid4
 
         from mecaniko.config import get_settings
-        from mecaniko.fornecedores.db import FornecedoresTable, PedidoPecaTable
+        from mecaniko.fornecedores.db import PedidoPecaTable
         from mecaniko.fornecedores.repository import FornecedoresRepository
         from mecaniko.whatsapp import make_whatsapp_client
 

@@ -486,7 +486,7 @@ class TestOSServiceCriarOSWhatsApp:
         self, service, mock_os_repo, mock_cliente_repo, mock_veiculo_repo, mock_session,
         mock_whatsapp,
     ):
-        """criar_os must call whatsapp.send_template_async with TEMPLATE_CHEGADA and correct phone."""
+        """criar_os calls whatsapp.send_template_async with TEMPLATE_CHEGADA and correct phone."""
         from mecaniko.os.templates import TEMPLATE_CHEGADA  # noqa: F401 — fails until created
 
         existing_cliente = _make_cliente_row(telefone="+5511999999999")

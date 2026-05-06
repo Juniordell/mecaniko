@@ -92,7 +92,10 @@ class DashboardRepository:
         os_abertas = sum(status_counts.get(s, 0) for s in _OPEN_STATUSES)
         os_rascunho = status_counts.get("rascunho", 0)
         os_em_andamento = status_counts.get("em_andamento", 0)
-        os_aguardando = status_counts.get("aguardando_aprovacao", 0) + status_counts.get("aprovada", 0)
+        os_aguardando = (
+            status_counts.get("aguardando_aprovacao", 0)
+            + status_counts.get("aprovada", 0)
+        )
         os_concluidas_mes_q = await session.execute(
             select(func.count(OSTable.id)).where(
                 OSTable.oficina_id == oficina_id,
@@ -247,7 +250,12 @@ class DashboardRepository:
         )
         daily_raw = {str(row[0]): Decimal(str(row[1])) for row in q9.all()}
         faturamento_por_dia = [
-            (str((now - timedelta(days=i)).date()), daily_raw.get(str((now - timedelta(days=i)).date()), Decimal("0.00")))
+            (
+                str((now - timedelta(days=i)).date()),
+                daily_raw.get(
+                    str((now - timedelta(days=i)).date()), Decimal("0.00")
+                ),
+            )
             for i in range(13, -1, -1)
         ]
 

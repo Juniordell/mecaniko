@@ -26,6 +26,95 @@ from mecaniko.whatsapp import _render_body
 router = APIRouter(prefix="/api")
 
 
+_PRINT_STYLE = """
+* { box-sizing: border-box; }
+body {
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  color: #1C1F23;
+  margin: 0 auto;
+  padding: 32px;
+  max-width: 720px;
+}
+h1 { font-size: 22px; margin: 0 0 4px; }
+.subtitle { color: #6B7280; font-size: 13px; }
+.section {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid #E6E4DE;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  font-size: 13px;
+}
+.label {
+  color: #6B7280;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 2px;
+}
+.value { font-weight: 500; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+  font-size: 13px;
+}
+th, td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #EFEDE7;
+}
+th {
+  background: #F4F2EC;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6B7280;
+}
+td.right, th.right {
+  text-align: right;
+  font-family: 'JetBrains Mono', monospace;
+}
+.totals { margin-top: 16px; text-align: right; }
+.totals .total-row {
+  font-size: 16px;
+  font-weight: 700;
+  padding-top: 8px;
+  border-top: 2px solid #1C1F23;
+}
+.footer {
+  margin-top: 64px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.sig {
+  border-top: 1px solid #1C1F23;
+  padding-top: 6px;
+  font-size: 11px;
+  color: #6B7280;
+  text-align: center;
+}
+.actions { margin: 24px 0; }
+button {
+  background: #1C1F23;
+  color: white;
+  border: 0;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+@media print {
+  .actions { display: none; }
+  body { padding: 0; }
+}
+"""
+
+
 def _to_response(r) -> FornecedorResponse:
     return FornecedorResponse(
         id=r.id,
@@ -153,7 +242,9 @@ async def listar_pedidos(
 ) -> list[PedidoResponse]:
     stmt = select(PedidoPecaTable).where(PedidoPecaTable.oficina_id == oficina.id)
     if abertos:
-        stmt = stmt.where(PedidoPecaTable.status.in_(["aguardando_envio_manual", "enviado_whatsapp"]))
+        stmt = stmt.where(
+            PedidoPecaTable.status.in_(["aguardando_envio_manual", "enviado_whatsapp"])
+        )
     stmt = stmt.order_by(PedidoPecaTable.criado_em.desc())
     result = await session.execute(stmt)
     pedidos = list(result.scalars().all())
@@ -224,30 +315,7 @@ async def imprimir_pedido(
 <head>
   <meta charset="utf-8">
   <title>Ordem de Compra · {row.id}</title>
-  <style>
-    * {{ box-sizing: border-box; }}
-    body {{ font-family: 'Helvetica Neue', Arial, sans-serif; color: #1C1F23; margin: 0; padding: 32px; max-width: 720px; margin: 0 auto; }}
-    h1 {{ font-size: 22px; margin: 0 0 4px; }}
-    .subtitle {{ color: #6B7280; font-size: 13px; }}
-    .section {{ margin-top: 28px; padding-top: 16px; border-top: 1px solid #E6E4DE; }}
-    .grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; font-size: 13px; }}
-    .label {{ color: #6B7280; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }}
-    .value {{ font-weight: 500; }}
-    table {{ width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }}
-    th, td {{ text-align: left; padding: 10px 12px; border-bottom: 1px solid #EFEDE7; }}
-    th {{ background: #F4F2EC; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #6B7280; }}
-    td.right, th.right {{ text-align: right; font-family: 'JetBrains Mono', monospace; }}
-    .totals {{ margin-top: 16px; text-align: right; }}
-    .totals .total-row {{ font-size: 16px; font-weight: 700; padding-top: 8px; border-top: 2px solid #1C1F23; }}
-    .footer {{ margin-top: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }}
-    .sig {{ border-top: 1px solid #1C1F23; padding-top: 6px; font-size: 11px; color: #6B7280; text-align: center; }}
-    .actions {{ margin: 24px 0; }}
-    button {{ background: #1C1F23; color: white; border: 0; padding: 10px 18px; border-radius: 6px; font-size: 13px; cursor: pointer; }}
-    @media print {{
-      .actions {{ display: none; }}
-      body {{ padding: 0; }}
-    }}
-  </style>
+  <style>{_PRINT_STYLE}</style>
 </head>
 <body>
   <h1>Ordem de Compra</h1>

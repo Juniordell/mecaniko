@@ -36,5 +36,7 @@ class PedidoPecaTable(Base):
     valor: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
     quantidade: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(40))
-    whatsapp_enviado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    whatsapp_enviado_em: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))

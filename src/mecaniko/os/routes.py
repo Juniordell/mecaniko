@@ -7,10 +7,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
+from mecaniko.clientes.db import ClienteTable, VeiculoTable
 from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
 from mecaniko.config import get_settings
 from mecaniko.database import get_session, get_session_factory
-from mecaniko.clientes.db import ClienteTable, VeiculoTable
 from mecaniko.mecanicos.db import MecanicoTable
 from mecaniko.mecanicos.models import AtribuirMecanicoRequest
 from mecaniko.mecanicos.repository import MecanicoRepository
@@ -34,6 +34,19 @@ from mecaniko.whatsapp import make_whatsapp_client
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
+
+
+def _veiculo_field(veiculo_id, veiculo_map, field):
+    v = veiculo_map.get(veiculo_id)
+    return getattr(v, field, None) if v else None
+
+
+def _cliente_name(veiculo_id, veiculo_map, cliente_map):
+    v = veiculo_map.get(veiculo_id)
+    if v is None:
+        return None
+    c = cliente_map.get(v.cliente_id)
+    return c.nome if c else None
 
 
 def _photo_url(path: str) -> str:
@@ -139,15 +152,11 @@ async def listar_os(
             "aprovado_em": r.aprovado_em,
             "mecanico_id": str(r.mecanico_id) if r.mecanico_id else None,
             "mecanico_nome": mecanico_names.get(r.mecanico_id) if r.mecanico_id else None,
-            "cliente_nome": (
-                cliente_map[veiculo_map[r.veiculo_id].cliente_id].nome
-                if r.veiculo_id in veiculo_map and veiculo_map[r.veiculo_id].cliente_id in cliente_map
-                else None
-            ),
-            "veiculo_placa": veiculo_map[r.veiculo_id].placa if r.veiculo_id in veiculo_map else None,
-            "veiculo_marca": veiculo_map[r.veiculo_id].marca if r.veiculo_id in veiculo_map else None,
-            "veiculo_modelo": veiculo_map[r.veiculo_id].modelo if r.veiculo_id in veiculo_map else None,
-            "veiculo_ano": veiculo_map[r.veiculo_id].ano if r.veiculo_id in veiculo_map else None,
+            "cliente_nome": _cliente_name(r.veiculo_id, veiculo_map, cliente_map),
+            "veiculo_placa": _veiculo_field(r.veiculo_id, veiculo_map, "placa"),
+            "veiculo_marca": _veiculo_field(r.veiculo_id, veiculo_map, "marca"),
+            "veiculo_modelo": _veiculo_field(r.veiculo_id, veiculo_map, "modelo"),
+            "veiculo_ano": _veiculo_field(r.veiculo_id, veiculo_map, "ano"),
         }
         for r in rows
     ]
@@ -385,7 +394,9 @@ async def enviar_aprovacao(
 
     updated = await repo.find_by_id(session, os_id)
     assert updated is not None
-    frontend_url = getattr(request.app.state, "canonical_frontend_url", get_settings().canonical_frontend_url)
+    frontend_url = getattr(
+        request.app.state, "canonical_frontend_url", get_settings().canonical_frontend_url
+    )
     link = f"{frontend_url}/aprovacao/{updated.token_aprovacao}"
     return {
         "token": str(updated.token_aprovacao),
@@ -842,6 +853,7 @@ async def listar_pedidos_os(
     session: AsyncSession = Depends(get_session),
 ):
     from sqlalchemy import select
+
     from mecaniko.fornecedores.db import PedidoPecaTable
 
     os_repo = OSRepository()
@@ -866,7 +878,9 @@ async def listar_pedidos_os(
             "valor": str(r.valor),
             "quantidade": r.quantidade,
             "status": r.status,
-            "whatsapp_enviado_em": r.whatsapp_enviado_em.isoformat() if r.whatsapp_enviado_em else None,
+            "whatsapp_enviado_em": (
+                r.whatsapp_enviado_em.isoformat() if r.whatsapp_enviado_em else None
+            ),
             "criado_em": r.criado_em.isoformat(),
         }
         for r in rows

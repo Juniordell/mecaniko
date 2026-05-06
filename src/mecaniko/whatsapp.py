@@ -69,7 +69,9 @@ class LoggingWhatsAppClient:
             "whatsapp.send_template to=%s template=%s vars=%s", to, template, variables or {}
         )
 
-    async def send_template_async(self, to: str, template: str, variables: dict | None = None) -> None:
+    async def send_template_async(
+        self, to: str, template: str, variables: dict | None = None
+    ) -> None:
         self.send_template(to, template, variables)
 
 
@@ -94,7 +96,9 @@ class TwilioWhatsAppClient:
         for attempt in range(3):
             try:
                 with httpx.Client() as client:
-                    resp = client.post(url, data=payload, auth=(self._sid, self._token), timeout=10)
+                    resp = client.post(
+                        url, data=payload, auth=(self._sid, self._token), timeout=10
+                    )
                 if resp.is_success:
                     return
                 last_exc = Exception(f"HTTP {resp.status_code}: {resp.text[:200]}")
@@ -104,7 +108,9 @@ class TwilioWhatsAppClient:
                 time.sleep(delays[attempt])
         logger.error("whatsapp failed to=%s template=%s reason=%s", to, template, last_exc)
 
-    async def send_template_async(self, to: str, template: str, variables: dict | None = None) -> None:
+    async def send_template_async(
+        self, to: str, template: str, variables: dict | None = None
+    ) -> None:
         """Async send — use from FastAPI route handlers."""
         url = TWILIO_API_URL.format(sid=self._sid)
         to_wa = to if to.startswith("whatsapp:") else f"whatsapp:{to}"
@@ -118,7 +124,9 @@ class TwilioWhatsAppClient:
         for attempt in range(3):
             try:
                 async with httpx.AsyncClient() as client:
-                    resp = await client.post(url, data=payload, auth=(self._sid, self._token), timeout=10)
+                    resp = await client.post(
+                        url, data=payload, auth=(self._sid, self._token), timeout=10
+                    )
                 if resp.is_success:
                     return
                 last_exc = Exception(f"HTTP {resp.status_code}: {resp.text[:200]}")

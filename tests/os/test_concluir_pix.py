@@ -113,7 +113,7 @@ class TestConcluirPixTemplate:
     async def test_concluir_sends_template_pix_when_provided(
         self, service, mock_os_repo, mock_session, mock_whatsapp
     ):
-        """When pix_copia_cola is provided, send_template_async must be called with 'os_pix_cobranca'.
+        """When pix_copia_cola is provided, send_template_async is called with 'os_pix_cobranca'.
 
         Fails RED because concluir() does not yet accept pix_copia_cola param.
         """
@@ -225,13 +225,16 @@ class TestConcluirPixTemplate:
             for c in mock_whatsapp.send_template_async.call_args_list
         ]
         assert "os_veiculo_pronto" in template_names_called, (
-            f"Expected 'os_veiculo_pronto' in send_template_async calls. Got: {template_names_called}"
+            "Expected 'os_veiculo_pronto' in send_template_async calls. "
+            f"Got: {template_names_called}"
         )
         assert "os_pix_cobranca" in template_names_called, (
-            f"Expected 'os_pix_cobranca' in send_template_async calls. Got: {template_names_called}"
+            "Expected 'os_pix_cobranca' in send_template_async calls. "
+            f"Got: {template_names_called}"
         )
-        assert mock_whatsapp.send_template_async.call_count >= 2, (
-            f"Expected at least 2 send_template_async calls, got {mock_whatsapp.send_template_async.call_count}"
+        call_count = mock_whatsapp.send_template_async.call_count
+        assert call_count >= 2, (
+            f"Expected at least 2 send_template_async calls, got {call_count}"
         )
 
 

@@ -16,16 +16,17 @@ Mecaniko é um SaaS vertical para oficinas mecânicas independentes no Brasil. O
 
 ## O produto
 
-Seis módulos integrados que transformam uma operação fragmentada em um negócio gerenciável:
+Sete módulos integrados que transformam uma operação fragmentada em um negócio gerenciável:
 
-| Módulo | O que entrega |
-|--------|--------------|
-| **OS Digital** | Foto + voz → orçamento estruturado → aprovação pelo WhatsApp → assinatura digital |
-| **Cliente & Veículo** | Histórico completo por placa, rastreamento de retorno em 90 dias |
-| **Cotação de Peças** | Integração Mecanizou → 3+ fornecedores → pedido em 1 clique |
-| **Pix + NFS-e** | Pix dinâmico por OS + confirmação via webhook + emissão automática de nota |
-| **WhatsApp Automático** | Templates aprovados em todos os eventos do ciclo de vida da OS |
-| **Dashboard** | 5 KPIs: faturamento, ticket médio, retorno 90 dias, top mecânico, tempo parado |
+| Módulo | O que entrega | Status |
+|--------|--------------|--------|
+| **OS Digital** | Foto + voz → orçamento estruturado → aprovação pelo WhatsApp → assinatura digital. Kanban (Workflow) ou lista, com colunas que rolam independentemente. | ✅ |
+| **Cliente & Veículo** | Histórico completo por placa, rastreamento de retorno em 90 dias | ✅ |
+| **Cotação de Peças** | Claude Sonnet com web search (Anthropic built-in) consulta sites brasileiros e devolve 3-5 ofertas reais com preço/loja. Pedido pelo WhatsApp ao fornecedor cadastrado, ou wa.me link pré-preenchido para envio manual. | ✅ |
+| **Pix + NFS-e** | Pix dinâmico por OS + cliente Focus NFe pronto (ativação por env var quando 1º cliente pagante chegar). Cobertura: 1.400+ municípios | ✅ código / 🟡 trial |
+| **WhatsApp Automático** | Templates aprovados em todos os eventos do ciclo de vida da OS + pedidos a fornecedores. Twilio sandbox em dev, produção quando o sender for aprovado pelo Meta. | ✅ |
+| **Pedidos a Fornecedores** | Página `/pedidos` com tabs Abertos/Histórico, status em tempo real, ordem de compra imprimível em PDF (HTML + browser) | ✅ |
+| **Dashboard** | KPIs: faturamento mês/anterior, ticket médio, taxa de retorno, pipeline OS, serviços do mês, próximos retornos | ✅ |
 
 ---
 
@@ -64,10 +65,33 @@ uv run pytest evals/ -m llm               # evals com API real (antes de release
 
 ```bash
 # .env — copie de .env.example
-ANTHROPIC_API_KEY=sk-ant-...
+
+# Core
+ANTHROPIC_API_KEY=sk-ant-...                      # cotação LLM + agente
 MODEL_NAME=claude-sonnet-4-6
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/mecaniko
+FRONTEND_URL=http://localhost:3000                # comma-separated em prod
+
+# Twilio (WhatsApp) — sandbox por padrão
+TWILIO_ACCOUNT_SID=AC...
+TWILIO_AUTH_TOKEN=...
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886        # sender aprovado em prod
+
+# Focus NFe — dormente até o trial ser ativado
+FOCUS_NFE_TOKEN=                                  # vazio = stub log-only
+FOCUS_NFE_SANDBOX=true                            # false em produção
+
+# Storage
+STORAGE_PATH=./uploads                            # servido em /uploads/*
+
+# Sentry (opcional)
+SENTRY_DSN=
 ```
+
+### Migrations
+
+Migrations rodam automaticamente no deploy via `docker-entrypoint.sh`
+(`uv run alembic upgrade head`). Local: `uv run alembic upgrade head`.
 
 ---
 
@@ -145,20 +169,40 @@ print(trace.hallucinated)   # False
 
 ## Roadmap
 
-**v0.1 — Infraestrutura (atual)**
+**v0.1 — Infraestrutura ✅**
 - Agente ReAct com guardrails, observabilidade e evals
 - API FastAPI com streaming SSE
 - Pipeline CI com lint, tipos, testes e cobertura ≥ 80%
 
-**v0.2 — OS Digital**
+**v0.2 — OS Digital ✅**
 - Criação de OS com foto + voz (Whisper)
 - Geração de orçamento via Claude
 - Link de aprovação por WhatsApp
+- Vista kanban (Workflow) com colunas independentes
 
-**v0.3 — Dashboard + Pix**
-- 5 KPIs em tempo real
+**v0.3 — Dashboard + Pix ✅**
+- KPIs em tempo real (faturamento, ticket médio, retorno, pipeline)
 - Pix dinâmico por OS
-- Confirmação via webhook
+- Bar chart de faturamento últimos 14 dias
+
+**v0.4 — Cotação + Fornecedores ✅**
+- Cotação via LLM com web search (Claude Sonnet built-in)
+- CRUD de fornecedores
+- Pedido híbrido: WhatsApp automático para cadastrados ou wa.me manual
+- Página central de pedidos com tabs Abertos/Histórico
+- Ordem de compra imprimível (HTML + browser print)
+
+**v0.5 — NFSe + Configurações ✅ (NFSe dormente)**
+- Cliente Focus NFe completo, ativação por env var
+- Aba Integrações com cards profissionais
+- Test endpoints (WhatsApp e NFSe homologação)
+- Aba Fornecedores no painel de configurações
+
+**v0.6 — Próximas peças**
+- Tela "Pedidos abertos" com filtro avançado
+- Vista de impressão para OS (orçamento) e recibo de pagamento
+- Pipeline staging no Railway antes de prod
+- Integração WhatsApp Business produção (sender aprovado pelo Meta)
 
 ---
 

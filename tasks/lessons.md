@@ -5,6 +5,49 @@
 
 ---
 
+## 2026-05-06 — Ruff line-length explosion when adding many features in a session
+
+- **What went wrong:** A long session that touched ~12 files and added 3 new modules accumulated 39 ruff errors in CI (33 E501 line-too-long, 4 I001 unsorted imports, 2 F401 unused). The author wasn't running ruff between commits, so it only caught at the GitHub Actions step after pushing 4 commits.
+- **Rule:** After committing any backend change, run `uv run ruff check src/ tests/ --fix` locally before pushing. The `--fix` flag handles I001 and F401 automatically; only E501 needs manual breaks. Don't push streaks of 3+ commits without a single ruff sweep.
+- **Rule (long format strings):** When embedding a multi-line CSS/HTML string inside a Python f-string heredoc, hoist the long static portion to a module-level constant (e.g., `_PRINT_STYLE`). Python's f-string parser counts each line independently for E501, so a 100-char CSS rule will trip the linter even if it's inside a triple-quoted block.
+- **Rule (deeply nested ternaries in dict literals):** Repeated `{x.field if x else None}` ternaries across multiple dict keys reliably push past 100 chars. Extract into a `_field(x, "name")` helper. Dropped 5 long lines to 1 line each in `os/routes.py` listar_os.
+
+---
+
+## 2026-05-06 — Railway deploy: bare `alembic` not on PATH
+
+- **What went wrong:** Setting "Custom Start Command" in Railway dashboard to `alembic upgrade head && uvicorn ...` failed with `The executable 'alembic' could not be found`. `alembic` is installed inside the uv-managed `.venv`, not on system PATH. The custom start command bypassed the Dockerfile CMD's `uv run` prefix.
+- **Rule:** Never set a custom start command in Railway when using uv. Bake the migration step into the Docker image via an entrypoint script that uses `uv run`. Custom start commands silently override `Dockerfile CMD`, hiding the proper venv-aware invocation.
+- **Rule:** For any Python project using uv with managed dependencies, the production start command MUST go through `uv run <bin>` or activate the venv first. Bare `python`, `alembic`, `uvicorn` don't exist on PATH after `uv sync`.
+- **What we did:** Added `docker-entrypoint.sh` that runs `uv run alembic upgrade head && exec uv run uvicorn ...`, copied `migrations/` and `alembic.ini` into the image, switched CMD to the entrypoint. Side effect: migrations now apply automatically on every Railway deploy — eliminates the "ship migration → 500 in prod until manual apply" loop that hit us with 004 and 005.
+
+---
+
+## 2026-05-06 — Static file serving was missing for uploaded photos
+
+- **What went wrong:** `Storage.save_file()` returned a relative path like `os/{id}/fotos/foo.jpg` and stored it on disk under `./uploads/`, but FastAPI never mounted that directory. The frontend tried to load `<img src="os/abc/fotos/foo.jpg">` which resolved against the current page URL → 404.
+- **Rule:** Whenever a route writes a file to disk and stores its path in the DB, also wire `app.mount("/uploads", StaticFiles(directory=storage_path))` in main.py at the same time. Storage without a serving mount is dead weight.
+- **Rule:** Normalize stored paths in API responses with a `_photo_url()` helper that prepends `/uploads/` (and passes through absolute URLs / already-prefixed paths). Frontend `photoUrl()` helper prepends the API base URL. This handles legacy data formats and S3 migration in one place.
+
+---
+
+## 2026-05-06 — Pipedrive-style scroll: revert when restructuring breaks unrelated pages
+
+- **What went wrong:** First attempt to pin sidebar+topbar wrapped `<main>` in `flex-1 min-h-0 overflow-y-auto` on top of restructuring the entire (app) layout. User reported "can't scroll anything" — the change broke vertical scroll on long pages because the flex sizing degraded silently in some scenarios.
+- **Rule:** When the user asks "make X sticky", default to `position: sticky; top: 0` instead of restructuring the parent's overflow. Sticky works inside natural document scroll without affecting any other layout. Only restructure to `h-screen overflow-hidden + scrollable child` when explicitly asked for "Pipedrive-style locked viewport".
+- **Rule:** When restructuring layout, prefer `h-[calc(100vh-3.5rem)] overflow-y-auto` (explicit height) over `flex-1 min-h-0 overflow-y-auto` (implicit through flex). The explicit form is bulletproof against rendering quirks where flex children don't shrink as expected.
+- **Rule:** If a wrapping `<aside>` or `<div>` is given `h-screen` via a sticky parent, the inner element ALSO needs `h-full` (or `h-screen`) to actually fill the wrapper. Otherwise it collapses to content-height and leaves blank space below.
+
+---
+
+## 2026-05-05 — Migration applied to Railway via direct asyncpg, not alembic
+
+- **What went wrong:** `railway run uv run alembic upgrade head` failed twice (DNS resolution from local to Railway's internal Postgres hostname; uv rebuild taking 30+ minutes per invocation on Nelson's slow filesystem).
+- **Rule:** When you need to apply a single migration to Railway's Postgres and the alembic CLI is too slow/fragile, write a 10-line asyncpg script with the public URL (`DATABASE_PUBLIC_URL`). Run the `ALTER TABLE ... ADD COLUMN IF NOT EXISTS ...` directly, then `UPDATE alembic_version SET version_num = 'NNN'`. Faster and avoids the uv rebuild dance.
+- **Long-term fix:** Use the entrypoint pattern (lesson above) so this never needs to be run manually again.
+
+---
+
 ## 2026-05-03 — Module 10 Configurações da Oficina
 
 - **What went well:** All 5 tests passed in one implementer pass. Smallest module so far — no backend work needed since PATCH /api/auth/me was already tested in Module 8.

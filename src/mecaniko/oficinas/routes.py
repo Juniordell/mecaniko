@@ -1,5 +1,6 @@
 """FastAPI router for Oficina auth endpoints."""
 
+from decimal import Decimal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -8,8 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.config import get_settings
-from decimal import Decimal
-
 from mecaniko.nfse import make_nfse_client
 from mecaniko.oficinas.models import (
     AuthResponse,
@@ -34,7 +33,11 @@ _pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 def _me_response(row, settings=None) -> OficinaMeResponse:
     if settings is None:
         settings = get_settings()
-    wpp = settings.twilio_whatsapp_from.replace("whatsapp:", "") if settings.twilio_whatsapp_from else None
+    wpp = (
+        settings.twilio_whatsapp_from.replace("whatsapp:", "")
+        if settings.twilio_whatsapp_from
+        else None
+    )
     return OficinaMeResponse(
         oficina_id=row.id,
         nome=row.nome,
@@ -137,7 +140,11 @@ async def get_integrations_status(
     if row is None:
         raise HTTPException(status_code=404, detail="Oficina not found")
     settings = get_settings()
-    wpp_from = settings.twilio_whatsapp_from.replace("whatsapp:", "") if settings.twilio_whatsapp_from else None
+    wpp_from = (
+        settings.twilio_whatsapp_from.replace("whatsapp:", "")
+        if settings.twilio_whatsapp_from
+        else None
+    )
     wpp_sandbox = wpp_from == "+14155238886"
 
     focus_active = bool(getattr(settings, "focus_nfe_token", None))
@@ -223,11 +230,17 @@ async def test_nfse(
     if row is None:
         raise HTTPException(status_code=404, detail="Oficina not found")
     if not row.cnpj:
-        raise HTTPException(status_code=400, detail="Cadastre o CNPJ na aba Fiscal antes de testar NFSe.")
+        raise HTTPException(
+            status_code=400,
+            detail="Cadastre o CNPJ na aba Fiscal antes de testar NFSe.",
+        )
     if not row.inscricao_municipal or not row.municipio_codigo_ibge:
         raise HTTPException(
             status_code=400,
-            detail="Cadastre Inscrição Municipal e código IBGE do município na aba Fiscal antes de testar NFSe.",
+            detail=(
+                "Cadastre Inscrição Municipal e código IBGE do município "
+                "na aba Fiscal antes de testar NFSe."
+            ),
         )
 
     client = make_nfse_client(settings)
@@ -252,7 +265,9 @@ async def test_nfse(
             tomador_doc=row.cnpj,
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Falha ao emitir NFSe de teste: {exc}") from exc
+        raise HTTPException(
+            status_code=500, detail=f"Falha ao emitir NFSe de teste: {exc}"
+        ) from exc
 
     return TestNFSeResponse(
         numero_protocolo=result.numero_protocolo,

@@ -6,7 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
-from mecaniko.mecanicos.models import AtualizarMecanicoRequest, CriarMecanicoRequest, MecanicoResponse
+from mecaniko.mecanicos.models import (
+    AtualizarMecanicoRequest,
+    CriarMecanicoRequest,
+    MecanicoResponse,
+)
 from mecaniko.mecanicos.repository import MecanicoRepository
 from mecaniko.os.routes import get_session
 
@@ -24,7 +28,9 @@ async def criar_mecanico(
     session: AsyncSession = Depends(get_session),
 ) -> MecanicoResponse:
     repo = MecanicoRepository()
-    row = await repo.create(session, oficina_id=oficina.id, nome=body.nome, especialidade=body.especialidade)
+    row = await repo.create(
+        session, oficina_id=oficina.id, nome=body.nome, especialidade=body.especialidade
+    )
     return _to_response(row)
 
 
