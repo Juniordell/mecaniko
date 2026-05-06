@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getClientes, getClientesRetorno, criarCliente, downloadClientesCSV } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
+import { SkeletonList } from '@/components/primitives/Skeleton'
 import { Avatar, Icon, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import type { ClienteListItem } from '@/lib/types'
 
@@ -99,8 +100,22 @@ export default function ClientesPage() {
       </div>
 
       {!initialized && loading && (
-        <div style={{ padding: 40, textAlign: 'center' }}>
-          <Spinner />
+        <div className="hidden md:block">
+          <SkeletonList rows={6} cols={5} />
+        </div>
+      )}
+      {!initialized && loading && (
+        <div className="md:hidden flex flex-col gap-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="card" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div className="mk-skel" style={{ width: 32, height: 32, borderRadius: '50%' }} />
+              <div style={{ flex: 1 }}>
+                <div className="mk-skel" style={{ height: 14, width: '70%' }} />
+                <div style={{ height: 4 }} />
+                <div className="mk-skel" style={{ height: 11, width: '40%' }} />
+              </div>
+            </div>
+          ))}
         </div>
       )}
       {error && (

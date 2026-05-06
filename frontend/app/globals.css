@@ -730,3 +730,21 @@ body {
 }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* SKELETON shimmer */
+.mk-skel {
+  display: block;
+  border-radius: 4px;
+  background: linear-gradient(90deg,
+    var(--ink-2) 0%,
+    var(--ink-3) 50%,
+    var(--ink-2) 100%);
+  background-size: 200% 100%;
+  animation: mk-shimmer 1.4s ease-in-out infinite;
+  min-height: 12px;
+  width: 100%;
+}
+@keyframes mk-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

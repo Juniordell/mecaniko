@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getAllPedidos, patchPedido, imprimirPedido } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
+import { SkeletonList } from '@/components/primitives/Skeleton'
 import type { PedidoPeca } from '@/lib/types'
 
 const fmtBRL = (v: number | string) =>
@@ -144,7 +145,7 @@ export default function PedidosPage() {
 
       {error && <p className="text-[13px] text-red-500 mb-4">{error}</p>}
 
-      {!initialized && loading && <div className="pt-8"><Spinner /></div>}
+      {!initialized && loading && <SkeletonList rows={5} cols={3} />}
 
       {initialized && pedidos.length === 0 && (
         <div className="text-center py-16 text-[13px] text-mute">

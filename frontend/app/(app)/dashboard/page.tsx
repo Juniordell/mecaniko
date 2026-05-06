@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getDashboard, getOSList } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
+import { SkeletonKpiGrid } from '@/components/primitives/Skeleton'
 import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import type { DashboardResponse, OrdemServico } from '@/lib/types'
 
@@ -104,8 +105,14 @@ export default function DashboardPage() {
 
   if (loading)
     return (
-      <div style={{ padding: 40, textAlign: 'center' }}>
-        <Spinner />
+      <div className="content">
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Dashboard</h1>
+            <p className="page-sub">Carregando…</p>
+          </div>
+        </div>
+        <SkeletonKpiGrid />
       </div>
     )
   if (error)
