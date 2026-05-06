@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getClientes, getClientesRetorno } from '@/lib/api'
-import { ClienteCard } from '@/components/clientes/ClienteCard'
 import { Spinner } from '@/components/primitives/Spinner'
+import { Avatar, Icon, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import type { ClienteListItem } from '@/lib/types'
 
 type Tab = 'todos' | 'retorno'
@@ -13,9 +13,8 @@ export default function ClientesPage() {
   const [tab, setTab] = useState<Tab>('todos')
   const [clientes, setClientes] = useState<ClienteListItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
   const [initialized, setInitialized] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     setLoading(true)
@@ -24,73 +23,154 @@ export default function ClientesPage() {
     fn()
       .then(setClientes)
       .catch((e) => setError(String(e)))
-      .finally(() => { setLoading(false); setInitialized(true) })
+      .finally(() => {
+        setLoading(false)
+        setInitialized(true)
+      })
   }, [tab])
 
+  const ltvTotal = clientes.reduce((s, c) => s + Number(c.total_gasto), 0)
+
   return (
-    <div className="p-4 md:p-7">
-      <div className="flex items-start justify-between mb-6">
+    <div className="content">
+      <div className="page-header">
         <div>
-          <h1 className="text-[22px] font-bold text-gunmetal tracking-tight">Clientes</h1>
-          <p className="text-[13px] text-mute mt-1">
-            {clientes.length} clientes
+          <h1 className="page-title">Clientes</h1>
+          <p className="page-sub">
+            {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
+            {tab === 'todos' && ltvTotal > 0 && ` · LTV total ${fmtBRshort(ltvTotal)}`}
             {loading && initialized && (
-              <span className="ml-2 inline-block w-3 h-3 border-2 border-mute/30 border-t-mute rounded-full animate-spin align-middle" />
+              <span
+                style={{
+                  marginLeft: 8,
+                  display: 'inline-block',
+                  width: 12,
+                  height: 12,
+                  border: '2px solid rgba(0,0,0,0.1)',
+                  borderTopColor: 'var(--ink-7)',
+                  borderRadius: '50%',
+                  animation: 'spin 0.6s linear infinite',
+                  verticalAlign: 'middle',
+                }}
+              />
             )}
           </p>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 border-b border-line mb-0">
-        {([['todos', 'Todos'], ['retorno', 'Para retorno']] as [Tab, string][]).map(([t, l]) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] font-medium border-b-2 -mb-px transition-colors ${
-              tab === t ? 'text-gunmetal border-gunmetal' : 'text-mute border-transparent hover:text-gunmetal'
-            }`}
-          >
-            {l}
-          </button>
-        ))}
+      <div className="tabs">
+        <button
+          className={'tab ' + (tab === 'todos' ? 'tab--active' : '')}
+          onClick={() => setTab('todos')}
+        >
+          Todos
+          <span className="tab__count">{tab === 'todos' ? clientes.length : ''}</span>
+        </button>
+        <button
+          className={'tab ' + (tab === 'retorno' ? 'tab--active' : '')}
+          onClick={() => setTab('retorno')}
+        >
+          Para retorno
+          <span className="tab__count">{tab === 'retorno' ? clientes.length : ''}</span>
+        </button>
       </div>
 
-      {!initialized && loading && <div className="pt-8"><Spinner /></div>}
-      {error && <p className="pt-4 text-sm text-red-500">Erro: {error}</p>}
-      {initialized && !loading && !error && clientes.length === 0 && (
-        <div className="text-center py-16 text-mute text-[13px]">Nenhum cliente.</div>
+      {!initialized && loading && (
+        <div style={{ padding: 40, textAlign: 'center' }}>
+          <Spinner />
+        </div>
+      )}
+      {error && (
+        <p style={{ paddingTop: 16, fontSize: 13, color: 'var(--red)' }}>Erro: {error}</p>
       )}
 
-      {/* Desktop table */}
+      {initialized && !loading && !error && clientes.length === 0 && (
+        <div className="empty">Nenhum cliente.</div>
+      )}
+
+      {/* Desktop list */}
       {clientes.length > 0 && (
-        <div className={`hidden md:block bg-surface border border-line rounded-lg overflow-hidden mt-4 transition-opacity duration-150 ${loading ? 'opacity-50' : 'opacity-100'}`}>
-          <div className="grid text-[11px] uppercase tracking-widest font-semibold text-mute bg-surface-2 px-4 py-2.5"
-            style={{ gridTemplateColumns: '40px 1.2fr 1fr 1fr 120px 80px' }}>
+        <div
+          className="list hidden md:block"
+          style={{ opacity: loading ? 0.5 : 1, transition: 'opacity .15s' }}
+        >
+          <div
+            className="list__row list__row--head"
+            style={{ gridTemplateColumns: '40px 1.2fr 1fr 80px 1fr 110px' }}
+          >
             <span></span>
             <span>Nome</span>
             <span>WhatsApp</span>
-            <span>Última OS</span>
-            <span className="text-right">Total LTV</span>
-            <span className="text-right">OS</span>
+            <span style={{ textAlign: 'center' }}>OS</span>
+            <span>Última visita</span>
+            <span style={{ textAlign: 'right' }}>LTV</span>
           </div>
           {clientes.map((c) => {
-            const initials = c.nome.split(' ').map((p) => p[0]).slice(0, 2).join('')
             return (
               <Link
                 key={c.id}
                 href={`/clientes/${c.id}`}
-                className="grid items-center px-4 py-3 border-t border-line-soft hover:bg-bg transition-colors"
-                style={{ gridTemplateColumns: '40px 1.2fr 1fr 1fr 120px 80px' }}
+                className="list__row"
+                style={{
+                  gridTemplateColumns: '40px 1.2fr 1fr 80px 1fr 110px',
+                  cursor: 'pointer',
+                }}
               >
-                <div className="w-7 h-7 rounded-full bg-gunmetal text-white flex items-center justify-center text-[11px] font-semibold">
-                  {initials}
-                </div>
-                <span className="text-[13px] font-medium text-gunmetal">{c.nome}</span>
-                <span className="font-mono text-[12px] text-body">{c.telefone}</span>
-                <span className="text-[12px] text-mute">{c.ultima_visita ?? '—'}</span>
-                <span className="font-mono text-[13px] font-medium text-gunmetal text-right">{c.total_gasto}</span>
-                <span className="font-mono text-[13px] text-mute text-right">{c.total_os}</span>
+                <Avatar name={c.nome} size="sm" />
+                <span>
+                  <div
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: 'var(--ink-12)',
+                    }}
+                  >
+                    {c.nome}
+                  </div>
+                  {tab === 'retorno' && (
+                    <span
+                      className="tag tag--amber"
+                      style={{ marginTop: 4 }}
+                    >
+                      Retorno em atraso
+                    </span>
+                  )}
+                </span>
+                <span
+                  className="num"
+                  style={{ fontSize: 12, color: 'var(--ink-9)' }}
+                >
+                  {c.telefone}
+                </span>
+                <span
+                  className="num"
+                  style={{
+                    fontSize: 12.5,
+                    color: 'var(--ink-9)',
+                    textAlign: 'center',
+                  }}
+                >
+                  {c.total_os}
+                </span>
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: tab === 'retorno' ? 'var(--orange)' : 'var(--ink-7)',
+                  }}
+                >
+                  {c.ultima_visita ?? '—'}
+                </span>
+                <span
+                  className="num"
+                  style={{
+                    fontSize: 13,
+                    color: 'var(--ink-12)',
+                    fontWeight: 600,
+                    textAlign: 'right',
+                  }}
+                >
+                  {fmtBRshort(Number(c.total_gasto))}
+                </span>
               </Link>
             )
           })}
@@ -98,13 +178,64 @@ export default function ClientesPage() {
       )}
 
       {/* Mobile cards */}
-      <div className={`md:hidden mt-4 space-y-2 transition-opacity duration-150 ${loading ? 'opacity-50' : 'opacity-100'}`}>
-        {clientes.map((c) => (
-          <Link key={c.id} href={`/clientes/${c.id}`}>
-            <ClienteCard cliente={c} />
-          </Link>
-        ))}
-      </div>
+      {clientes.length > 0 && (
+        <div
+          className="md:hidden"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            opacity: loading ? 0.5 : 1,
+            transition: 'opacity .15s',
+          }}
+        >
+          {clientes.map((c) => (
+            <Link
+              key={c.id}
+              href={`/clientes/${c.id}`}
+              className="card"
+              style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}
+            >
+              <Avatar name={c.nome} size="md" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: 13.5,
+                    fontWeight: 600,
+                    color: 'var(--ink-12)',
+                  }}
+                >
+                  {c.nome}
+                </div>
+                <div
+                  className="num"
+                  style={{ fontSize: 12, color: 'var(--ink-7)', marginTop: 2 }}
+                >
+                  {c.telefone}
+                </div>
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: 'var(--ink-7)',
+                    marginTop: 4,
+                  }}
+                >
+                  {c.total_os} OS · LTV {fmtBRshort(Number(c.total_gasto))}
+                </div>
+              </div>
+              {Icon.chev(12, 'right')}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <style jsx>{`
+        @keyframes spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+      `}</style>
     </div>
   )
 }

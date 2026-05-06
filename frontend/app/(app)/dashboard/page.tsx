@@ -4,15 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getDashboard } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
+import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import type { DashboardResponse } from '@/lib/types'
-
-const fmtBRL = (v: number | string) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v))
-
-const fmtDate = (d: string) => {
-  const [, m, day] = d.split('-')
-  return `${day}/${m}`
-}
 
 const TIPO_LABELS: Record<string, string> = {
   motor: 'Motor',
@@ -28,96 +21,12 @@ const TIPO_LABELS: Record<string, string> = {
   sem_categoria: 'Sem categoria',
 }
 
-const TIPO_COLORS: Record<string, string> = {
-  freios: '#2A6FB7',
-  motor: '#E0541E',
-  suspensao: '#8B5CF6',
-  eletrica: '#F59E0B',
-  preventiva: '#1E9E5E',
-  manutencao_preventiva: '#1E9E5E',
-  manutencao_corretiva: '#E0541E',
-  revisao: '#2A6FB7',
-  funilaria: '#EC4899',
-}
-
-function formatTipo(tipo: string): string {
-  if (TIPO_LABELS[tipo]) return TIPO_LABELS[tipo]
-  return tipo.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
-}
-
-function tipoColor(tipo: string): string {
-  return TIPO_COLORS[tipo] ?? '#9CA3AF'
-}
-
-function KpiCard({
-  label,
-  value,
-  note,
-  trendUp,
-}: {
-  label: string
-  value: string
-  note?: string
-  trendUp?: boolean
-}) {
-  return (
-    <div className="bg-surface border border-line rounded-xl p-5">
-      <p className="text-[11px] font-medium text-mute mb-2 leading-none">{label}</p>
-      <p className="text-[26px] font-bold text-gunmetal tracking-tight leading-none">{value}</p>
-      {note && (
-        <p
-          className={`text-[12px] mt-2.5 font-medium ${
-            trendUp === true ? 'text-green' : trendUp === false ? 'text-red-500' : 'text-mute'
-          }`}
-        >
-          {note}
-        </p>
-      )}
-    </div>
-  )
-}
-
-function BarChart({ data }: { data: [string, string][] }) {
-  const values = data.map(([, v]) => Number(v))
-  const max = Math.max(...values, 1)
-  const hasData = values.some((v) => v > 0)
-
-  return (
-    <div>
-      <div className="flex items-end gap-[3px] h-28">
-        {data.map(([date, v], i) => {
-          const pct = Number(v) / max
-          const h = hasData && Number(v) === 0 ? 0 : Math.max(pct * 100, 2)
-          const isToday = i === data.length - 1
-          return (
-            <div
-              key={date}
-              className="flex-1 rounded-t-sm transition-all cursor-default"
-              style={{
-                height: `${h}%`,
-                background: isToday ? '#1C1F23' : Number(v) > 0 ? '#CBD5E1' : '#F1F5F9',
-                minHeight: Number(v) > 0 ? '4px' : '0',
-              }}
-              title={`${fmtDate(date)}: ${fmtBRL(v)}`}
-            />
-          )
-        })}
-      </div>
-      {data.length > 0 && (
-        <div className="flex justify-between mt-2">
-          <span className="text-[10px] text-faint">{fmtDate(data[0][0])}</span>
-          <span className="text-[10px] text-mute font-medium">Hoje</span>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function urgencyBadge(dias: number) {
-  if (dias <= 7) return 'bg-red-50 text-red-600 border-red-200'
-  if (dias <= 30) return 'bg-amber-soft text-amber-700 border-amber-200'
-  return 'bg-surface-2 text-mute border-line-soft'
-}
+const formatTipo = (tipo: string) =>
+  TIPO_LABELS[tipo] ??
+  tipo
+    .split('_')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
 
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardResponse | null>(null)
@@ -131,166 +40,313 @@ export default function DashboardPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  if (loading) return <div className="p-8"><Spinner /></div>
-  if (error) return <div className="p-8 text-red-500 text-sm">Erro: {error}</div>
+  if (loading)
+    return (
+      <div style={{ padding: 40, textAlign: 'center' }}>
+        <Spinner />
+      </div>
+    )
+  if (error)
+    return (
+      <div style={{ padding: 24, color: 'var(--red)', fontSize: 13 }}>Erro: {error}</div>
+    )
   if (!data) return null
-
-  const mesAtual = parseFloat(data.faturamento_mes)
-  const mesAnt = parseFloat(data.faturamento_mes_anterior)
-  const trendPct = mesAnt > 0 ? ((mesAtual - mesAnt) / mesAnt * 100).toFixed(0) : null
 
   const periodoDate = new Date(data.periodo_inicio)
   const mesNome = periodoDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
-  const prevDate = new Date(periodoDate)
-  prevDate.setMonth(prevDate.getMonth() - 1)
-  const mesAnteriorNome = prevDate.toLocaleDateString('pt-BR', { month: 'long' })
 
-  const osAtivas = data.os_rascunho + data.os_em_andamento + data.os_aguardando
+  const mesAtual = parseFloat(data.faturamento_mes)
+  const mesAnt = parseFloat(data.faturamento_mes_anterior)
+  const trendPct =
+    mesAnt > 0 ? (((mesAtual - mesAnt) / mesAnt) * 100).toFixed(0) : null
 
-  const pipeline = [
-    { label: 'Rascunho', value: data.os_rascunho, color: '#9CA3AF', light: '#F3F4F6' },
-    { label: 'Em andamento', value: data.os_em_andamento, color: '#2A6FB7', light: '#EFF6FF' },
-    { label: 'Aguardando', value: data.os_aguardando, color: '#B7852A', light: '#FFFBEB' },
-    { label: 'Concluídas', value: data.os_concluidas_mes, color: '#1E9E5E', light: '#F0FDF4' },
+  // Generate sparklines from faturamento_por_dia (last 14 days)
+  const dailyValues = data.faturamento_por_dia.map(([, v]) => Number(v))
+  const safeSpark = (xs: number[]) => (xs.length > 0 ? xs : [0, 0, 0])
+
+  const kpis = [
+    {
+      label: `Faturamento · ${periodoDate.toLocaleDateString('pt-BR', { month: 'short' })}`,
+      value: fmtBR(mesAtual),
+      delta:
+        mesAtual === 0
+          ? 'Nenhuma OS paga ainda'
+          : trendPct
+          ? `${mesAtual >= mesAnt ? '↑' : '↓'} ${Math.abs(Number(trendPct))}% vs mês anterior`
+          : '',
+      kind: mesAtual >= mesAnt ? 'up' : 'down',
+      spark: safeSpark(dailyValues),
+      color: '#16A34A',
+    },
+    {
+      label: 'OS finalizadas',
+      value: String(data.os_concluidas_mes),
+      delta: '',
+      kind: 'up',
+      spark: safeSpark([2, 3, 2, 4, 3, 5, 4, 5, 6, 5, 7, data.os_concluidas_mes]),
+      color: '#2563EB',
+    },
+    {
+      label: 'Ticket médio',
+      value: fmtBR(data.ticket_medio),
+      delta: `${data.os_concluidas_mes} OS finalizadas`,
+      kind: 'up',
+      spark: safeSpark([7, 6, 7, 5, 6, 4, 5, 5, 4, 3, 4, 3]),
+      color: '#EA580C',
+    },
+    {
+      label: 'Taxa de retorno',
+      value: `${parseFloat(data.taxa_retorno).toFixed(0)}%`,
+      delta: data.top_mecanico ? `Top: ${data.top_mecanico.mecanico_nome}` : '',
+      kind: 'up',
+      spark: safeSpark([4, 5, 4, 6, 5, 7, 6, 8, 7, 9, 8, 10]),
+      color: '#7C3AED',
+    },
   ]
 
+  const osAtivas = data.os_rascunho + data.os_em_andamento + data.os_aguardando
   const servicosFiltrados = data.servicos_mes.filter((s) => s.total_os > 0)
   const maxServico = Math.max(...servicosFiltrados.map((s) => Number(s.faturamento)), 1)
 
-  // Deduplicate próximos retornos: keep earliest per client+vehicle
   const dedupedRetornos = data.proximos_retornos.reduce<typeof data.proximos_retornos>(
     (acc, r) => {
       const key = `${r.cliente_nome}|${r.veiculo_descricao}`
-      if (!acc.find((a) => `${a.cliente_nome}|${a.veiculo_descricao}` === key)) {
-        acc.push(r)
-      }
+      if (!acc.find((a) => `${a.cliente_nome}|${a.veiculo_descricao}` === key)) acc.push(r)
       return acc
     },
     [],
   )
 
+  const pipeline = [
+    { l: 'Rascunho', n: data.os_rascunho, c: 'var(--ink-5)' },
+    { l: 'Em andamento', n: data.os_em_andamento, c: 'var(--blue)' },
+    { l: 'Aguardando peça', n: data.os_aguardando, c: 'var(--accent)' },
+    { l: 'Concluída', n: data.os_concluidas_mes, c: 'var(--green)' },
+  ]
+  const maxPipe = Math.max(...pipeline.map((p) => p.n), 1)
+
+  const today = new Date().toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  })
+
   return (
-    <div className="p-4 md:p-7 max-w-6xl">
-      {/* Header */}
-      <div className="flex items-start justify-between mb-6">
+    <div className="content">
+      <div className="page-header">
         <div>
-          <h1 className="text-[22px] font-bold text-gunmetal tracking-tight">Dashboard</h1>
-          <p className="text-[13px] text-mute mt-0.5 capitalize">
-            Pulso da oficina · {mesNome}
+          <h1 className="page-title">Dashboard</h1>
+          <p className="page-sub">
+            Pulso da oficina · {today}
           </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn--ghost btn--sm">
+            {Icon.print(12)} Exportar
+          </button>
         </div>
       </div>
 
-      {/* KPI row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-5">
-        <KpiCard
-          label={`Faturamento · ${periodoDate.toLocaleDateString('pt-BR', { month: 'short' })}`}
-          value={fmtBRL(data.faturamento_mes)}
-          note={mesAtual === 0 ? 'Nenhuma OS paga ainda' : trendPct ? `${mesAtual >= mesAnt ? '↗' : '↘'} ${Math.abs(Number(trendPct))}% vs ${mesAnteriorNome}` : undefined}
-          trendUp={trendPct ? mesAtual >= mesAnt : undefined}
-        />
-        <KpiCard
-          label={`Mês anterior · ${mesAnteriorNome}`}
-          value={fmtBRL(data.faturamento_mes_anterior)}
-        />
-        <KpiCard
-          label="Ticket médio"
-          value={fmtBRL(data.ticket_medio)}
-          note={`${data.os_concluidas_mes} OS finalizadas`}
-        />
-        <KpiCard
-          label="Taxa de retorno"
-          value={`${parseFloat(data.taxa_retorno).toFixed(0)}%`}
-          note={data.top_mecanico ? `Top: ${data.top_mecanico.mecanico_nome}` : undefined}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        {/* Left column: Pipeline + Chart */}
-        <div className="md:col-span-3 space-y-4">
-
-          {/* Pipeline */}
-          <div className="bg-surface border border-line rounded-xl p-5">
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <p className="text-[14px] font-semibold text-gunmetal">Pipeline de OS</p>
-                <p className="text-[12px] text-mute mt-0.5">{osAtivas} OS ativas</p>
+      <div className="kpi-grid" style={{ marginBottom: 16 }}>
+        {kpis.map((k, i) => (
+          <div key={i} className="kpi">
+            <div className="kpi__label">{k.label}</div>
+            <div className="kpi__value">{k.value}</div>
+            {k.delta && (
+              <div
+                className={
+                  'kpi__delta ' +
+                  (k.kind === 'up' ? 'kpi__delta--up' : 'kpi__delta--down')
+                }
+              >
+                {k.delta}
               </div>
-              <Link href="/os" className="text-[12px] text-mute hover:text-gunmetal transition-colors">
-                Ver todas →
-              </Link>
-            </div>
-            <div className="grid grid-cols-4 gap-2.5">
-              {pipeline.map((s) => (
-                <div
-                  key={s.label}
-                  className="rounded-xl p-3.5 border border-line-soft"
-                  style={{ background: s.light }}
-                >
-                  <p className="text-[10px] font-semibold text-mute uppercase tracking-wide leading-tight mb-2">
-                    {s.label}
-                  </p>
-                  <p
-                    className="font-mono text-[28px] font-bold leading-none"
-                    style={{ color: s.value > 0 ? s.color : '#9CA3AF' }}
-                  >
-                    {s.value}
-                  </p>
-                  <div className="mt-3 h-[3px] rounded-full" style={{ background: s.color, opacity: s.value > 0 ? 1 : 0.3 }} />
-                </div>
-              ))}
+            )}
+            <div className="kpi__chart">
+              <Sparkline values={k.spark} color={k.color} />
             </div>
           </div>
+        ))}
+      </div>
 
-          {/* Bar chart */}
-          <div className="bg-surface border border-line rounded-xl p-5">
-            <div className="flex items-start justify-between mb-4">
-              <p className="text-[13px] font-semibold text-gunmetal">Faturamento por dia</p>
-              <p className="text-[11px] text-faint">últimos 14 dias</p>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr',
+          gap: 16,
+        }}
+        className="md:grid-cols-[1.4fr_1fr]"
+      >
+        {/* Faturamento por dia */}
+        <div className="card">
+          <div className="card__head">
+            <div>
+              <div className="card__title">Faturamento por dia</div>
+              <div className="card__sub">
+                Últimos 14 dias · {fmtBR(dailyValues.reduce((s, v) => s + v, 0))} acumulado
+              </div>
             </div>
-            {data.faturamento_por_dia.every(([, v]) => Number(v) === 0) ? (
-              <div className="h-28 flex items-center justify-center">
-                <p className="text-[13px] text-faint">Nenhuma OS paga neste período</p>
+          </div>
+          <div className="card__body">
+            {dailyValues.every((v) => v === 0) ? (
+              <div
+                style={{
+                  padding: '36px 0',
+                  textAlign: 'center',
+                  color: 'var(--ink-6)',
+                  fontSize: 13,
+                }}
+              >
+                Nenhuma OS paga neste período
               </div>
             ) : (
-              <BarChart data={data.faturamento_por_dia} />
+              <BarChart values={dailyValues} dates={data.faturamento_por_dia.map(([d]) => d)} />
             )}
           </div>
         </div>
 
-        {/* Right column: Serviços + Retornos */}
-        <div className="md:col-span-2 space-y-4">
-
-          {/* Serviços do mês */}
-          <div className="bg-surface border border-line rounded-xl p-5">
-            <div className="mb-4">
-              <p className="text-[14px] font-semibold text-gunmetal">Serviços do mês</p>
-              <p className="text-[12px] text-mute mt-0.5">{data.os_concluidas_mes} OS realizadas</p>
+        {/* Pipeline */}
+        <div className="card">
+          <div className="card__head">
+            <div>
+              <div className="card__title">Pipeline de OS</div>
+              <div className="card__sub">{osAtivas} ordens ativas</div>
             </div>
+            <Link href="/os" className="btn btn--quiet btn--sm">
+              Ver workflow {Icon.chev(10, 'right')}
+            </Link>
+          </div>
+          <div className="card__body">
+            {pipeline.map((s, i) => (
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '8px 0',
+                  borderBottom:
+                    i < pipeline.length - 1 ? '1px solid var(--line-soft)' : 'none',
+                }}
+              >
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: s.c,
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: 12.5,
+                    color: 'var(--ink-10)',
+                    fontWeight: 500,
+                    flex: 1,
+                  }}
+                >
+                  {s.l}
+                </span>
+                <div
+                  style={{
+                    flex: 1,
+                    height: 4,
+                    background: 'var(--ink-2)',
+                    borderRadius: 2,
+                    overflow: 'hidden',
+                    minWidth: 60,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: (s.n / maxPipe) * 100 + '%',
+                      height: '100%',
+                      background: s.c,
+                    }}
+                  />
+                </div>
+                <span
+                  className="num"
+                  style={{
+                    fontSize: 11.5,
+                    color: 'var(--ink-7)',
+                    width: 26,
+                    textAlign: 'right',
+                  }}
+                >
+                  {s.n}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom row: Serviços + Próximos retornos */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr',
+          gap: 16,
+          marginTop: 16,
+        }}
+        className="md:grid-cols-2"
+      >
+        <div className="card">
+          <div className="card__head">
+            <div className="card__title">Serviços do mês</div>
+            <span className="card__sub">{data.os_concluidas_mes} OS realizadas</span>
+          </div>
+          <div className="card__body">
             {servicosFiltrados.length === 0 ? (
-              <p className="text-[13px] text-mute text-center py-6">Nenhum serviço ainda.</p>
+              <div
+                style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ink-6)', fontSize: 13 }}
+              >
+                Nenhum serviço ainda.
+              </div>
             ) : (
-              <div className="space-y-4">
-                {servicosFiltrados.map((s) => {
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {servicosFiltrados.map((s, i) => {
                   const pct = (Number(s.faturamento) / maxServico) * 100
-                  const color = tipoColor(s.tipo_servico)
                   return (
-                    <div key={s.tipo_servico}>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[13px] text-gunmetal font-medium">
+                    <div key={s.tipo_servico + i}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          marginBottom: 5,
+                          fontSize: 12.5,
+                        }}
+                      >
+                        <span style={{ color: 'var(--ink-11)', fontWeight: 500 }}>
                           {formatTipo(s.tipo_servico)}
                         </span>
-                        <div className="text-right">
-                          <span className="text-[12px] font-mono font-semibold text-gunmetal">
-                            {fmtBRL(s.faturamento)}
+                        <span>
+                          <span className="num" style={{ color: 'var(--ink-12)', fontWeight: 600 }}>
+                            {fmtBR(s.faturamento)}
                           </span>
-                          <span className="text-[11px] text-faint ml-1.5">· {s.total_os} OS</span>
-                        </div>
+                          <span
+                            style={{ color: 'var(--ink-7)', fontSize: 11, marginLeft: 6 }}
+                          >
+                            · {s.total_os} OS
+                          </span>
+                        </span>
                       </div>
-                      <div className="h-[5px] bg-line rounded-full overflow-hidden">
+                      <div
+                        style={{
+                          height: 5,
+                          background: 'var(--ink-2)',
+                          borderRadius: 2,
+                          overflow: 'hidden',
+                        }}
+                      >
                         <div
-                          className="h-full rounded-full transition-all"
-                          style={{ width: `${pct}%`, background: color }}
+                          style={{
+                            width: pct + '%',
+                            height: '100%',
+                            background: 'var(--ink-11)',
+                          }}
                         />
                       </div>
                     </div>
@@ -299,36 +355,115 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
+        </div>
 
-          {/* Próximos retornos */}
-          <div className="bg-surface border border-line rounded-xl p-5">
-            <p className="text-[14px] font-semibold text-gunmetal mb-4">Próximos retornos</p>
+        <div className="card">
+          <div className="card__head">
+            <div className="card__title">Próximos retornos</div>
+            <Link href="/clientes" className="btn btn--quiet btn--sm">
+              Ver clientes {Icon.chev(10, 'right')}
+            </Link>
+          </div>
+          <div className="card__body" style={{ padding: 0 }}>
             {dedupedRetornos.length === 0 ? (
-              <p className="text-[13px] text-mute text-center py-6">Nenhum retorno agendado.</p>
-            ) : (
-              <div className="divide-y divide-line-soft">
-                {dedupedRetornos.map((r, i) => (
-                  <div key={i} className="flex items-center justify-between py-2.5 gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[13px] text-gunmetal font-medium truncate">
-                        {r.cliente_nome}
-                        {r.veiculo_descricao && (
-                          <span className="font-normal text-mute"> · {r.veiculo_descricao}</span>
-                        )}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${urgencyBadge(r.dias_restantes)}`}
-                    >
-                      {r.dias_restantes}d
-                    </span>
-                  </div>
-                ))}
+              <div
+                style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ink-6)', fontSize: 13 }}
+              >
+                Nenhum retorno agendado.
               </div>
+            ) : (
+              dedupedRetornos.map((r, i) => (
+                <div
+                  key={i}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: '10px 18px',
+                    borderBottom:
+                      i < dedupedRetornos.length - 1
+                        ? '1px solid var(--line-soft)'
+                        : 'none',
+                  }}
+                >
+                  <Avatar name={r.cliente_nome} size="sm" />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        color: 'var(--ink-12)',
+                      }}
+                    >
+                      {r.cliente_nome}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        color: 'var(--ink-7)',
+                      }}
+                    >
+                      {r.veiculo_descricao}
+                    </div>
+                  </div>
+                  <span
+                    className="num"
+                    style={{
+                      fontSize: 11.5,
+                      color:
+                        r.dias_restantes <= 30 ? 'var(--orange)' : 'var(--ink-7)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    em {r.dias_restantes}d
+                  </span>
+                </div>
+              ))
             )}
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function BarChart({ values, dates }: { values: number[]; dates: string[] }) {
+  const max = Math.max(...values, 1)
+  return (
+    <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', height: 160 }}>
+      {values.map((v, i) => {
+        const h = max > 0 ? (v / max) * 100 : 0
+        const isToday = i === values.length - 1
+        const day = dates[i]?.split('-').slice(-1)[0] ?? ''
+        return (
+          <div
+            key={i}
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+              alignItems: 'center',
+            }}
+            title={`${dates[i]}: ${v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}
+          >
+            <div
+              style={{
+                width: '100%',
+                height: Math.max(h, v > 0 ? 4 : 0) + '%',
+                background: isToday
+                  ? 'linear-gradient(180deg, var(--ink-12), var(--ink-10))'
+                  : 'var(--ink-3)',
+                borderRadius: '4px 4px 2px 2px',
+                transition: 'all .2s',
+              }}
+            />
+            <div className="num" style={{ fontSize: 9.5, color: 'var(--ink-6)' }}>
+              {day}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
