@@ -21,8 +21,9 @@ export const tintFor = (name: string | null | undefined): string => {
   return 't-' + ((code % 7) + 1)
 }
 
-export const fmtBR = (n: number | string): string => {
-  const v = typeof n === 'string' ? Number(n) : n
+export const fmtBR = (n: number | string | null | undefined): string => {
+  const raw = typeof n === 'string' ? Number(n) : (n ?? 0)
+  const v = Number.isFinite(raw) ? raw : 0
   return (
     'R$ ' +
     v.toLocaleString('pt-BR', {
@@ -32,8 +33,9 @@ export const fmtBR = (n: number | string): string => {
   )
 }
 
-export const fmtBRshort = (n: number | string): string => {
-  const v = typeof n === 'string' ? Number(n) : n
+export const fmtBRshort = (n: number | string | null | undefined): string => {
+  const raw = typeof n === 'string' ? Number(n) : (n ?? 0)
+  const v = Number.isFinite(raw) ? raw : 0
   return 'R$ ' + v.toLocaleString('pt-BR')
 }
 

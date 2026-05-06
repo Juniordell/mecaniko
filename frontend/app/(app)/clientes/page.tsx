@@ -91,8 +91,9 @@ export default function ClientesPage() {
       {/* Desktop list */}
       {clientes.length > 0 && (
         <div
-          className="list hidden md:block"
-          style={{ opacity: loading ? 0.5 : 1, transition: 'opacity .15s' }}
+          className={`list hidden md:block transition-opacity duration-150 ${
+            loading ? 'opacity-50' : 'opacity-100'
+          }`}
         >
           <div
             className="list__row list__row--head"
@@ -180,14 +181,9 @@ export default function ClientesPage() {
       {/* Mobile cards */}
       {clientes.length > 0 && (
         <div
-          className="md:hidden"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            opacity: loading ? 0.5 : 1,
-            transition: 'opacity .15s',
-          }}
+          className={`md:hidden flex flex-col gap-2 transition-opacity duration-150 ${
+            loading ? 'opacity-50' : 'opacity-100'
+          }`}
         >
           {clientes.map((c) => (
             <Link
