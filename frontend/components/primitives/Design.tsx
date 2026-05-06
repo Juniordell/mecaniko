@@ -22,11 +22,12 @@ export const tintFor = (name: string | null | undefined): string => {
 }
 
 export const fmtBR = (n: number | string | null | undefined): string => {
-  const raw = typeof n === 'string' ? Number(n) : (n ?? 0)
-  const v = Number.isFinite(raw) ? raw : 0
+  if (n === null || n === undefined || n === '') return '—'
+  const raw = typeof n === 'string' ? Number(n) : n
+  if (!Number.isFinite(raw)) return '—'
   return (
     'R$ ' +
-    v.toLocaleString('pt-BR', {
+    raw.toLocaleString('pt-BR', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })
@@ -34,9 +35,10 @@ export const fmtBR = (n: number | string | null | undefined): string => {
 }
 
 export const fmtBRshort = (n: number | string | null | undefined): string => {
-  const raw = typeof n === 'string' ? Number(n) : (n ?? 0)
-  const v = Number.isFinite(raw) ? raw : 0
-  return 'R$ ' + v.toLocaleString('pt-BR')
+  if (n === null || n === undefined || n === '') return '—'
+  const raw = typeof n === 'string' ? Number(n) : n
+  if (!Number.isFinite(raw)) return '—'
+  return 'R$ ' + raw.toLocaleString('pt-BR')
 }
 
 interface AvatarProps {
