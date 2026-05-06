@@ -29,6 +29,10 @@ class OficinaMeResponse(BaseModel):
     nfse_provider: str | None
     inscricao_municipal: str | None
     municipio_codigo_ibge: str | None
+    endereco: str | None
+    cidade: str | None
+    estado: str | None
+    cep: str | None
     whatsapp_from: str | None
 
 
@@ -40,6 +44,10 @@ class PatchMeRequest(BaseModel):
     nfse_provider: str | None = None
     inscricao_municipal: str | None = None
     municipio_codigo_ibge: str | None = None
+    endereco: str | None = None
+    cidade: str | None = None
+    estado: str | None = Field(None, max_length=2)
+    cep: str | None = None
 
 
 class ChangePasswordRequest(BaseModel):

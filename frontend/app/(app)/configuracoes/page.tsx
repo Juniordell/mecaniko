@@ -57,6 +57,10 @@ function SaveRow({ saving, saved, error }: { saving: boolean; saved: boolean; er
 function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: OficinaMeResponse) => void }) {
   const [nome, setNome] = useState(me.nome)
   const [cnpj, setCnpj] = useState(me.cnpj ?? '')
+  const [endereco, setEndereco] = useState(me.endereco ?? '')
+  const [cidade, setCidade] = useState(me.cidade ?? '')
+  const [estado, setEstado] = useState(me.estado ?? '')
+  const [cep, setCep] = useState(me.cep ?? '')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -65,7 +69,14 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
     e.preventDefault()
     setSaving(true); setSaved(false); setError('')
     try {
-      const updated = await patchMe({ nome, cnpj: cnpj || null })
+      const updated = await patchMe({
+        nome,
+        cnpj: cnpj || null,
+        endereco: endereco || null,
+        cidade: cidade || null,
+        estado: estado ? estado.toUpperCase() : null,
+        cep: cep || null,
+      })
       onSaved(updated)
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
@@ -89,6 +100,43 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
       <div className="flex flex-col gap-1.5">
         <label className={LABEL}>CNPJ</label>
         <input value={cnpj} onChange={e => setCnpj(e.target.value)} placeholder="11.999.999/0001-00" className={INPUT} />
+      </div>
+
+      <hr className="border-line-soft" />
+
+      <div>
+        <p className={SECTION_TITLE}>Endereço</p>
+        <p className={SECTION_SUB}>Usado em recibos, NFS-e e templates de WhatsApp.</p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label className={LABEL}>Logradouro e número</label>
+        <input value={endereco} onChange={e => setEndereco(e.target.value)} placeholder="Rua das Pedras, 123 — Centro" className={INPUT} />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label className={LABEL}>Cidade</label>
+          <input value={cidade} onChange={e => setCidade(e.target.value)} placeholder="Porto Alegre" className={INPUT} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className={LABEL}>UF</label>
+          <input
+            value={estado}
+            onChange={e => setEstado(e.target.value.toUpperCase().slice(0, 2))}
+            placeholder="RS"
+            maxLength={2}
+            className={INPUT + ' uppercase'}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className={LABEL}>CEP</label>
+          <input
+            value={cep}
+            onChange={e => setCep(e.target.value)}
+            placeholder="90000-000"
+            maxLength={9}
+            className={INPUT}
+          />
+        </div>
       </div>
       <SaveRow saving={saving} saved={saved} error={error} />
     </form>

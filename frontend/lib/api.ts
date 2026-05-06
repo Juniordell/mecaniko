@@ -431,6 +431,10 @@ export interface OficinaMeResponse {
   nfse_provider: string | null
   inscricao_municipal: string | null
   municipio_codigo_ibge: string | null
+  endereco: string | null
+  cidade: string | null
+  estado: string | null
+  cep: string | null
   whatsapp_from: string | null
 }
 
@@ -449,6 +453,10 @@ export async function patchMe(data: {
   nfse_provider?: string | null
   inscricao_municipal?: string | null
   municipio_codigo_ibge?: string | null
+  endereco?: string | null
+  cidade?: string | null
+  estado?: string | null
+  cep?: string | null
   email?: string
 }): Promise<OficinaMeResponse> {
   const resp = await fetch(`${API_URL}/api/auth/me`, {

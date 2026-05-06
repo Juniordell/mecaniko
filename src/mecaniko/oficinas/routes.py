@@ -51,6 +51,10 @@ def _me_response(row, settings=None) -> OficinaMeResponse:
         nfse_provider=_str_or_none(getattr(row, "nfse_provider", None)),
         inscricao_municipal=_str_or_none(getattr(row, "inscricao_municipal", None)),
         municipio_codigo_ibge=_str_or_none(getattr(row, "municipio_codigo_ibge", None)),
+        endereco=_str_or_none(getattr(row, "endereco", None)),
+        cidade=_str_or_none(getattr(row, "cidade", None)),
+        estado=_str_or_none(getattr(row, "estado", None)),
+        cep=_str_or_none(getattr(row, "cep", None)),
         whatsapp_from=wpp,
     )
 

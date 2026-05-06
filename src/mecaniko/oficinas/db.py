@@ -19,4 +19,8 @@ class OficinasTable(Base):
     nfse_provider: Mapped[str | None] = mapped_column(String(50), nullable=True)
     inscricao_municipal: Mapped[str | None] = mapped_column(String(20), nullable=True)
     municipio_codigo_ibge: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    endereco: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    cidade: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    estado: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    cep: Mapped[str | None] = mapped_column(String(9), nullable=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
