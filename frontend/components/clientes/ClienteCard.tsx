@@ -1,5 +1,6 @@
 export type { ClienteListItem } from '@/lib/types'
 import type { ClienteListItem } from '@/lib/types'
+import { fmtPhone } from '@/components/primitives/Design'
 
 interface ClienteCardProps {
   cliente: ClienteListItem
@@ -14,7 +15,7 @@ export function ClienteCard({ cliente }: ClienteCardProps) {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-[13px] font-semibold text-gunmetal truncate">{cliente.nome}</p>
-        <p className="text-[12px] text-body font-mono">{cliente.telefone}</p>
+        <p className="text-[12px] text-body font-mono">{fmtPhone(cliente.telefone)}</p>
       </div>
       <div className="text-right shrink-0">
         <p className="text-[13px] font-mono font-semibold text-gunmetal">{cliente.total_gasto}</p>

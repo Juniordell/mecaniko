@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { getOSList, getClientes } from '@/lib/api'
 import type { OrdemServico, ClienteListItem } from '@/lib/types'
+import { fmtPhone } from '@/components/primitives/Design'
 
 const STATUS_LABEL: Record<string, string> = {
   rascunho: 'Rascunho',
@@ -160,7 +161,7 @@ export function CommandSearch() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-[13px] text-gunmetal font-medium truncate">{c.nome}</p>
-                          <p className="text-[11px] text-faint font-mono">{c.telefone}</p>
+                          <p className="text-[11px] text-faint font-mono">{fmtPhone(c.telefone)}</p>
                         </div>
                       </button>
                     )

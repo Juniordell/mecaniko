@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { getClientes, getClientesRetorno, criarCliente, downloadClientesCSV } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
 import { SkeletonList } from '@/components/primitives/Skeleton'
-import { Avatar, Icon, fmtBR, fmtBRshort } from '@/components/primitives/Design'
+import { Avatar, Icon, fmtBR, fmtBRshort, fmtPhone } from '@/components/primitives/Design'
 import type { ClienteListItem } from '@/lib/types'
 
 type Tab = 'todos' | 'novos' | 'retorno'
@@ -202,7 +202,7 @@ export default function ClientesPage() {
                   className="num"
                   style={{ fontSize: 12, color: 'var(--ink-9)' }}
                 >
-                  {c.telefone}
+                  {fmtPhone(c.telefone)}
                 </span>
                 <span
                   className="num"

@@ -41,6 +41,28 @@ export const fmtBRshort = (n: number | string | null | undefined): string => {
   return 'R$ ' + raw.toLocaleString('pt-BR')
 }
 
+/**
+ * Format a Brazilian phone number for display.
+ * Accepts E.164 (+5511999999999), DDI-less (11999999999), or already-formatted.
+ * Returns "(11) 99999-9999" for mobile, "(11) 9999-9999" for landline,
+ * or the input unchanged when the shape doesn't match. Empty/null → "—".
+ */
+export const fmtPhone = (raw: string | null | undefined): string => {
+  if (!raw) return '—'
+  const digits = raw.replace(/\D/g, '')
+  // Strip Brazilian country code +55 if present
+  const local = digits.startsWith('55') && digits.length >= 12
+    ? digits.slice(2)
+    : digits
+  if (local.length === 11) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`
+  }
+  if (local.length === 10) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`
+  }
+  return raw
+}
+
 interface AvatarProps {
   name: string | null | undefined
   size?: 'xs' | 'sm' | 'md' | 'default'
