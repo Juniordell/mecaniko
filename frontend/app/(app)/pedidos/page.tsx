@@ -219,7 +219,7 @@ export default function PedidosPage() {
                         href={p.wa_link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-7 px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
+                        className="h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
                       >
                         Abrir WhatsApp
                       </a>
@@ -229,7 +229,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'enviado_whatsapp')}
                         disabled={busy}
-                        className="h-7 px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
+                        className="h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
                       >
                         Marcar enviado
                       </button>
@@ -239,7 +239,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'concluido')}
                         disabled={busy}
-                        className="h-7 px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-black transition-colors disabled:opacity-50"
+                        className="h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-ink-12 transition-colors disabled:opacity-50"
                       >
                         Marcar recebido
                       </button>
@@ -249,7 +249,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'cancelado')}
                         disabled={busy}
-                        className="h-7 px-2.5 text-micro text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors disabled:opacity-50"
+                        className="h-control-sm px-2.5 text-micro text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors disabled:opacity-50"
                       >
                         Cancelar
                       </button>
@@ -257,7 +257,7 @@ export default function PedidosPage() {
 
                     <button
                       onClick={() => handleImprimir(p.id)}
-                      className="h-7 px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
+                      className="h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
                     >
                       Imprimir
                     </button>

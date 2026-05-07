@@ -390,14 +390,14 @@ function NewClienteModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
+            className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+            className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
           >
             {saving ? 'Criando…' : 'Criar cliente'}
           </button>

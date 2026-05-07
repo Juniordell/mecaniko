@@ -51,7 +51,7 @@ export default function NovaOSPage() {
     <div className="p-4 md:p-7 max-w-2xl">
       <button
         onClick={() => router.back()}
-        className="flex items-center gap-1.5 h-8 px-2.5 text-xs text-ink-9 border border-line bg-surface rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors mb-5"
+        className="flex items-center gap-1.5 h-control px-2.5 text-xs text-ink-9 border border-line bg-surface rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors mb-5"
       >
         <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
           <path d="M9 3l-4 4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
@@ -153,10 +153,10 @@ export default function NovaOSPage() {
           {error && <p className="text-xs text-red">{error}</p>}
 
           <div className="flex items-center gap-2 justify-end pt-2 border-t border-line-soft">
-            <button type="button" onClick={() => router.back()} className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors">
+            <button type="button" onClick={() => router.back()} className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors">
               Cancelar
             </button>
-            <button type="submit" disabled={loading} className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
+            <button type="submit" disabled={loading} className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50">
               {loading ? 'Criando…' : 'Criar OS →'}
             </button>
           </div>

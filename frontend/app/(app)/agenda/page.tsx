@@ -8,6 +8,9 @@ import {
 } from '@/lib/api'
 import { useAgenda, mutateAgenda, useMecanicos } from '@/lib/cache'
 import { Icon, fmtPhone } from '@/components/primitives/Design'
+import { Modal } from '@/components/primitives/Modal'
+import { Button } from '@/components/primitives/Button'
+import { FormField } from '@/components/primitives/FormField'
 import type { Agendamento, AgendamentoStatus } from '@/lib/types'
 
 const STATUS_LABEL: Record<AgendamentoStatus, string> = {
@@ -347,48 +350,59 @@ function AgendamentoModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
-      onClick={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      title={isEdit ? 'Editar agendamento' : 'Novo agendamento'}
+      footer={
+        <>
+          {onDelete && (
+            <Button
+              variant="quiet"
+              size="sm"
+              type="button"
+              onClick={onDelete}
+              className="mr-auto text-red hover:text-red-deep"
+            >
+              Apagar
+            </Button>
+          )}
+          <Button variant="ghost" type="button" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="primary" type="submit" form="agenda-form" loading={saving}>
+            {isEdit ? 'Salvar' : 'Criar'}
+          </Button>
+        </>
+      }
     >
-      <form
-        onSubmit={submit}
-        onClick={(e) => e.stopPropagation()}
-        className="bg-surface border border-line rounded-xl max-w-md w-full p-5 space-y-3"
-      >
-        <h2 className="text-lead font-semibold text-ink-12">
-          {isEdit ? 'Editar agendamento' : 'Novo agendamento'}
-        </h2>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">Título</label>
+      <form id="agenda-form" onSubmit={submit} className="space-y-1">
+        <FormField label="Título">
           <input
+            className="input"
             value={titulo}
             onChange={(e) => setTitulo(e.target.value)}
             placeholder="Ex: Revisão Honda Civic"
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
             autoFocus
             required
           />
-        </div>
+        </FormField>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Data e hora</label>
+        <div className="field-row">
+          <FormField label="Data e hora">
             <input
+              className="input"
               type="datetime-local"
               value={dataInicio}
               onChange={(e) => setDataInicio(e.target.value)}
-              className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
               required
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Duração</label>
+          </FormField>
+          <FormField label="Duração">
             <select
+              className="select"
               value={duracao}
               onChange={(e) => setDuracao(e.target.value)}
-              className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12"
             >
               <option value="30">30 min</option>
               <option value="60">1 hora</option>
@@ -398,113 +412,82 @@ function AgendamentoModal({
               <option value="240">4 horas</option>
               <option value="480">Dia inteiro</option>
             </select>
-          </div>
+          </FormField>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Cliente <span className="text-ink-6 font-normal">(opcional)</span></label>
+        <div className="field-row">
+          <FormField label="Cliente" optional>
             <input
+              className="input"
               value={clienteNome}
               onChange={(e) => setClienteNome(e.target.value)}
               placeholder="João da Silva"
-              className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12"
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Placa <span className="text-ink-6 font-normal">(opcional)</span></label>
+          </FormField>
+          <FormField label="Placa" optional>
             <input
+              className="input font-mono uppercase"
               value={veiculoPlaca}
               onChange={(e) => setVeiculoPlaca(e.target.value.toUpperCase().slice(0, 8))}
               placeholder="ABC-1234"
-              className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 font-mono uppercase"
             />
-          </div>
+          </FormField>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">WhatsApp <span className="text-ink-6 font-normal">(opcional)</span></label>
+        <div className="field-row">
+          <FormField
+            label="WhatsApp"
+            optional
+            hint={clienteTelefone ? fmtPhone(clienteTelefone) : undefined}
+          >
             <input
+              className="input"
               value={clienteTelefone}
               onChange={(e) => setClienteTelefone(e.target.value)}
               placeholder="+5551999999999"
               type="tel"
-              className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12"
             />
-            {clienteTelefone && (
-              <span className="text-micro text-ink-7 font-mono">{fmtPhone(clienteTelefone)}</span>
-            )}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Mecânico <span className="text-ink-6 font-normal">(opcional)</span></label>
+          </FormField>
+          <FormField label="Mecânico" optional>
             <select
+              className="select"
               value={mecanicoId}
               onChange={(e) => setMecanicoId(e.target.value)}
-              className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12"
             >
               <option value="">— Não atribuído —</option>
               {mecanicos.filter((m) => m.ativo).map((m) => (
                 <option key={m.id} value={m.id}>{m.nome}</option>
               ))}
             </select>
-          </div>
+          </FormField>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">Observações <span className="text-ink-6 font-normal">(opcional)</span></label>
+        <FormField label="Observações" optional>
           <textarea
+            className="textarea"
             value={descricao}
             onChange={(e) => setDescricao(e.target.value)}
             placeholder="O que precisa ser feito, peças necessárias…"
             rows={3}
-            className="px-3 py-2 bg-surface border border-line rounded-md text-sm text-ink-12 resize-vertical focus:outline-none focus:border-ink-12"
           />
-        </div>
+        </FormField>
 
         {isEdit && (
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Status</label>
+          <FormField label="Status">
             <select
+              className="select"
               value={status}
               onChange={(e) => setStatus(e.target.value as AgendamentoStatus)}
-              className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12"
             >
               {Object.entries(STATUS_LABEL).map(([k, l]) => (
                 <option key={k} value={k}>{l}</option>
               ))}
             </select>
-          </div>
+          </FormField>
         )}
 
-        {error && <p className="text-caption text-red">{error}</p>}
-
-        <div className="flex justify-end gap-2 pt-2 border-t border-line-soft">
-          {onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              className="h-9 px-3 text-caption text-ink-7 hover:text-red rounded-md transition-colors mr-auto"
-            >
-              Apagar
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
-          >
-            {saving ? 'Salvando…' : isEdit ? 'Salvar' : 'Criar'}
-          </button>
-        </div>
+        {error && <p className="field__error">{error}</p>}
       </form>
-    </div>
+    </Modal>
   )
 }

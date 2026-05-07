@@ -45,7 +45,7 @@ export function NotificationBell() {
         ref={buttonRef}
         onClick={handleToggle}
         aria-label="Notificações"
-        className="relative w-9 h-9 flex items-center justify-center rounded-md hover:bg-surface-2 border border-transparent hover:border-line transition-colors text-ink-7 hover:text-ink-12"
+        className="relative w-9 h-control-lg flex items-center justify-center rounded-md hover:bg-surface-2 border border-transparent hover:border-line transition-colors text-ink-7 hover:text-ink-12"
       >
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />

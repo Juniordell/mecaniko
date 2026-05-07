@@ -40,7 +40,7 @@ export default function ClienteDetailPage() {
     <div className="p-4 md:p-7 max-w-2xl space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <div className="w-12 h-12 rounded-full bg-ink-12 text-white flex items-center justify-center text-lead font-semibold flex-shrink-0">
+        <div className="w-12 h-control-touch rounded-full bg-ink-12 text-white flex items-center justify-center text-lead font-semibold flex-shrink-0">
           {initials}
         </div>
         <div>
@@ -332,14 +332,14 @@ function NewVeiculoForm({
         <button
           type="button"
           onClick={onCancel}
-          className="h-8 px-3 text-caption text-ink-7 hover:text-ink-12"
+          className="h-control px-3 text-caption text-ink-7 hover:text-ink-12"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="h-8 px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
         >
           {saving ? 'Salvando…' : 'Salvar'}
         </button>

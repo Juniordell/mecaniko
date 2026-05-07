@@ -10,7 +10,7 @@ export function ClienteCard({ cliente }: ClienteCardProps) {
   const initials = cliente.nome.split(' ').map((p) => p[0]).slice(0, 2).join('')
   return (
     <div className="bg-surface border border-line rounded-lg p-4 hover:bg-bg transition-colors flex items-center gap-3">
-      <div className="w-8 h-8 rounded-full bg-ink-12 text-white flex items-center justify-center text-micro font-semibold flex-shrink-0">
+      <div className="w-8 h-control rounded-full bg-ink-12 text-white flex items-center justify-center text-micro font-semibold flex-shrink-0">
         {initials}
       </div>
       <div className="flex-1 min-w-0">

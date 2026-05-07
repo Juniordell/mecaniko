@@ -62,7 +62,7 @@ export function MecanicoSelect({ osId, mecanicoId, mecanicoNome, onAtribuir }: P
         <button
           onClick={open ? () => setOpen(false) : handleOpen}
           disabled={loading}
-          className="h-7 px-3 border border-line bg-surface text-caption font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50"
+          className="h-control-sm px-3 border border-line bg-surface text-caption font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50"
         >
           {loading ? '…' : open ? 'Fechar' : mecanicoId ? 'Trocar' : 'Atribuir'}
         </button>

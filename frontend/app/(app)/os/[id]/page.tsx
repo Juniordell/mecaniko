@@ -395,13 +395,13 @@ export default function OSDetailPage() {
             <div className="flex justify-end gap-2 pt-1">
               <button
                 onClick={() => { setShowAddForm(false); setItemError(null) }}
-                className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-lg hover:border-ink-12 transition-colors"
+                className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-lg hover:border-ink-12 transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleAddItem}
-                className="h-9 px-5 bg-ink-12 text-white text-body font-semibold rounded-lg hover:bg-black transition-colors"
+                className="h-control-lg px-5 bg-ink-12 text-white text-body font-semibold rounded-lg hover:bg-ink-12 transition-colors"
               >
                 Salvar
               </button>
@@ -468,13 +468,13 @@ export default function OSDetailPage() {
             <div className="flex justify-end gap-2 pt-1">
               <button
                 onClick={() => { setEditingItem(null); setItemError(null) }}
-                className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-lg hover:border-ink-12 transition-colors"
+                className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-lg hover:border-ink-12 transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleUpdateItem}
-                className="h-9 px-5 bg-ink-12 text-white text-body font-semibold rounded-lg hover:bg-black transition-colors"
+                className="h-control-lg px-5 bg-ink-12 text-white text-body font-semibold rounded-lg hover:bg-ink-12 transition-colors"
               >
                 Salvar
               </button>
@@ -562,7 +562,7 @@ export default function OSDetailPage() {
             <button
               onClick={handleSendAprovacao}
               disabled={sending}
-              className="w-full h-11 bg-ink-12 text-white text-section font-semibold rounded-xl hover:bg-black transition-colors disabled:opacity-50"
+              className="w-full h-control-touch bg-ink-12 text-white text-section font-semibold rounded-xl hover:bg-ink-12 transition-colors disabled:opacity-50"
             >
               {sending ? 'Enviando…' : 'Enviar para aprovação'}
             </button>
@@ -570,7 +570,7 @@ export default function OSDetailPage() {
           {os.status === 'aprovada' && (
             <button
               onClick={() => handleAction(() => iniciarOS(id), 'iniciar OS')}
-              className="w-full h-11 bg-blue text-white text-section font-semibold rounded-xl hover:bg-blue-700 transition-colors"
+              className="w-full h-control-touch bg-blue text-white text-section font-semibold rounded-xl hover:bg-blue-deep transition-colors"
             >
               Iniciar OS
             </button>
@@ -578,7 +578,7 @@ export default function OSDetailPage() {
           {os.status === 'em_andamento' && (
             <button
               onClick={() => handleAction(() => concluirOS(id), 'concluir OS')}
-              className="w-full h-11 bg-green text-white text-section font-semibold rounded-xl hover:bg-green-700 transition-colors"
+              className="w-full h-control-touch bg-green text-white text-section font-semibold rounded-xl hover:bg-green-deep transition-colors"
             >
               Concluir OS
             </button>
@@ -587,7 +587,7 @@ export default function OSDetailPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => handleAction(() => pagarOS(id), 'registrar pagamento')}
-                className="flex-1 h-11 bg-ink-12 text-white text-body font-semibold rounded-xl hover:bg-black transition-colors"
+                className="flex-1 h-control-touch bg-ink-12 text-white text-body font-semibold rounded-xl hover:bg-ink-12 transition-colors"
               >
                 Registrar pagamento
               </button>
@@ -601,7 +601,7 @@ export default function OSDetailPage() {
                     setActionError('Erro ao gerar Pix. Verifique a chave Pix nas configurações.')
                   }
                 }}
-                className="flex-1 h-11 border border-line bg-surface text-ink-12 text-body font-medium rounded-xl hover:border-ink-12 transition-colors"
+                className="flex-1 h-control-touch border border-line bg-surface text-ink-12 text-body font-medium rounded-xl hover:border-ink-12 transition-colors"
               >
                 Gerar Pix
               </button>
@@ -609,7 +609,7 @@ export default function OSDetailPage() {
           )}
           {os.status === 'pago' && (
             <div className="rounded-xl bg-green-soft border border-green/20 p-4 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-green/15 flex items-center justify-center text-green font-bold shrink-0">
+              <div className="w-8 h-control rounded-full bg-green/15 flex items-center justify-center text-green font-bold shrink-0">
                 ✓
               </div>
               <div>
@@ -645,7 +645,7 @@ export default function OSDetailPage() {
                   setActionError(`Falha ao cancelar OS: ${String(err)}`)
                 }
               }}
-              className="w-full h-9 text-caption font-medium text-ink-7 hover:text-red border border-line bg-surface rounded-lg hover:border-red transition-colors"
+              className="w-full h-control-lg text-caption font-medium text-ink-7 hover:text-red border border-line bg-surface rounded-lg hover:border-red transition-colors"
             >
               Cancelar OS
             </button>
@@ -692,7 +692,7 @@ function DocumentosRow({ os }: { os: OrdemServico }) {
           onClick={() => dl('orc')}
           disabled={!hasItems || busy !== null}
           title={!hasItems ? 'Adicione pelo menos um item para gerar o orçamento' : ''}
-          className="h-9 px-3.5 text-caption font-medium border border-line bg-surface text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+          className="h-control-lg px-3.5 text-caption font-medium border border-line bg-surface text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -704,7 +704,7 @@ function DocumentosRow({ os }: { os: OrdemServico }) {
           <button
             onClick={() => dl('rec')}
             disabled={busy !== null}
-            className="h-9 px-3.5 text-caption font-medium border border-line bg-surface text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="h-control-lg px-3.5 text-caption font-medium border border-line bg-surface text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
@@ -797,7 +797,7 @@ function DescontoCard({
         <button
           onClick={save}
           disabled={saving}
-          className="h-control-lg px-4 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-control-lg px-4 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
         >
           {saving ? 'Salvando…' : 'Salvar'}
         </button>

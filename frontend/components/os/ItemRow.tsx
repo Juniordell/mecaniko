@@ -44,14 +44,14 @@ export function ItemRow({ item, onEdit, onDelete, editable }: ItemRowProps) {
         <div className="shrink-0 flex gap-1 opacity-50 group-hover:opacity-100 transition-opacity">
           <button
             onClick={() => onEdit(item)}
-            className="h-7 px-2.5 text-micro font-medium text-ink-7 rounded-md hover:bg-surface hover:text-ink-12 border border-transparent hover:border-line transition-all"
+            className="h-control-sm px-2.5 text-micro font-medium text-ink-7 rounded-md hover:bg-surface hover:text-ink-12 border border-transparent hover:border-line transition-all"
           >
             Editar
           </button>
           <button
             onClick={() => onDelete(item.id)}
             aria-label="Excluir"
-            className="h-7 w-7 text-sm text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center"
+            className="h-control-sm w-7 text-sm text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center"
           >
             ×
           </button>

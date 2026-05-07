@@ -219,7 +219,7 @@ export default function EstoquePage() {
                 <button
                   onClick={() => adjust(p, -1)}
                   disabled={busyId === p.id || p.quantidade === 0}
-                  className="h-7 w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
+                  className="h-control-sm w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
                   title="Diminuir"
                 >
                   −
@@ -227,14 +227,14 @@ export default function EstoquePage() {
                 <button
                   onClick={() => adjust(p, 1)}
                   disabled={busyId === p.id}
-                  className="h-7 w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
+                  className="h-control-sm w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
                   title="Adicionar"
                 >
                   +
                 </button>
                 <button
                   onClick={() => { setEditing(p); setShowForm(true) }}
-                  className="h-7 px-2 text-micro text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
+                  className="h-control-sm px-2 text-micro text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
                 >
                   Editar
                 </button>
@@ -242,7 +242,7 @@ export default function EstoquePage() {
                   onClick={() => handleDelete(p)}
                   disabled={busyId === p.id}
                   aria-label="Apagar"
-                  className="h-7 w-7 text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center disabled:opacity-50"
+                  className="h-control-sm w-7 text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center disabled:opacity-50"
                 >
                   ×
                 </button>
@@ -407,14 +407,14 @@ function PecaForm({
         <button
           type="button"
           onClick={onCancel}
-          className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
+          className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
         >
           {saving ? 'Salvando…' : isEdit ? 'Salvar' : 'Adicionar'}
         </button>

@@ -145,7 +145,7 @@ export function CommandSearch() {
                         onClick={() => handleSelect(`/clientes/${c.id}`)}
                         className="w-full text-left px-3 py-2.5 hover:bg-surface-2 transition-colors flex items-center gap-3"
                       >
-                        <div className="w-7 h-7 rounded-full bg-ink-12 text-white flex items-center justify-center text-meta font-bold shrink-0">
+                        <div className="w-7 h-control-sm rounded-full bg-ink-12 text-white flex items-center justify-center text-meta font-bold shrink-0">
                           {initials}
                         </div>
                         <div className="min-w-0 flex-1">

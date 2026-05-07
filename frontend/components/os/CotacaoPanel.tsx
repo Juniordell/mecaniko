@@ -85,7 +85,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
         <button
           onClick={handleSearch}
           disabled={loading}
-          className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
         >
           {loading ? <Spinner size="sm" /> : 'Cotar'}
         </button>
@@ -133,7 +133,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
                     </button>
                     <button
                       onClick={() => setPedidoTarget(result)}
-                      className="text-xs rounded-md bg-ink-12 text-white px-3 py-1.5 hover:bg-black transition-colors"
+                      className="text-xs rounded-md bg-ink-12 text-white px-3 py-1.5 hover:bg-ink-12 transition-colors"
                     >
                       Pedir
                     </button>
@@ -320,14 +320,14 @@ function PedirModal({
           <button
             onClick={onClose}
             disabled={sending}
-            className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50"
+            className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             onClick={submit}
             disabled={sending}
-            className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+            className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
           >
             {sending ? 'Enviando…' : 'Enviar pedido'}
           </button>

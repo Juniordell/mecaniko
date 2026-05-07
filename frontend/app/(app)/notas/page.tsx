@@ -124,7 +124,7 @@ export default function NotasPage() {
                   <button
                     onClick={() => baixarRecibo(o)}
                     disabled={busyId === o.id}
-                    className="h-7 px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
+                    className="h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
                   >
                     {busyId === o.id ? 'Gerando…' : 'Recibo (PDF)'}
                   </button>
@@ -133,7 +133,7 @@ export default function NotasPage() {
                       href={o.nfse_pdf_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-7 px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-black transition-colors inline-flex items-center"
+                      className="h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-ink-12 transition-colors inline-flex items-center"
                     >
                       NFS-e
                     </a>
@@ -170,7 +170,7 @@ export default function NotasPage() {
                   <button
                     onClick={() => baixarRecibo(o)}
                     disabled={busyId === o.id}
-                    className="flex-1 h-8 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 disabled:opacity-50"
+                    className="flex-1 h-control text-micro font-medium rounded-md border border-line bg-surface text-ink-12 disabled:opacity-50"
                   >
                     {busyId === o.id ? 'Gerando…' : 'Recibo (PDF)'}
                   </button>
@@ -179,7 +179,7 @@ export default function NotasPage() {
                       href={o.nfse_pdf_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 h-8 text-micro font-medium rounded-md bg-ink-12 text-white inline-flex items-center justify-center"
+                      className="flex-1 h-control text-micro font-medium rounded-md bg-ink-12 text-white inline-flex items-center justify-center"
                     >
                       NFS-e
                     </a>

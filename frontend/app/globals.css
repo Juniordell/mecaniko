@@ -524,10 +524,17 @@ body {
 }
 
 /* DRAWER (mobile-first: full-screen on mobile, 480px on desktop) */
-.drawer-bg {
+.drawer-bg, .modal-bg {
   position: fixed; inset: 0;
   background: rgba(28,31,35,0.4); backdrop-filter: blur(2px);
   z-index: 50; animation: fade .15s ease-out;
+}
+.modal-bg {
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 0;
+}
+@media (min-width: 768px) {
+  .modal-bg { align-items: center; padding: 32px; }
 }
 .drawer {
   position: fixed; top: 0; right: 0; bottom: 0;
@@ -538,8 +545,50 @@ body {
   animation: slide-in .25s cubic-bezier(.2,.8,.2,1);
 }
 @media (min-width: 768px) { .drawer { width: 480px; } }
+.modal {
+  position: relative;
+  background: var(--surface); box-shadow: var(--shadow-xl);
+  z-index: 51;
+  display: flex; flex-direction: column;
+  width: 100%;
+  max-height: 90vh;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  animation: slide-up .25s cubic-bezier(.2,.8,.2,1);
+}
+.modal--sm { max-width: 100%; }
+.modal--lg { max-width: 100%; }
+@media (min-width: 768px) {
+  .modal {
+    max-width: 480px;
+    border-radius: var(--r-lg);
+    max-height: calc(100vh - 64px);
+    animation: slide-down .2s cubic-bezier(.2,.8,.2,1);
+  }
+  .modal--sm { max-width: 380px; }
+  .modal--lg { max-width: 640px; }
+}
+.modal__head {
+  padding: 14px 18px; border-bottom: 1px solid var(--line);
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.modal__title {
+  font-size: 14px; font-weight: 650; color: var(--ink-12);
+  letter-spacing: -0.012em;
+}
+.modal__sub {
+  font-size: 11.5px; color: var(--ink-7); margin-top: 2px;
+}
+.modal__body { padding: 18px; overflow-y: auto; }
+.modal__foot {
+  padding: 12px 18px; border-top: 1px solid var(--line);
+  display: flex; gap: 8px; align-items: center; justify-content: flex-end;
+  background: var(--surface-2);
+  flex-wrap: wrap;
+}
 @keyframes fade { from { opacity: 0; } }
 @keyframes slide-in { from { transform: translateX(100%); } }
+@keyframes slide-up { from { transform: translateY(100%); } }
+@keyframes slide-down { from { transform: translateY(-12px); opacity: 0; } }
 
 .drawer__head {
   padding: 16px 20px; border-bottom: 1px solid var(--line);
@@ -690,6 +739,10 @@ body {
   letter-spacing: -0.005em;
 }
 .field__hint { font-size: 11px; color: var(--ink-7); margin-top: -1px; }
+.field__error { font-size: 11px; color: var(--red); margin-top: -1px; font-weight: 550; }
+.field__optional { color: var(--ink-6); font-weight: 500; font-size: 11px; }
+.field--inline { flex-direction: row; align-items: center; gap: 12px; margin-bottom: 10px; }
+.field--inline .field__label { min-width: 100px; }
 .input, .select, .textarea {
   height: 36px; padding: 0 11px;
   background: var(--surface); border: 1px solid var(--line);

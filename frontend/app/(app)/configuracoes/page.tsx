@@ -46,7 +46,7 @@ function SaveRow({ saving, saved, error }: { saving: boolean; saved: boolean; er
       <button
         type="submit"
         disabled={saving}
-        className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+        className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
       >
         {saving ? 'Salvando…' : 'Salvar alterações'}
       </button>
@@ -208,7 +208,7 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
                   type="button"
                   onClick={() => toggleDia(num)}
                   className={
-                    'h-9 px-3 text-caption font-semibold rounded-md border transition-colors ' +
+                    'h-control-lg px-3 text-caption font-semibold rounded-md border transition-colors ' +
                     (active
                       ? 'bg-ink-12 text-white border-ink-12'
                       : 'bg-surface text-ink-7 border-line hover:border-ink-12 hover:text-ink-12')
@@ -404,7 +404,7 @@ function EquipeTab() {
         </div>
         <button
           onClick={() => setShowForm(v => !v)}
-          className="h-8 px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-black transition-colors"
+          className="h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors"
         >
           + Adicionar
         </button>
@@ -438,10 +438,10 @@ function EquipeTab() {
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setShowForm(false)} className="h-8 px-3 text-caption text-ink-7 hover:text-ink-12 rounded-md transition-colors">
+            <button type="button" onClick={() => setShowForm(false)} className="h-control px-3 text-caption text-ink-7 hover:text-ink-12 rounded-md transition-colors">
               Cancelar
             </button>
-            <button type="submit" disabled={adding} className="h-8 px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
+            <button type="submit" disabled={adding} className="h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50">
               {adding ? 'Adicionando…' : 'Adicionar'}
             </button>
           </div>
@@ -472,7 +472,7 @@ function EquipeTab() {
                   </div>
                   <div className="flex gap-2 justify-end">
                     <button type="button" onClick={() => setEditId(null)} className="text-caption text-ink-7 hover:text-ink-12 transition-colors px-2 py-1">Cancelar</button>
-                    <button type="button" onClick={() => saveEdit(m.id)} disabled={saving} className="h-7 px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
+                    <button type="button" onClick={() => saveEdit(m.id)} disabled={saving} className="h-control-sm px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50">
                       {saving ? 'Salvando…' : 'Salvar'}
                     </button>
                   </div>
@@ -599,7 +599,7 @@ function FornecedoresTab() {
         {!showForm && (
           <button
             onClick={() => setShowForm(true)}
-            className="h-9 px-3.5 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors"
+            className="h-control-lg px-3.5 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors"
           >
             + Novo fornecedor
           </button>
@@ -647,14 +647,14 @@ function FornecedoresTab() {
             <button
               type="button"
               onClick={() => { setShowForm(false); setNewNome(''); setNewWhatsapp(''); setNewEsp('') }}
-              className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
+              className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={adding}
-              className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+              className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
             >
               {adding ? 'Salvando…' : 'Salvar'}
             </button>
@@ -696,13 +696,13 @@ function FornecedoresTab() {
                   <div className="flex justify-end gap-2">
                     <button
                       onClick={() => setEditing(null)}
-                      className="h-8 px-3 border border-line bg-surface text-caption text-ink-12 rounded-md hover:border-ink-12 transition-colors"
+                      className="h-control px-3 border border-line bg-surface text-caption text-ink-12 rounded-md hover:border-ink-12 transition-colors"
                     >
                       Cancelar
                     </button>
                     <button
                       onClick={saveEdit}
-                      className="h-8 px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-black transition-colors"
+                      className="h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors"
                     >
                       Salvar
                     </button>
@@ -720,13 +720,13 @@ function FornecedoresTab() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       onClick={() => setEditing(f)}
-                      className="h-7 px-2.5 text-micro text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
+                      className="h-control-sm px-2.5 text-micro text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
                     >
                       Editar
                     </button>
                     <button
                       onClick={() => toggleAtivo(f)}
-                      className="h-7 px-2.5 text-micro text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
+                      className="h-control-sm px-2.5 text-micro text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
                     >
                       {f.ativo ? 'Desativar' : 'Ativar'}
                     </button>
@@ -782,7 +782,7 @@ function IntegrationCard({
     >
       <div className="flex items-start gap-3">
         <div
-          className="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-white"
+          className="shrink-0 w-10 h-control-lg rounded-lg flex items-center justify-center text-white"
           style={{ background: iconBg }}
         >
           {icon}
@@ -843,7 +843,7 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
+        className="flex items-center gap-1.5 h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M22 2 11 13" />
@@ -868,7 +868,7 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
         <button
           onClick={send}
           disabled={sending}
-          className="h-control-lg px-4 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50 shrink-0"
+          className="h-control-lg px-4 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50 shrink-0"
         >
           {sending ? 'Enviando…' : 'Enviar'}
         </button>
@@ -927,7 +927,7 @@ function TestNFSePanel({ disabled }: { disabled: boolean }) {
         onClick={send}
         disabled={disabled || sending}
         title={disabled ? 'Configure FOCUS_NFE_TOKEN e os dados fiscais primeiro' : ''}
-        className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex items-center gap-1.5 h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="20 6 9 17 4 12" />
@@ -1102,7 +1102,7 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
           <TestNFSePanel disabled={nfseMode === 'pending' || nfseMode === 'ready'} />
           <button
             onClick={onGoToFiscal}
-            className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
+            className="flex items-center gap-1.5 h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
           >
             Configurar →
           </button>
@@ -1137,7 +1137,7 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
         >
           <button
             onClick={onGoToFiscal}
-            className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
+            className="flex items-center gap-1.5 h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
           >
             Configurar →
           </button>
@@ -1393,7 +1393,7 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
             setCreatedKey(null)
             setError(null)
           }}
-          className="h-9 px-3 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black"
+          className="h-control-lg px-3 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12"
         >
           {showInvite ? 'Cancelar' : 'Convidar usuário'}
         </button>
@@ -1472,7 +1472,7 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
             <button
               type="submit"
               disabled={busy}
-              className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black disabled:opacity-50"
+              className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 disabled:opacity-50"
             >
               {busy ? 'Criando…' : 'Criar usuário'}
             </button>
@@ -1503,7 +1503,7 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
                   <td className="px-3 py-2 text-ink-9">{u.email}</td>
                   <td className="px-3 py-2">
                     <select
-                      className="h-7 px-2 bg-surface border border-line rounded text-caption"
+                      className="h-control-sm px-2 bg-surface border border-line rounded text-caption"
                       value={u.role}
                       onChange={(e) =>
                         changeRole(u, e.target.value as import('@/lib/api').UserRole)
@@ -1530,21 +1530,21 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
                   <td className="px-3 py-2 text-right space-x-1">
                     <button
                       onClick={() => toggleAtivo(u)}
-                      className="h-7 px-2 text-micro border border-line rounded hover:bg-surface-2"
+                      className="h-control-sm px-2 text-micro border border-line rounded hover:bg-surface-2"
                       title={u.ativo ? 'Desativar' : 'Ativar'}
                     >
                       {u.ativo ? 'Desativar' : 'Ativar'}
                     </button>
                     <button
                       onClick={() => regen(u)}
-                      className="h-7 px-2 text-micro border border-line rounded hover:bg-surface-2"
+                      className="h-control-sm px-2 text-micro border border-line rounded hover:bg-surface-2"
                       title="Gerar nova chave de API"
                     >
                       Nova chave
                     </button>
                     <button
                       onClick={() => remove(u)}
-                      className="h-7 px-2 text-micro border border-line rounded text-red hover:bg-red-soft"
+                      className="h-control-sm px-2 text-micro border border-line rounded text-red hover:bg-red-soft"
                     >
                       Excluir
                     </button>
@@ -1631,7 +1631,7 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
             key={k}
             onClick={() => setFilter(k)}
             className={
-              'h-7 px-3 text-caption rounded-full border transition-colors ' +
+              'h-control-sm px-3 text-caption rounded-full border transition-colors ' +
               (filter === k
                 ? 'bg-ink-12 text-white border-ink-12'
                 : 'bg-surface text-ink-9 border-line hover:bg-surface-2')
