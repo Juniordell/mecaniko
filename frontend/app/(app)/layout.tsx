@@ -14,6 +14,7 @@ import {
   getAllPedidos,
   type OficinaMeResponse,
 } from '@/lib/api'
+import { useHealth, type HealthState } from '@/hooks/useHealth'
 
 const PAGE_LABELS: Record<string, string> = {
   os: 'Workflow',
@@ -23,15 +24,36 @@ const PAGE_LABELS: Record<string, string> = {
   configuracoes: 'Configurações',
 }
 
-function DesktopCrumb({ pathname, workshopName }: { pathname: string; workshopName: string }) {
+const HEALTH_LABEL: Record<HealthState, string> = {
+  unknown: 'Conectando…',
+  ok: 'Sincronizado',
+  degraded: 'Sincronização lenta',
+  offline: 'Sem conexão',
+}
+
+function DesktopCrumb({
+  pathname,
+  workshopName,
+  health,
+}: {
+  pathname: string
+  workshopName: string
+  health: HealthState
+}) {
   const seg = pathname.split('/').filter(Boolean)[0] ?? 'os'
   const label = PAGE_LABELS[seg] ?? 'Workflow'
+  const chipClass =
+    health === 'ok'
+      ? 'crumb__chip'
+      : health === 'unknown'
+      ? 'crumb__chip crumb__chip--mute'
+      : 'crumb__chip crumb__chip--warn'
   return (
     <div className="crumb" style={{ minWidth: 0, flexShrink: 0 }}>
       <span style={{ color: 'var(--ink-7)' }}>{workshopName}</span>
       <span className="crumb__sep">/</span>
       <span className="crumb__cur">{label}</span>
-      <span className="crumb__chip">Sincronizado</span>
+      <span className={chipClass}>{HEALTH_LABEL[health]}</span>
     </div>
   )
 }
@@ -41,6 +63,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const [me, setMe] = useState<OficinaMeResponse | null>(null)
   const [counts, setCounts] = useState<{ os?: number; pedidos?: number; clientes?: number }>({})
+  const { state: healthState } = useHealth()
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -100,7 +123,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               gap: 12,
             }}
           >
-            <DesktopCrumb pathname={pathname} workshopName={workshopName} />
+            <DesktopCrumb pathname={pathname} workshopName={workshopName} health={healthState} />
             <CommandSearch />
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <button className="icon-btn" title="Agenda">

@@ -768,6 +768,14 @@ body {
 .crumb__chip::before {
   content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--green);
 }
+.crumb__chip--warn {
+  background: var(--red-soft); color: var(--red-deep);
+}
+.crumb__chip--warn::before { background: var(--red); }
+.crumb__chip--mute {
+  background: var(--ink-2); color: var(--ink-8);
+}
+.crumb__chip--mute::before { background: var(--ink-6); }
 .topbar__cmd {
   flex: 1; max-width: 380px; margin: 0 auto;
   display: flex; align-items: center; gap: 8px;
