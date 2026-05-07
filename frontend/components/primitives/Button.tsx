@@ -2,7 +2,7 @@
 
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
-type Variant = 'primary' | 'accent' | 'ghost' | 'quiet'
+type Variant = 'primary' | 'accent' | 'ghost' | 'quiet' | 'danger' | 'danger-quiet'
 type Size = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -28,6 +28,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  * - accent: gold (rare, "active state" semantics)
  * - ghost: bordered surface, neutral CTA
  * - quiet: text-only, secondary action
+ * - danger: solid red CTA (destructive primary, e.g. "Apagar")
+ * - danger-quiet: text-only red on hover (destructive secondary)
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {

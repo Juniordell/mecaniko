@@ -7,7 +7,7 @@ import {
   deletarAgendamento,
 } from '@/lib/api'
 import { useAgenda, mutateAgenda, useMecanicos } from '@/lib/cache'
-import { Icon, fmtPhone } from '@/components/primitives/Design'
+import { Icon, fmtPhone, fmtDateBR } from '@/components/primitives/Design'
 import { Modal } from '@/components/primitives/Modal'
 import { Button } from '@/components/primitives/Button'
 import { FormField } from '@/components/primitives/FormField'
@@ -54,12 +54,8 @@ function addDays(d: Date, n: number): Date {
   return r
 }
 
-function fmtDateBR(d: Date) {
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-}
-
 function fmtTime(d: Date) {
-  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  return fmtDateBR(d, 'time')
 }
 
 function isoLocal(d: Date) {
@@ -502,11 +498,11 @@ function AgendamentoModal({
         <>
           {onDelete && (
             <Button
-              variant="quiet"
+              variant="danger-quiet"
               size="sm"
               type="button"
               onClick={onDelete}
-              className="mr-auto text-red hover:text-red-deep"
+              className="mr-auto"
             >
               Apagar
             </Button>

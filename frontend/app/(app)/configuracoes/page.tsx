@@ -25,6 +25,7 @@ import {
   SkeletonIntegrations,
 } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { fmtDateBR } from '@/components/primitives/Design'
 
 type Section = 'oficina' | 'fiscal' | 'equipe' | 'usuarios' | 'fornecedores' | 'integracoes' | 'conta' | 'atividade'
 
@@ -1796,15 +1797,7 @@ const ACTION_LABELS: Record<string, string> = {
   'user.key_regenerated': 'Chave regenerada',
 }
 
-function fmtRelative(iso: string): string {
-  const d = new Date(iso)
-  const diff = (Date.now() - d.getTime()) / 1000
-  if (diff < 60) return 'agora'
-  if (diff < 3600) return `há ${Math.floor(diff / 60)} min`
-  if (diff < 86400) return `há ${Math.floor(diff / 3600)} h`
-  if (diff < 604800) return `há ${Math.floor(diff / 86400)} d`
-  return d.toLocaleDateString('pt-BR')
-}
+const fmtRelative = (iso: string): string => fmtDateBR(iso, 'relative')
 
 function AtividadeTab({ me }: { me: OficinaMeResponse }) {
   const [entries, setEntries] = useState<import('@/lib/api').AuditLogEntry[]>([])

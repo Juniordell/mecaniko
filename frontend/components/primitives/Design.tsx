@@ -41,6 +41,63 @@ export const fmtBRshort = (n: number | string | null | undefined): string => {
   return 'R$ ' + raw.toLocaleString('pt-BR')
 }
 
+type DateInput = string | number | Date | null | undefined
+type DateMode = 'short' | 'medium' | 'long' | 'monthYear' | 'time' | 'datetime' | 'relative'
+
+const _toDate = (raw: DateInput): Date | null => {
+  if (raw === null || raw === undefined || raw === '') return null
+  const d = raw instanceof Date ? raw : new Date(raw)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/**
+ * Canonical Brazilian date formatter. Modes:
+ *   short    → 04/05            (no year)
+ *   medium   → 04 mai 2026
+ *   long     → segunda, 04 de maio de 2026
+ *   monthYear→ maio 2026
+ *   time     → 14:30
+ *   datetime → 04/05 14:30
+ *   relative → "agora", "há 5 min", "ontem", "há 3 d", or fallback medium
+ */
+export const fmtDateBR = (raw: DateInput, mode: DateMode = 'short'): string => {
+  const d = _toDate(raw)
+  if (!d) return '—'
+  switch (mode) {
+    case 'short':
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+    case 'medium':
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+    case 'long':
+      return d.toLocaleDateString('pt-BR', {
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })
+    case 'monthYear':
+      return d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+    case 'time':
+      return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    case 'datetime':
+      return (
+        d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) +
+        ' ' +
+        d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      )
+    case 'relative': {
+      const diffSec = (Date.now() - d.getTime()) / 1000
+      if (diffSec < 0) return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+      if (diffSec < 60) return 'agora'
+      if (diffSec < 3600) return `há ${Math.floor(diffSec / 60)} min`
+      if (diffSec < 86400) return `há ${Math.floor(diffSec / 3600)} h`
+      if (diffSec < 172800) return 'ontem'
+      if (diffSec < 604800) return `há ${Math.floor(diffSec / 86400)} d`
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+    }
+  }
+}
+
 /**
  * Format a Brazilian phone number for display.
  * Accepts E.164 (+5511999999999), DDI-less (11999999999), or already-formatted.
@@ -65,7 +122,7 @@ export const fmtPhone = (raw: string | null | undefined): string => {
 
 interface AvatarProps {
   name: string | null | undefined
-  size?: 'xs' | 'sm' | 'md' | 'default'
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'default'
   className?: string
 }
 

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { updateCliente, criarVeiculo } from '@/lib/api'
 import { useCliente, useOSList, mutateOSList } from '@/lib/cache'
 import { Skeleton } from '@/components/primitives/Skeleton'
-import { fmtPhone, fmtBRshort } from '@/components/primitives/Design'
+import { Avatar, fmtPhone, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
 import type { ClienteDetalhe, OrdemServico } from '@/lib/types'
 
 const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
@@ -47,15 +47,11 @@ export default function ClienteDetailPage() {
   if (error) return <div className="p-8 text-sm text-red">Erro: {error}</div>
   if (!cliente) return null
 
-  const initials = cliente.nome.split(' ').map((p) => p[0]).slice(0, 2).join('')
-
   return (
     <div className="p-4 md:p-7 max-w-2xl space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <div className="w-12 h-control-touch rounded-full bg-ink-12 text-white flex items-center justify-center text-lead font-semibold flex-shrink-0">
-          {initials}
-        </div>
+        <Avatar name={cliente.nome} size="xl" />
         <div>
           <h1 className="text-h1 font-bold text-ink-12 tracking-tight">{cliente.nome}</h1>
           <p className="text-body text-ink-7 font-mono">{fmtPhone(cliente.telefone)}</p>
@@ -196,7 +192,7 @@ function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
     cancelada: 'Cancelada',
   }
   const fmtDate = (iso: string) =>
-    new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
+    fmtDateBR(iso, 'short')
 
   // Compute warranty-active items: garantia_meses set + criado_em + months > now
   const now = Date.now()
@@ -223,7 +219,7 @@ function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
           <div className="space-y-1">
             {warrantyActive.map((w, i) => (
               <p key={i} className="text-caption text-green-deep">
-                {w.descricao} (OS {w.os}) — até {w.validUntil.toLocaleDateString('pt-BR')}
+                {w.descricao} (OS {w.os}) — até {fmtDateBR(w.validUntil, 'medium')}
               </p>
             ))}
           </div>

@@ -5,17 +5,11 @@ import Link from 'next/link'
 import { downloadReciboPdf } from '@/lib/api'
 import { useOSList } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
-import { fmtBR } from '@/components/primitives/Design'
+import { fmtBR, fmtDateBR } from '@/components/primitives/Design'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import type { OrdemServico } from '@/lib/types'
 
-const fmtDate = (iso: string | null) => {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
-}
+const fmtDate = (iso: string | null) => fmtDateBR(iso, 'medium')
 
 export default function NotasPage() {
   const { data: orders = [], isLoading, error: loadError } = useOSList()
@@ -57,7 +51,11 @@ export default function NotasPage() {
       {loading && <SkeletonList rows={5} cols={6} />}
 
       {!loading && pagas.length === 0 && (
-        <div className="empty">Nenhuma OS paga ainda.</div>
+        <EmptyState
+          icon={EmptyIcon.inbox}
+          title="Nenhuma OS paga ainda"
+          description="Quando uma ordem for finalizada e paga, ela aparece aqui pronta para gerar recibo ou NFS-e."
+        />
       )}
 
       {!loading && pagas.length > 0 && (

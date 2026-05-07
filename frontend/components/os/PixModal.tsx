@@ -1,5 +1,6 @@
 export type { PixResponse } from '@/lib/types'
 import type { PixResponse } from '@/lib/types'
+import { useToast } from '@/components/primitives/Toast'
 
 interface PixModalProps {
   open: boolean
@@ -8,7 +9,17 @@ interface PixModalProps {
 }
 
 export function PixModal({ open, onClose, pix }: PixModalProps) {
+  const toast = useToast()
   if (!open || pix === null) return null
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(pix.pix_copia_cola)
+      toast.success('Código Pix copiado', 'Agora é só colar no WhatsApp.')
+    } catch {
+      toast.error('Não foi possível copiar', 'Selecione e copie manualmente.')
+    }
+  }
 
   return (
     <div data-testid="pix-modal" className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
@@ -20,7 +31,7 @@ export function PixModal({ open, onClose, pix }: PixModalProps) {
         />
         <code className="block text-xs break-all">{pix.pix_copia_cola}</code>
         <button
-          onClick={() => navigator.clipboard.writeText(pix.pix_copia_cola)}
+          onClick={copy}
           className="w-full bg-surface-2 text-ink-12 font-semibold py-2 rounded"
         >
           Copiar código

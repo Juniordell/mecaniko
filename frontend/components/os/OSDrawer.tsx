@@ -8,19 +8,12 @@ import {
   Icon,
   StatusBadge,
   fmtBR,
+  fmtDateBR,
 } from '@/components/primitives/Design'
 import { formatPlaca, timeSinceLong as timeSince } from '@/lib/os-format'
 import type { OrdemServico } from '@/lib/types'
 
-const fmtDate = (iso: string | null) => {
-  if (!iso) return ''
-  return new Date(iso).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+const fmtDate = (iso: string | null) => fmtDateBR(iso, 'datetime')
 
 interface OSDrawerProps {
   osId: string | null

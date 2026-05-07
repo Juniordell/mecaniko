@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useDashboard, useMe } from '@/lib/cache'
 import { SkeletonKpiGrid } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
-import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort } from '@/components/primitives/Design'
+import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
 import { listarAuditLog, type AuditLogEntry } from '@/lib/api'
 
 const fmtRelative = (iso: string | null): string => {
@@ -144,7 +144,7 @@ export default function DashboardPage() {
   if (!data) return null
 
   const periodoDate = new Date(data.periodo_inicio)
-  const mesNome = periodoDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+  const mesNome = fmtDateBR(periodoDate, 'monthYear')
 
   const mesAtual = parseFloat(data.faturamento_mes)
   const mesAnt = parseFloat(data.faturamento_mes_anterior)
@@ -235,11 +235,7 @@ export default function DashboardPage() {
   ]
   const maxPipe = Math.max(...pipeline.map((p) => p.n), 1)
 
-  const today = new Date().toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  })
+  const today = fmtDateBR(new Date(), 'long')
 
   return (
     <div className="content">

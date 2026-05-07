@@ -109,6 +109,8 @@ body {
 .avatar--xs { width: 20px; height: 20px; font-size: 9px; }
 .avatar--sm { width: 24px; height: 24px; font-size: 10px; }
 .avatar--md { width: 32px; height: 32px; font-size: 11.5px; }
+.avatar--lg { width: 40px; height: 40px; font-size: 14px; letter-spacing: -0.015em; }
+.avatar--xl { width: 56px; height: 56px; font-size: 18px; letter-spacing: -0.02em; font-weight: 650; }
 .avatar.t-1 { background: linear-gradient(135deg, #2563EB, #1E40AF); }
 .avatar.t-2 { background: linear-gradient(135deg, #DC2626, #991B1B); }
 .avatar.t-3 { background: linear-gradient(135deg, #16A34A, #14532D); }
@@ -147,6 +149,15 @@ body {
 .btn--ghost:hover { background: var(--ink-1); border-color: var(--ink-4); }
 .btn--quiet { color: var(--ink-8); background: transparent; }
 .btn--quiet:hover { background: var(--ink-2); color: var(--ink-11); }
+.btn--danger {
+  background: var(--red); color: #fff; font-weight: 600;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 1px 2px rgba(220,38,38,0.25);
+}
+.btn--danger:hover { background: var(--red-deep); }
+.btn--danger-quiet { color: var(--ink-7); background: transparent; }
+.btn--danger-quiet:hover {
+  background: var(--red-soft); color: var(--red-deep);
+}
 .btn--lg { height: 38px; padding: 0 16px; font-size: 13.5px; }
 .btn--sm { height: 26px; padding: 0 9px; font-size: 11.5px; gap: 5px; border-radius: var(--r-md); }
 .btn--block { width: 100%; justify-content: center; }
@@ -998,6 +1009,75 @@ button, a, [role="button"], input, select, textarea, label[for] {
 @keyframes mk-dot {
   0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
   30% { opacity: 1; transform: translateY(-2px); }
+}
+
+/* TOAST / SNACKBAR — bottom-right on desktop, bottom-center on mobile */
+.mk-toast-viewport {
+  position: fixed;
+  z-index: 100;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  right: 16px;
+  display: flex; flex-direction: column-reverse; gap: 10px;
+  pointer-events: none;
+  max-width: calc(100vw - 32px);
+}
+@media (max-width: 767px) {
+  .mk-toast-viewport {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    left: 16px; right: 16px;
+    align-items: center;
+  }
+}
+.mk-toast {
+  pointer-events: auto;
+  display: flex; align-items: flex-start; gap: 10px;
+  min-width: 260px; max-width: 380px;
+  padding: 11px 12px 11px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-lg);
+  font-size: 12.5px;
+  color: var(--ink-11);
+  animation: mk-toast-in .22s cubic-bezier(.2,.8,.2,1);
+}
+@media (max-width: 767px) {
+  .mk-toast { width: 100%; max-width: 480px; }
+}
+.mk-toast--success { border-left-color: var(--green); }
+.mk-toast--error   { border-left-color: var(--red); }
+.mk-toast--info    { border-left-color: var(--blue); }
+.mk-toast__icon {
+  flex-shrink: 0;
+  width: 22px; height: 22px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+}
+.mk-toast--success .mk-toast__icon { background: var(--green-soft); color: var(--green-deep); }
+.mk-toast--error   .mk-toast__icon { background: var(--red-soft); color: var(--red-deep); }
+.mk-toast--info    .mk-toast__icon { background: var(--blue-soft); color: var(--blue-deep); }
+.mk-toast__body { flex: 1; min-width: 0; }
+.mk-toast__msg {
+  font-weight: 600; color: var(--ink-12); letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+.mk-toast__detail {
+  margin-top: 2px;
+  color: var(--ink-7); font-size: 11.5px; line-height: 1.4;
+}
+.mk-toast__close {
+  flex-shrink: 0;
+  width: 22px; height: 22px;
+  border: 0; background: transparent; cursor: pointer;
+  color: var(--ink-7); border-radius: var(--r-sm);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: inherit; transition: background .12s, color .12s;
+}
+.mk-toast__close:hover { background: var(--ink-2); color: var(--ink-11); }
+@keyframes mk-toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
 }
 
 /* EMPTY STATE — illustrated container for "no data yet" pages */

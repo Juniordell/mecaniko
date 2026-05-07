@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { criarDespesa, deletarDespesa } from '@/lib/api'
 import { useDashboard, useDespesas, mutateDespesas } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
-import { fmtBR, fmtBRshort, Icon } from '@/components/primitives/Design'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { fmtBR, fmtBRshort, fmtDateBR, Icon } from '@/components/primitives/Design'
 import type { DespesaCategoria } from '@/lib/types'
 
 const CATEGORIA_LABELS: Record<DespesaCategoria, string> = {
@@ -19,12 +20,7 @@ const CATEGORIA_LABELS: Record<DespesaCategoria, string> = {
   outros: 'Outros',
 }
 
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: '2-digit',
-  })
+const fmtDate = (iso: string) => fmtDateBR(iso, 'medium')
 
 export default function CaixaPage() {
   const { data: despesas = [], isLoading } = useDespesas(31)
@@ -112,9 +108,19 @@ export default function CaixaPage() {
       {loading && <SkeletonList rows={5} cols={4} />}
 
       {!loading && despesas.length === 0 && !showForm && (
-        <div className="empty">
-          Nenhuma despesa registrada no mês.
-        </div>
+        <EmptyState
+          icon={EmptyIcon.activity}
+          title="Sem despesas neste mês"
+          description="Registre fornecedores, contas e gastos da oficina pra ver o saldo real do caixa."
+          action={
+            <button
+              onClick={() => setShowForm(true)}
+              className="btn btn--primary btn--sm"
+            >
+              {Icon.plus(12)} Nova despesa
+            </button>
+          }
+        />
       )}
 
       {!loading && despesas.length > 0 && (

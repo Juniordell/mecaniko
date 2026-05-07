@@ -7,6 +7,7 @@ import { BottomNav } from '@/components/layout/BottomNav'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { CommandSearch } from '@/components/layout/CommandSearch'
 import { NotificationBell } from '@/components/layout/NotificationBell'
+import { ToastProvider } from '@/components/primitives/Toast'
 import { useMe, useOSList, useClientes, usePedidos } from '@/lib/cache'
 import { useHealth, type HealthState } from '@/hooks/useHealth'
 
@@ -97,6 +98,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const workshopName = me?.nome ?? 'Oficina'
 
   return (
+    <ToastProvider>
     <div className="bg-bg md:h-screen md:overflow-hidden">
       {/* Desktop layout */}
       <div className="hidden md:grid h-full" style={{ gridTemplateColumns: '248px 1fr' }}>
@@ -165,5 +167,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <BottomNav />
       </div>
     </div>
+    </ToastProvider>
   )
 }

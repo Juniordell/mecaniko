@@ -20,7 +20,7 @@ import {
   cancelLembrete,
 } from '@/lib/api'
 import { mutateOSList, mutateDashboard } from '@/lib/cache'
-import { StatusBadge } from '@/components/primitives/Design'
+import { StatusBadge, fmtDateBR } from '@/components/primitives/Design'
 import { FotoUpload } from '@/components/os/FotoUpload'
 import { VozUpload } from '@/components/os/VozUpload'
 import { ItemRow } from '@/components/os/ItemRow'
@@ -109,7 +109,7 @@ export default function OSDetailPage() {
     setSendSuccess(null)
     try {
       const result = await enviarAprovacao(id)
-      const expiry = new Date(result.expira_em).toLocaleDateString('pt-BR')
+      const expiry = fmtDateBR(result.expira_em, 'medium')
       setSendSuccess(`Link enviado via WhatsApp! Expira em ${expiry}.`)
       fetchOS()
     } catch (err) {
@@ -623,7 +623,7 @@ export default function OSDetailPage() {
               </p>
               {os.token_expira_em && (
                 <p className="text-caption text-accent-deep/80 mt-1">
-                  Link expira em {new Date(os.token_expira_em).toLocaleDateString('pt-BR')}
+                  Link expira em {fmtDateBR(os.token_expira_em, 'medium')}
                 </p>
               )}
             </div>

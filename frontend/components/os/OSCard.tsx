@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { OrdemServico } from '@/lib/types'
-import { StatusBadge } from '@/components/primitives/Design'
+import { StatusBadge, fmtDateBR } from '@/components/primitives/Design'
 
 export function OSCard({ os }: { os: OrdemServico }) {
   return (
@@ -26,7 +26,7 @@ export function OSCard({ os }: { os: OrdemServico }) {
         )}
       </div>
       <div className="flex items-center justify-between text-xs text-ink-7">
-        <span>{new Date(os.criado_em).toLocaleDateString('pt-BR')}</span>
+        <span>{fmtDateBR(os.criado_em, 'medium')}</span>
         <span className="font-mono font-semibold text-ink-12">
           R$ {Number(os.total).toFixed(2).replace('.', ',')}
         </span>
