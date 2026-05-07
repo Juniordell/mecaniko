@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from mecaniko.audit.service import log_audit
 from mecaniko.auth import CurrentUser, get_current_user, require_admin
 from mecaniko.database import get_session
+from mecaniko.usuarios.membership_repository import MembershipRepository
 from mecaniko.usuarios.models import (
     AtualizarUsuarioRequest,
     CriarUsuarioRequest,
@@ -73,6 +74,14 @@ async def create_user(
         email=body.email.lower(),
         senha_hash=_pwd_ctx.hash(body.senha),
         api_key=str(uuid4()),
+        role=body.role,
+    )
+    # Membership row mirrors the create so this new user can immediately be
+    # resolved through X-Oficina-Id.
+    await MembershipRepository().create(
+        session,
+        user_id=row.id,
+        oficina_id=admin.oficina_id,
         role=body.role,
     )
     await log_audit(

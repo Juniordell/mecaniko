@@ -27,8 +27,9 @@ import {
   listarEstoque,
   listarAgenda,
   listarUsuarios,
+  listarWorkspaces,
 } from './api'
-import type { UsuarioResponse } from './api'
+import type { UsuarioResponse, WorkspaceEntry } from './api'
 import type {
   OficinaMeResponse,
 } from './api'
@@ -172,4 +173,11 @@ export function useUsuarios() {
 }
 export function mutateUsuarios() {
   return globalMutate('usuarios')
+}
+
+export function useWorkspaces() {
+  return useSWR<WorkspaceEntry[]>('workspaces', listarWorkspaces, config)
+}
+export function mutateWorkspaces() {
+  return globalMutate('workspaces')
 }

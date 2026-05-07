@@ -1,7 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
 import { initials, tintFor } from '@/components/primitives/Design'
+import { setActiveOficina } from '@/lib/api'
+import { useWorkspaces } from '@/lib/cache'
 
 const OsIcon = () => (
   <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
@@ -132,6 +135,123 @@ const cadastros = [
   { href: '/notas', label: 'Notas e recibos', Icon: InvoIcon },
 ]
 
+function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
+  const { data: workspaces } = useWorkspaces()
+  const [open, setOpen] = useState(false)
+  const [activeId, setActiveId] = useState<string | null>(
+    typeof window !== 'undefined'
+      ? localStorage.getItem('mecaniko_active_oficina')
+      : null,
+  )
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function onClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [open])
+
+  function switchTo(id: string | null) {
+    setActiveOficina(id)
+    setActiveId(id)
+    setOpen(false)
+    // Hard reload — every cached SWR query is keyed off the bearer token,
+    // and our caches don't include the active oficina in the key. Reload
+    // is the safest way to evict stale tenant data.
+    window.location.reload()
+  }
+
+  const list = workspaces ?? []
+  const activeName =
+    list.find((w) => w.oficina_id === activeId)?.nome ??
+    list.find((w) => w.is_default)?.nome ??
+    workshopName
+  const showSwitcher = list.length > 1
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="w-full px-3 py-3 flex items-center gap-2.5 border-b border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
+      >
+        <div className="w-[30px] h-[30px] rounded-[7px] bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(229,185,53,0.4)]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="#1A1D23" strokeWidth="1.8" />
+            <rect x="9" y="5" width="6" height="6" rx="1.5" fill="#1A1D23" />
+            <rect x="11" y="11" width="2" height="7" fill="#1A1D23" />
+            <rect x="13" y="14" width="2" height="1.5" fill="#1A1D23" />
+          </svg>
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] font-semibold text-white tracking-[-0.005em] truncate">
+            {activeName}
+          </div>
+          <div className="text-[10.5px] text-[var(--sidebar-mute)] uppercase tracking-wider">
+            {showSwitcher ? `${list.length} oficinas` : 'Pro · 1 box'}
+          </div>
+        </div>
+        <span className="text-[var(--sidebar-mute)] opacity-55">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+            <path
+              d="M3 5l3 3 3-3"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </button>
+
+      {open && showSwitcher && (
+        <div className="absolute left-2 right-2 top-[58px] z-50 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-md shadow-xl py-1">
+          <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-[var(--sidebar-mute)]">
+            Oficinas
+          </div>
+          {list.map((w) => {
+            const isActive =
+              activeId === w.oficina_id || (!activeId && w.is_default)
+            return (
+              <button
+                key={w.oficina_id}
+                onClick={() =>
+                  switchTo(w.is_default && !activeId ? null : w.oficina_id)
+                }
+                className={
+                  'w-full text-left px-3 py-2 flex items-center gap-2 text-[12.5px] hover:bg-[var(--sidebar-bg)] transition-colors ' +
+                  (isActive ? 'text-white' : 'text-[var(--sidebar-text)]')
+                }
+              >
+                <div className="flex-1 min-w-0 truncate">{w.nome}</div>
+                <span className="text-[10px] text-[var(--sidebar-mute)] uppercase">
+                  {w.role}
+                </span>
+                {isActive && (
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path
+                      d="M2.5 6.2l2.4 2.4 4.6-4.6"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 interface SidebarCounts {
   os?: number
   pedidos?: number
@@ -189,39 +309,8 @@ export function Sidebar({
 
   return (
     <aside className="h-full bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] flex flex-col border-r border-[var(--sidebar-line)]">
-      {/* Workspace block */}
-      <button
-        type="button"
-        className="px-3 py-3 flex items-center gap-2.5 border-b border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
-      >
-        <div className="w-[30px] h-[30px] rounded-[7px] bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(229,185,53,0.4)]">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="9" stroke="#1A1D23" strokeWidth="1.8" />
-            <rect x="9" y="5" width="6" height="6" rx="1.5" fill="#1A1D23" />
-            <rect x="11" y="11" width="2" height="7" fill="#1A1D23" />
-            <rect x="13" y="14" width="2" height="1.5" fill="#1A1D23" />
-          </svg>
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-semibold text-white tracking-[-0.005em] truncate">
-            {workshopName}
-          </div>
-          <div className="text-[10.5px] text-[var(--sidebar-mute)] uppercase tracking-wider">
-            Pro · 1 box
-          </div>
-        </div>
-        <span className="text-[var(--sidebar-mute)] opacity-55">
-          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-            <path
-              d="M3 5l3 3 3-3"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-      </button>
+      {/* Workspace switcher */}
+      <WorkspaceSwitcher workshopName={workshopName} />
 
       {/* Search button (visual only — desktop topbar has the real one) */}
       <button

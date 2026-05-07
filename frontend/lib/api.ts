@@ -12,7 +12,23 @@ const _auth = () => {
     typeof window !== 'undefined'
       ? localStorage.getItem('mecaniko_api_key') ?? ''
       : (process.env.NEXT_PUBLIC_API_KEY ?? 'pilot-secret-key')
-  return { Authorization: `Bearer ${key}` }
+  const headers: Record<string, string> = { Authorization: `Bearer ${key}` }
+  if (typeof window !== 'undefined') {
+    const active = localStorage.getItem('mecaniko_active_oficina')
+    if (active) headers['X-Oficina-Id'] = active
+  }
+  return headers
+}
+
+export function setActiveOficina(oficinaId: string | null): void {
+  if (typeof window === 'undefined') return
+  if (oficinaId) localStorage.setItem('mecaniko_active_oficina', oficinaId)
+  else localStorage.removeItem('mecaniko_active_oficina')
+}
+
+export function getActiveOficina(): string | null {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem('mecaniko_active_oficina')
 }
 
 async function _json<T>(resp: Response): Promise<T> {
@@ -964,6 +980,43 @@ export interface AuditLogEntry {
   target_id: string | null
   meta: Record<string, unknown> | null
   criado_em: string
+}
+
+export interface WorkspaceEntry {
+  oficina_id: string
+  nome: string
+  role: UserRole
+  is_default: boolean
+}
+
+export async function listarWorkspaces(): Promise<WorkspaceEntry[]> {
+  const resp = await fetch(`${API_URL}/api/oficinas/me`, {
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function adicionarMembro(body: {
+  email: string
+  role: UserRole
+}): Promise<WorkspaceEntry> {
+  const resp = await fetch(`${API_URL}/api/oficinas/memberships`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function removerMembro(userId: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/oficinas/memberships/${userId}`, {
+    method: 'DELETE',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
 }
 
 export async function listarAuditLog(opts?: {

@@ -90,6 +90,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   function handleLogout() {
     localStorage.removeItem('mecaniko_api_key')
+    localStorage.removeItem('mecaniko_active_oficina')
     router.push('/login')
   }
 

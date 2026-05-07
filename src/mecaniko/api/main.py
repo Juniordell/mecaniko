@@ -33,6 +33,7 @@ from mecaniko.mecanicos.routes import router as mecanicos_router
 from mecaniko.oficinas.routes import router as auth_router
 from mecaniko.os.routes import router as os_router
 from mecaniko.scheduler import make_scheduler
+from mecaniko.usuarios.membership_routes import router as memberships_router
 from mecaniko.usuarios.routes import router as usuarios_router
 
 logger = logging.getLogger(__name__)
@@ -89,6 +90,7 @@ app.include_router(agenda_router)
 app.include_router(mecanicos_router)
 app.include_router(fornecedores_router)
 app.include_router(usuarios_router)
+app.include_router(memberships_router)
 app.include_router(audit_router)
 
 _storage_dir = Path(_settings.storage_path)

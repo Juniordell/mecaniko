@@ -9,14 +9,15 @@ treated as an admin user named after the oficina.
 
 from uuid import UUID
 
-from fastapi import Depends, HTTPException, Security, status
+from fastapi import Depends, Header, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.database import get_session
 from mecaniko.oficinas.db import OficinasTable
 from mecaniko.usuarios.db import UsuariosTable
+from mecaniko.usuarios.membership_db import MembershipTable
 
 _security = HTTPBearer(auto_error=False)
 
@@ -81,6 +82,7 @@ async def _resolve_oficina(session: AsyncSession, oficina_id: UUID) -> OficinasT
 
 async def get_current_oficina(
     credentials: HTTPAuthorizationCredentials | None = Security(_security),
+    x_oficina_id: str | None = Header(default=None, alias="X-Oficina-Id"),
     session: AsyncSession = Depends(get_session),
 ) -> Oficina:
     if credentials is None:
@@ -102,7 +104,40 @@ async def get_current_oficina(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Usuário inativo",
             )
-        oficina_row = await _resolve_oficina(session, user_row.oficina_id)
+
+        # Multi-oficina: client may send X-Oficina-Id to scope the request to
+        # a specific membership. We validate the membership exists; the role
+        # used for require_admin etc. comes from the membership row, not from
+        # usuarios.role.
+        active_oficina_id = user_row.oficina_id
+        active_role = user_row.role
+        if x_oficina_id:
+            try:
+                requested = UUID(x_oficina_id)
+            except ValueError:
+                raise HTTPException(
+                    status_code=400,
+                    detail="X-Oficina-Id inválido",
+                ) from None
+            membership = (
+                await session.execute(
+                    select(MembershipTable).where(
+                        and_(
+                            MembershipTable.user_id == user_row.id,
+                            MembershipTable.oficina_id == requested,
+                        )
+                    )
+                )
+            ).scalar_one_or_none()
+            if membership is None:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Você não é membro dessa oficina",
+                )
+            active_oficina_id = requested
+            active_role = membership.role
+
+        oficina_row = await _resolve_oficina(session, active_oficina_id)
         if oficina_row is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -116,7 +151,7 @@ async def get_current_oficina(
             inscricao_municipal=getattr(oficina_row, "inscricao_municipal", None),
             municipio_codigo_ibge=getattr(oficina_row, "municipio_codigo_ibge", None),
             user_id=user_row.id,
-            user_role=user_row.role,
+            user_role=active_role,
             user_email=user_row.email,
         )
 
@@ -160,12 +195,15 @@ async def get_current_user(
     user = await session.get(UsuariosTable, oficina.user_id)
     if user is None:
         raise HTTPException(status_code=401, detail="Usuário não encontrado")
+    # Use membership-derived role from Oficina (set in get_current_oficina),
+    # not user.role — they can differ when a user has different roles per
+    # oficina.
     return CurrentUser(
         user_id=user.id,
-        oficina_id=user.oficina_id,
+        oficina_id=oficina.id,
         nome=user.nome,
         email=user.email,
-        role=user.role,
+        role=oficina.user_role,
     )
 
 

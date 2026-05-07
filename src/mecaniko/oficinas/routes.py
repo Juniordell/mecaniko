@@ -23,6 +23,7 @@ from mecaniko.oficinas.models import (
 )
 from mecaniko.oficinas.repository import OficinasRepository
 from mecaniko.os.routes import get_session
+from mecaniko.usuarios.membership_repository import MembershipRepository
 from mecaniko.usuarios.repository import UsuariosRepository
 from mecaniko.whatsapp import make_whatsapp_client
 
@@ -88,13 +89,20 @@ async def signup(
     # Mirror the oficina credentials into usuarios so the new account can
     # invite teammates without an extra step.
     users_repo = UsuariosRepository()
-    await users_repo.create(
+    user_row = await users_repo.create(
         session,
         oficina_id=row.id,
         nome=body.nome,
         email=body.email.lower(),
         senha_hash=senha_hash,
         api_key=api_key,
+        role="admin",
+    )
+    # Create the membership too so X-Oficina-Id resolution works from day 1.
+    await MembershipRepository().create(
+        session,
+        user_id=user_row.id,
+        oficina_id=row.id,
         role="admin",
     )
     return AuthResponse(api_key=row.api_key, oficina_id=row.id, nome=row.nome)
