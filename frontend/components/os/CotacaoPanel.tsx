@@ -291,6 +291,8 @@ function PedirModal({
             <input
               type="tel"
               placeholder="+5511999999999"
+              inputMode="tel"
+              autoComplete="tel"
               className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
@@ -314,7 +316,7 @@ function PedirModal({
           )}
         </div>
 
-        {error && <p className="text-caption text-red">{error}</p>}
+        {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
 
         <div className="flex justify-end gap-2 pt-2">
           <button

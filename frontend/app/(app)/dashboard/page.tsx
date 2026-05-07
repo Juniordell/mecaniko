@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useDashboard, useMe } from '@/lib/cache'
 import { SkeletonKpiGrid } from '@/components/primitives/Skeleton'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import { listarAuditLog, type AuditLogEntry } from '@/lib/api'
 
@@ -286,16 +287,12 @@ export default function DashboardPage() {
           </div>
           <div className="card__body">
             {dailyValues.every((v) => v === 0) ? (
-              <div
-                style={{
-                  padding: '36px 0',
-                  textAlign: 'center',
-                  color: 'var(--ink-6)',
-                  fontSize: 13,
-                }}
-              >
-                Nenhuma OS paga neste período
-              </div>
+              <EmptyState
+                inline
+                icon={EmptyIcon.activity}
+                title="Sem faturamento ainda"
+                description="Quando uma OS for paga, ela aparece aqui."
+              />
             ) : (
               <BarChart values={dailyValues} dates={data.faturamento_por_dia.map(([d]) => d)} />
             )}
@@ -403,10 +400,13 @@ export default function DashboardPage() {
           </div>
           <div className="card__body" style={{ padding: 0 }}>
             {dedupedRetornos.length === 0 ? (
-              <div
-                style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ink-6)', fontSize: 13 }}
-              >
-                Nenhum retorno agendado.
+              <div style={{ padding: '8px 18px 18px' }}>
+                <EmptyState
+                  inline
+                  icon={EmptyIcon.calendar}
+                  title="Sem retornos agendados"
+                  description="Clientes que precisam voltar à oficina aparecem aqui."
+                />
               </div>
             ) : (
               dedupedRetornos.map((r, i) => (
@@ -469,9 +469,19 @@ export default function DashboardPage() {
           </div>
           <div className="card__body">
             {!isAdmin ? (
-              <div className="empty">Atividade visível apenas para administradores.</div>
+              <EmptyState
+                inline
+                icon={EmptyIcon.users}
+                title="Apenas administradores"
+                description="O histórico de ações fica disponível para o dono da oficina."
+              />
             ) : activity.length === 0 ? (
-              <div className="empty">Nenhuma atividade ainda.</div>
+              <EmptyState
+                inline
+                icon={EmptyIcon.activity}
+                title="Nada por aqui ainda"
+                description="As ações da equipe (criar OS, finalizar, pagar) aparecem aqui."
+              />
             ) : (
               <div className="timeline">
                 {activity.map((e) => (

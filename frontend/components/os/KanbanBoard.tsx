@@ -30,7 +30,13 @@ export function KanbanBoard({ orders, onOpen, activeId }: KanbanBoardProps) {
               <span className="column__title">{col.label}</span>
               <span className="column__count">{colOrders.length}</span>
               <span className="column__sum">{fmtBRshort(total)}</span>
-              <button className="column__add" title="Adicionar">{Icon.plus(11)}</button>
+              <button
+                className="column__add"
+                aria-label={`Adicionar OS em ${col.label}`}
+                title="Adicionar"
+              >
+                {Icon.plus(11)}
+              </button>
             </div>
             <div className="column__body">
               {colOrders.map((os) => (

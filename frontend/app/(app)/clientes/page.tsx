@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getClientes, getClientesRetorno, criarCliente, downloadClientesCSV } from '@/lib/api'
 import { SkeletonList } from '@/components/primitives/Skeleton'
+import { LoadingDots } from '@/components/primitives/Spinner'
 import { Avatar, Icon, fmtBR, fmtBRshort, fmtPhone } from '@/components/primitives/Design'
 import type { ClienteListItem } from '@/lib/types'
 
@@ -48,19 +49,9 @@ export default function ClientesPage() {
             {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
             {tab === 'todos' && ltvTotal > 0 && ` · LTV total ${fmtBRshort(ltvTotal)}`}
             {loading && initialized && (
-              <span
-                style={{
-                  marginLeft: 8,
-                  display: 'inline-block',
-                  width: 12,
-                  height: 12,
-                  border: '2px solid rgba(0,0,0,0.1)',
-                  borderTopColor: 'var(--ink-7)',
-                  borderRadius: '50%',
-                  animation: 'spin 0.6s linear infinite',
-                  verticalAlign: 'middle',
-                }}
-              />
+              <span className="ml-2 inline-flex items-center text-ink-7">
+                <LoadingDots />
+              </span>
             )}
           </p>
         </div>
@@ -370,6 +361,8 @@ function NewClienteModal({
             onChange={(e) => setTelefone(e.target.value)}
             placeholder="+5551999999999"
             type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 w-full"
             required
           />
@@ -384,7 +377,7 @@ function NewClienteModal({
             className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 w-full"
           />
         </div>
-        {error && <p className="text-caption text-red">{error}</p>}
+        {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"

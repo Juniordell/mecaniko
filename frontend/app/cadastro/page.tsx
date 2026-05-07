@@ -59,6 +59,9 @@ export default function CadastroPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="zé@oficina.com.br"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
                 className="input"
               />
             </div>
@@ -71,6 +74,7 @@ export default function CadastroPage() {
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="Mínimo 8 caracteres"
+                autoComplete="new-password"
                 className="input"
               />
               <span className="field__hint">Use letras, números e ao menos um símbolo.</span>

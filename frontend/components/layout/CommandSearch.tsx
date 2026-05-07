@@ -85,6 +85,7 @@ export function CommandSearch() {
         {query ? (
           <button
             onClick={() => setQuery('')}
+            aria-label="Limpar busca"
             className="shrink-0 text-ink-7 hover:text-ink-7 text-base leading-none transition-colors"
             style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
           >

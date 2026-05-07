@@ -340,7 +340,7 @@ function NewVeiculoForm({
           className="col-span-2 h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
         />
       </div>
-      {error && <p className="text-caption text-red">{error}</p>}
+      {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
       <div className="flex gap-2 justify-end">
         <button
           type="button"

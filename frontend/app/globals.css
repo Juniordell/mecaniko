@@ -14,8 +14,8 @@
   --ink-10: #3B3F45;
   --ink-9:  #4A5159;
   --ink-8:  #5A626A;
-  --ink-7:  #6B7280;
-  --ink-6:  #9AA0A6;
+  --ink-7:  #5F6470; /* bumped from #6B7280 to clear AA 4.5:1 on warm bg #FAF9F5 */
+  --ink-6:  #8A9099; /* bumped from #9AA0A6 — borderline-decorative use only */
   --ink-5:  #B8BCC2;
   --ink-4:  #D2D0CA;
   --ink-3:  #E1DFD9;
@@ -767,18 +767,24 @@ body {
 .agenda-slot {
   width: 100%; border: 0; background: transparent;
   cursor: pointer; transition: background .12s;
-  position: relative;
+  position: relative; font-family: inherit;
 }
 .agenda-slot:hover {
   background: var(--ink-1);
 }
-.agenda-slot:hover::after {
+.agenda-slot:hover::after,
+.agenda-slot:focus-visible::after {
   content: '+';
   position: absolute;
   inset: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 16px; font-weight: 400; color: var(--ink-6);
   pointer-events: none;
+}
+.agenda-slot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--ink-1);
 }
 .agenda-now {
   position: absolute; left: 0; right: 0;
@@ -949,6 +955,25 @@ body {
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Touch responsiveness — kill 300ms tap delay on iOS, disable double-tap zoom
+   on interactive controls. Doesn't disable pinch-zoom on the document. */
+button, a, [role="button"], input, select, textarea, label[for] {
+  touch-action: manipulation;
+}
+
+/* Honor user motion preferences. Spinners + shimmer + mode transitions all
+   become near-static so the UI is still legible without spinning. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .mk-skel { animation: none; background: var(--ink-2); }
+  .mk-spinner { animation: none; opacity: 0.6; }
+}
 
 /* SPINNER — slim arc (replaces chunky border-spinner) */
 .mk-spinner {

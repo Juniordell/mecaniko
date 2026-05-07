@@ -162,7 +162,8 @@ export function BottomNav() {
       {/* Floating action button — Nova OS */}
       <Link
         href="/os/novo"
-        className="fixed bottom-20 right-4 z-50 flex items-center justify-center w-14 h-14 bg-ink-12 text-white rounded-full shadow-mk-lg hover:bg-ink-11 transition-colors"
+        className="fixed right-4 z-50 flex items-center justify-center w-14 h-14 bg-ink-12 text-white rounded-full shadow-mk-lg hover:bg-ink-11 transition-colors"
+        style={{ bottom: 'calc(80px + env(safe-area-inset-bottom))' }}
         aria-label="Nova OS"
       >
         <PlusIcon />

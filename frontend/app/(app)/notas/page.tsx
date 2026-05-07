@@ -52,7 +52,7 @@ export default function NotasPage() {
         </div>
       </div>
 
-      {finalError && <p className="text-body text-red mb-4">Erro: {finalError}</p>}
+      {finalError && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {finalError}</p>}
 
       {loading && <SkeletonList rows={5} cols={6} />}
 
@@ -124,7 +124,7 @@ export default function NotasPage() {
                   <button
                     onClick={() => baixarRecibo(o)}
                     disabled={busyId === o.id}
-                    className="h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
+                    className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50 inline-flex items-center"
                   >
                     {busyId === o.id ? 'Gerando…' : 'Recibo (PDF)'}
                   </button>
@@ -133,7 +133,7 @@ export default function NotasPage() {
                       href={o.nfse_pdf_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-ink-12 transition-colors inline-flex items-center"
+                      className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-ink-12 transition-colors inline-flex items-center"
                     >
                       NFS-e
                     </a>

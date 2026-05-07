@@ -157,7 +157,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Mobile layout */}
-      <div className="md:hidden min-h-screen pb-16">
+      <div
+        className="md:hidden min-h-screen"
+        style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' }}
+      >
         {children}
         <BottomNav />
       </div>

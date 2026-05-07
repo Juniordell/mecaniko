@@ -97,7 +97,7 @@ export default function CaixaPage() {
         </div>
       </div>
 
-      {error && <p className="text-body text-red mb-4">Erro: {error}</p>}
+      {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {error}</p>}
 
       {showForm && (
         <NewDespesaForm

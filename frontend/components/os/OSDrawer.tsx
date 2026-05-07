@@ -97,7 +97,12 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
       <div className="drawer-bg" onClick={onClose} />
       <div className="drawer" role="dialog" aria-modal="true">
         <div className="drawer__head">
-          <button className="icon-btn" onClick={onClose} title="Fechar">
+          <button
+            className="icon-btn"
+            onClick={onClose}
+            aria-label="Fechar OS"
+            title="Fechar"
+          >
             {Icon.x(13)}
           </button>
           <div className="drawer__head-meta">
@@ -109,7 +114,7 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
             </div>
           </div>
           <StatusBadge status={data.status} />
-          <button className="icon-btn" title="Mais">
+          <button className="icon-btn" aria-label="Mais ações" title="Mais">
             {Icon.more(13)}
           </button>
         </div>

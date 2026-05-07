@@ -78,7 +78,16 @@ export default function NovaOSPage() {
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-semibold text-ink-12">WhatsApp</label>
-              <input className={inputCls} placeholder="+55 51 99999-9999" value={form.telefone_cliente} onChange={set('telefone_cliente')} required />
+              <input
+                className={inputCls}
+                placeholder="+55 51 99999-9999"
+                value={form.telefone_cliente}
+                onChange={set('telefone_cliente')}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+              />
             </div>
           </div>
 

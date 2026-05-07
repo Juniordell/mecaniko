@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getAllPedidos, patchPedido, imprimirPedido } from '@/lib/api'
 import { SkeletonList } from '@/components/primitives/Skeleton'
+import { LoadingDots } from '@/components/primitives/Spinner'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import type { PedidoPeca } from '@/lib/types'
 
@@ -107,19 +108,9 @@ export default function PedidosPage() {
             {pedidos.length} {pedidos.length === 1 ? 'pedido' : 'pedidos'}
             {tab === 'abertos' && totalAberto > 0 && ` · ${fmtBRL(totalAberto)} em aberto`}
             {loading && initialized && (
-              <span
-                style={{
-                  marginLeft: 8,
-                  display: 'inline-block',
-                  width: 12,
-                  height: 12,
-                  border: '2px solid rgba(0,0,0,0.1)',
-                  borderTopColor: 'var(--ink-7)',
-                  borderRadius: '50%',
-                  animation: 'spin 0.6s linear infinite',
-                  verticalAlign: 'middle',
-                }}
-              />
+              <span className="ml-2 inline-flex items-center text-ink-7">
+                <LoadingDots />
+              </span>
             )}
           </p>
         </div>
@@ -143,7 +134,7 @@ export default function PedidosPage() {
         ))}
       </div>
 
-      {error && <p className="text-body text-red mb-4">{error}</p>}
+      {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">{error}</p>}
 
       {!initialized && loading && <SkeletonList rows={5} cols={3} />}
 
@@ -225,7 +216,7 @@ export default function PedidosPage() {
                         href={p.wa_link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
+                        className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors inline-flex items-center"
                       >
                         Abrir WhatsApp
                       </a>
@@ -235,7 +226,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'enviado_whatsapp')}
                         disabled={busy}
-                        className="h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
+                        className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50 inline-flex items-center"
                       >
                         Marcar enviado
                       </button>
@@ -245,7 +236,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'concluido')}
                         disabled={busy}
-                        className="h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-ink-12 transition-colors disabled:opacity-50"
+                        className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-ink-12 transition-colors disabled:opacity-50 inline-flex items-center"
                       >
                         Marcar recebido
                       </button>
@@ -255,7 +246,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'cancelado')}
                         disabled={busy}
-                        className="h-control-sm px-2.5 text-micro text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors disabled:opacity-50"
+                        className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors disabled:opacity-50 inline-flex items-center"
                       >
                         Cancelar
                       </button>
@@ -263,7 +254,7 @@ export default function PedidosPage() {
 
                     <button
                       onClick={() => handleImprimir(p.id)}
-                      className="h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
+                      className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors inline-flex items-center"
                     >
                       Imprimir
                     </button>

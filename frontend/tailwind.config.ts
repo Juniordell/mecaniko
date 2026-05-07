@@ -106,6 +106,18 @@ const config: Config = {
         'control-lg':    '38px',
         'control-touch': '44px',
       },
+      minHeight: {
+        'control-sm':    '26px',
+        'control':       '32px',
+        'control-lg':    '38px',
+        'control-touch': '44px',
+      },
+      minWidth: {
+        'control-sm':    '26px',
+        'control':       '32px',
+        'control-lg':    '38px',
+        'control-touch': '44px',
+      },
     },
   },
   plugins: [],

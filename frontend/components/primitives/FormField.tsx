@@ -37,7 +37,11 @@ export function FormField({
       </label>
       {children}
       {hint && !error && <div className="field__hint">{hint}</div>}
-      {error && <div className="field__error">{error}</div>}
+      {error && (
+        <div className="field__error" role="alert" aria-live="polite">
+          {error}
+        </div>
+      )}
     </div>
   )
 }

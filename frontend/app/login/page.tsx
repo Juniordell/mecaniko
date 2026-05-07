@@ -46,6 +46,9 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="zé@oficina.com.br"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
                 className="input"
               />
             </div>
@@ -58,6 +61,7 @@ export default function LoginPage() {
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="••••••••"
+                autoComplete="current-password"
                 className="input"
               />
             </div>

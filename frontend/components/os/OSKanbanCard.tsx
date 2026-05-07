@@ -48,6 +48,7 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
             type="button"
             onClick={(e) => e.stopPropagation()}
             className="wf-card__head-btn"
+            aria-label={`Ações da OS ${os.numero}`}
             title="Ações"
           >
             {Icon.more(13)}

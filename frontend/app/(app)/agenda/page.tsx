@@ -174,7 +174,7 @@ export default function AgendaPage() {
         </div>
       </div>
 
-      {error && <p className="text-body text-red mb-4">Erro: {error}</p>}
+      {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {error}</p>}
 
       {/* Week grid — desktop only (≥ md) */}
       <div
@@ -363,18 +363,22 @@ function DayColumn({
         background: isToday ? 'rgba(229,185,53,0.04)' : undefined,
       }}
     >
-      {HOURS.map((h) => (
-        <button
-          key={h}
-          onClick={() => onSlotClick(day, h)}
-          className="agenda-slot"
-          style={{
-            height: HOUR_HEIGHT,
-            borderBottom: '1px solid var(--line-soft)',
-          }}
-          title={`Criar às ${String(h).padStart(2, '0')}:00`}
-        />
-      ))}
+      {HOURS.map((h) => {
+        const slotLabel = `Criar agendamento ${DIAS_PT[day.getDay()]} ${day.getDate()}/${String(day.getMonth() + 1).padStart(2, '0')} às ${String(h).padStart(2, '0')}:00`
+        return (
+          <button
+            key={h}
+            onClick={() => onSlotClick(day, h)}
+            aria-label={slotLabel}
+            className="agenda-slot"
+            style={{
+              height: HOUR_HEIGHT,
+              borderBottom: '1px solid var(--line-soft)',
+            }}
+            title={`Criar às ${String(h).padStart(2, '0')}:00`}
+          />
+        )
+      })}
       {nowVisible && (
         <div className="agenda-now" style={{ top: nowTop }} aria-hidden />
       )}
@@ -586,6 +590,8 @@ function AgendamentoModal({
               onChange={(e) => setClienteTelefone(e.target.value)}
               placeholder="+5551999999999"
               type="tel"
+              inputMode="tel"
+              autoComplete="tel"
             />
           </FormField>
           <FormField label="Mecânico" optional>
@@ -626,7 +632,7 @@ function AgendamentoModal({
           </FormField>
         )}
 
-        {error && <p className="field__error">{error}</p>}
+        {error && <p className="field__error" role="alert" aria-live="polite">{error}</p>}
       </form>
     </Modal>
   )

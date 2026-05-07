@@ -48,7 +48,7 @@ function SaveRow({ saving, saved, error }: { saving: boolean; saved: boolean; er
   return (
     <div className="flex items-center gap-3 justify-end pt-3 border-t border-line-soft">
       {saved && <span className="text-body text-green">Salvo!</span>}
-      {error && <span className="text-body text-red">{error}</span>}
+      {error && <span className="text-body text-red" role="alert" aria-live="polite">{error}</span>}
       <button
         type="submit"
         disabled={saving}
@@ -135,7 +135,14 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
       </div>
       <div className="flex flex-col gap-1.5">
         <label className={LABEL}>CNPJ</label>
-        <input value={cnpj} onChange={e => setCnpj(e.target.value)} placeholder="11.999.999/0001-00" className={INPUT} />
+        <input
+          value={cnpj}
+          onChange={e => setCnpj(e.target.value)}
+          placeholder="11.999.999/0001-00"
+          inputMode="numeric"
+          autoComplete="off"
+          className={INPUT}
+        />
       </div>
 
       <hr className="border-line-soft" />
@@ -151,7 +158,13 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
       <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-3">
         <div className="flex flex-col gap-1.5">
           <label className={LABEL}>Cidade</label>
-          <input value={cidade} onChange={e => setCidade(e.target.value)} placeholder="Porto Alegre" className={INPUT} />
+          <input
+            value={cidade}
+            onChange={e => setCidade(e.target.value)}
+            placeholder="Porto Alegre"
+            autoComplete="address-level2"
+            className={INPUT}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <label className={LABEL}>UF</label>
@@ -160,6 +173,7 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
             onChange={e => setEstado(e.target.value.toUpperCase().slice(0, 2))}
             placeholder="RS"
             maxLength={2}
+            autoComplete="address-level1"
             className={INPUT + ' uppercase'}
           />
         </div>
@@ -170,6 +184,8 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
             onChange={e => setCep(e.target.value)}
             placeholder="90000-000"
             maxLength={9}
+            inputMode="numeric"
+            autoComplete="postal-code"
             className={INPUT}
           />
         </div>
@@ -301,6 +317,8 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
             value={inscricao}
             onChange={e => setInscricao(e.target.value)}
             placeholder="999999"
+            inputMode="numeric"
+            autoComplete="off"
             className={INPUT}
           />
           <span className="text-micro text-ink-7">Número da IM emitido pela prefeitura.</span>
@@ -313,6 +331,7 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
             placeholder="4314902 (Porto Alegre)"
             className={INPUT}
             inputMode="numeric"
+            autoComplete="off"
             maxLength={7}
           />
           <span className="text-micro text-ink-7">
@@ -515,6 +534,9 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
                       value={newEmail}
                       onChange={e => setNewEmail(e.target.value)}
                       placeholder="joao@oficina.com.br"
+                      inputMode="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
                       className={INPUT}
                       required={criarLogin}
                     />
@@ -539,7 +561,7 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
             </div>
           )}
 
-          {addError && <p className="field__error">{addError}</p>}
+          {addError && <p className="field__error" role="alert" aria-live="polite">{addError}</p>}
 
           <div className="flex gap-2 justify-end">
             <button type="button" onClick={() => setShowForm(false)} className="h-control px-3 text-caption text-ink-7 hover:text-ink-12 rounded-md transition-colors">
@@ -731,7 +753,7 @@ function FornecedoresTab() {
         )}
       </div>
 
-      {error && <p className="text-body text-red">{error}</p>}
+      {error && <p className="text-body text-red" role="alert" aria-live="polite">{error}</p>}
 
       {showForm && (
         <form onSubmit={add} className="bg-surface-2 border border-line rounded-lg p-4 space-y-3">
@@ -756,6 +778,8 @@ function FornecedoresTab() {
                 placeholder="+5511999999999"
                 className={INPUT}
                 type="tel"
+                inputMode="tel"
+                autoComplete="tel"
               />
             </div>
             <div className="flex flex-col gap-1 md:col-span-2">
@@ -999,6 +1023,8 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
           placeholder="+5511999999999"
           value={telefone}
           onChange={(e) => setTelefone(e.target.value)}
+          inputMode="tel"
+          autoComplete="tel"
           className={INPUT + ' flex-1'}
         />
         <button
@@ -1386,7 +1412,16 @@ function ContaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficina
         </div>
         <div className="flex flex-col gap-1.5">
           <label className={LABEL}>E-mail</label>
-          <input type="email" value={email} onChange={e => setEmail(e.target.value)} className={INPUT} required />
+          <input
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            className={INPUT}
+            required
+          />
         </div>
         <SaveRow saving={savingEmail} saved={savedEmail} error={emailError} />
       </form>
@@ -1401,16 +1436,38 @@ function ContaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficina
         </div>
         <div className="flex flex-col gap-1.5">
           <label className={LABEL}>Senha atual</label>
-          <input type="password" value={senhaAtual} onChange={e => setSenhaAtual(e.target.value)} className={INPUT} required />
+          <input
+            type="password"
+            value={senhaAtual}
+            onChange={e => setSenhaAtual(e.target.value)}
+            autoComplete="current-password"
+            className={INPUT}
+            required
+          />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
             <label className={LABEL}>Nova senha</label>
-            <input type="password" value={novaSenha} onChange={e => setNovaSenha(e.target.value)} className={INPUT} required minLength={8} />
+            <input
+              type="password"
+              value={novaSenha}
+              onChange={e => setNovaSenha(e.target.value)}
+              autoComplete="new-password"
+              className={INPUT}
+              required
+              minLength={8}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className={LABEL}>Confirmar nova senha</label>
-            <input type="password" value={confirmar} onChange={e => setConfirmar(e.target.value)} className={INPUT} required />
+            <input
+              type="password"
+              value={confirmar}
+              onChange={e => setConfirmar(e.target.value)}
+              autoComplete="new-password"
+              className={INPUT}
+              required
+            />
           </div>
         </div>
         <SaveRow saving={savingPwd} saved={savedPwd} error={pwdError} />
@@ -1575,6 +1632,9 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
                 required
               />
             </div>
@@ -1603,7 +1663,7 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
               </select>
             </div>
           </div>
-          {error && <div className="text-caption text-red">{error}</div>}
+          {error && <div className="text-caption text-red" role="alert" aria-live="polite">{error}</div>}
           <div className="flex justify-end">
             <button
               type="submit"

@@ -387,7 +387,7 @@ export default function OSDetailPage() {
                 <span className="text-caption text-ink-7">meses</span>
               </div>
             )}
-            {itemError && <p className="text-xs text-red">{itemError}</p>}
+            {itemError && <p className="text-xs text-red" role="alert" aria-live="polite">{itemError}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button
                 onClick={() => { setShowAddForm(false); setItemError(null) }}
@@ -460,7 +460,7 @@ export default function OSDetailPage() {
                 <span className="text-caption text-ink-7">meses</span>
               </div>
             )}
-            {itemError && <p className="text-xs text-red">{itemError}</p>}
+            {itemError && <p className="text-xs text-red" role="alert" aria-live="polite">{itemError}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button
                 onClick={() => { setEditingItem(null); setItemError(null) }}
@@ -551,7 +551,7 @@ export default function OSDetailPage() {
             </div>
           )}
           {(sendError || actionError) && (
-            <p className="text-body text-red">{sendError || actionError}</p>
+            <p className="text-body text-red" role="alert" aria-live="polite">{sendError || actionError}</p>
           )}
 
           {os.status === 'rascunho' && (
@@ -709,7 +709,7 @@ function DocumentosRow({ os }: { os: OrdemServico }) {
           </button>
         )}
       </div>
-      {error && <p className="text-caption text-red">{error}</p>}
+      {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
     </div>
   )
 }
@@ -804,7 +804,7 @@ function DescontoCard({
           Cancelar
         </button>
       </div>
-      {error && <p className="text-caption text-red">{error}</p>}
+      {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
     </div>
   )
 }

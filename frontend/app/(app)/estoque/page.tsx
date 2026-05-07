@@ -122,7 +122,7 @@ export default function EstoquePage() {
         </select>
       </div>
 
-      {error && <p className="text-body text-red mb-4">Erro: {error}</p>}
+      {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {error}</p>}
 
       {showForm && (
         <PecaForm
@@ -355,8 +355,8 @@ export default function EstoquePage() {
                   <button
                     onClick={() => handleDelete(p)}
                     disabled={busyId === p.id}
-                    aria-label="Apagar"
-                    className="h-control w-control text-ink-7 rounded-mk-md hover:bg-red-soft hover:text-red disabled:opacity-50"
+                    aria-label={`Apagar ${p.descricao}`}
+                    className="h-control-touch w-control-touch text-ink-7 rounded-mk-md hover:bg-red-soft hover:text-red disabled:opacity-50 flex items-center justify-center text-h2"
                   >
                     ×
                   </button>
@@ -517,7 +517,7 @@ function PecaForm({
           />
         </div>
       </div>
-      {error && <p className="text-caption text-red">{error}</p>}
+      {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
       <div className="flex justify-end gap-2">
         <button
           type="button"
