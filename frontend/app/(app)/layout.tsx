@@ -104,6 +104,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           onLogout={handleLogout}
           workshopName={workshopName}
           counts={counts}
+          role={me?.user_role}
         />
         <div className="min-w-0 h-full">
           {/* Topbar — sits at top, never scrolls */}

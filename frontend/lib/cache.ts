@@ -26,7 +26,9 @@ import {
   listarDespesas,
   listarEstoque,
   listarAgenda,
+  listarUsuarios,
 } from './api'
+import type { UsuarioResponse } from './api'
 import type {
   OficinaMeResponse,
 } from './api'
@@ -163,4 +165,11 @@ export function mutateAgenda() {
   return globalMutate(
     (key) => typeof key === 'string' && key.startsWith('agenda:'),
   )
+}
+
+export function useUsuarios() {
+  return useSWR<UsuarioResponse[]>('usuarios', listarUsuarios, config)
+}
+export function mutateUsuarios() {
+  return globalMutate('usuarios')
 }

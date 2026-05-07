@@ -138,14 +138,45 @@ interface SidebarCounts {
   clientes?: number
 }
 
+type Role = 'admin' | 'gerente' | 'mecanico' | 'recepcao'
+
 interface SidebarProps {
   pathname: string
   onLogout: () => void
   workshopName: string
   counts?: SidebarCounts
+  role?: Role
 }
 
-export function Sidebar({ pathname, onLogout, workshopName, counts }: SidebarProps) {
+// Whitelist per role. Anything not listed is hidden.
+const ALLOWED: Record<Role, Set<string>> = {
+  admin: new Set([
+    '/os', '/agenda', '/pedidos', '/caixa', '/dashboard',
+    '/clientes', '/estoque', '/notas', '/configuracoes',
+  ]),
+  gerente: new Set([
+    '/os', '/agenda', '/pedidos', '/caixa', '/dashboard',
+    '/clientes', '/estoque', '/notas', '/configuracoes',
+  ]),
+  recepcao: new Set([
+    '/os', '/agenda', '/pedidos',
+    '/clientes', '/estoque', '/notas',
+  ]),
+  mecanico: new Set(['/os', '/agenda', '/pedidos']),
+}
+
+export function Sidebar({
+  pathname,
+  onLogout,
+  workshopName,
+  counts,
+  role = 'admin',
+}: SidebarProps) {
+  const allowed = ALLOWED[role] ?? ALLOWED.admin
+  const visibleNav = navLinks.filter((l) => allowed.has(l.href))
+  const visibleCadastros = cadastros.filter((l) => allowed.has(l.href))
+  const showConfig = allowed.has('/configuracoes')
+
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + '/')
 
@@ -206,7 +237,7 @@ export function Sidebar({ pathname, onLogout, workshopName, counts }: SidebarPro
 
       {/* Nav */}
       <nav className="flex-1 flex flex-col px-2 py-1 gap-0.5 overflow-y-auto">
-        {navLinks.map(({ href, label, Icon, kbd }) => {
+        {visibleNav.map(({ href, label, Icon, kbd }) => {
           const active = isActive(href)
           const count = countFor(href)
           return (
@@ -225,11 +256,13 @@ export function Sidebar({ pathname, onLogout, workshopName, counts }: SidebarPro
           )
         })}
 
-        <div className="sb-section px-2.5 pt-4 pb-1.5">
-          <span>Cadastros</span>
-        </div>
+        {visibleCadastros.length > 0 && (
+          <div className="sb-section px-2.5 pt-4 pb-1.5">
+            <span>Cadastros</span>
+          </div>
+        )}
 
-        {cadastros.map(({ href, label, Icon }) => {
+        {visibleCadastros.map(({ href, label, Icon }) => {
           const active = isActive(href)
           const count = countFor(href)
           return (
@@ -249,6 +282,7 @@ export function Sidebar({ pathname, onLogout, workshopName, counts }: SidebarPro
 
         <div className="flex-1" />
 
+        {showConfig && (
         <Link
           href="/configuracoes"
           className={
@@ -258,6 +292,7 @@ export function Sidebar({ pathname, onLogout, workshopName, counts }: SidebarPro
           <CfgIcon />
           <span className="nav-item__label">Configurações</span>
         </Link>
+        )}
       </nav>
 
       {/* User block */}

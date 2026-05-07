@@ -20,12 +20,13 @@ import {
 import type { MecanicoResponse, Fornecedor } from '@/lib/types'
 import { Spinner } from '@/components/primitives/Spinner'
 
-type Section = 'oficina' | 'fiscal' | 'equipe' | 'fornecedores' | 'integracoes' | 'conta'
+type Section = 'oficina' | 'fiscal' | 'equipe' | 'usuarios' | 'fornecedores' | 'integracoes' | 'conta'
 
 const SECTIONS: [Section, string][] = [
   ['oficina', 'Oficina'],
   ['fiscal', 'Fiscal e pagamento'],
   ['equipe', 'Equipe'],
+  ['usuarios', 'Usuários'],
   ['fornecedores', 'Fornecedores'],
   ['integracoes', 'Integrações'],
   ['conta', 'Conta'],
@@ -1281,6 +1282,282 @@ function ContaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficina
   )
 }
 
+// ─── Usuários tab ─────────────────────────────────────────────────────────────
+
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Administrador',
+  gerente: 'Gerente',
+  recepcao: 'Recepção',
+  mecanico: 'Mecânico',
+}
+
+function UsuariosTab({ me }: { me: OficinaMeResponse }) {
+  const [users, setUsers] = useState<import('@/lib/api').UsuarioResponse[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showInvite, setShowInvite] = useState(false)
+  const [nome, setNome] = useState('')
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
+  const [role, setRole] = useState<import('@/lib/api').UserRole>('mecanico')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [createdKey, setCreatedKey] = useState<string | null>(null)
+
+  const isAdmin = me.user_role === 'admin'
+
+  async function refresh() {
+    setLoading(true)
+    try {
+      const list = await import('@/lib/api').then((m) => m.listarUsuarios())
+      setUsers(list)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (isAdmin) refresh()
+    else setLoading(false)
+  }, [isAdmin])
+
+  if (!isAdmin) {
+    return (
+      <div className="text-[13px] text-mute">
+        Apenas administradores podem gerenciar usuários.
+      </div>
+    )
+  }
+
+  async function handleInvite(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      const created = await import('@/lib/api').then((m) =>
+        m.criarUsuario({ nome, email, senha, role }),
+      )
+      setCreatedKey(created.api_key)
+      setNome('')
+      setEmail('')
+      setSenha('')
+      setRole('mecanico')
+      setShowInvite(false)
+      await refresh()
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Falha ao criar usuário'
+      setError(message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function toggleAtivo(u: import('@/lib/api').UsuarioResponse) {
+    await import('@/lib/api').then((m) => m.atualizarUsuario(u.id, { ativo: !u.ativo }))
+    await refresh()
+  }
+
+  async function changeRole(
+    u: import('@/lib/api').UsuarioResponse,
+    novo: import('@/lib/api').UserRole,
+  ) {
+    await import('@/lib/api').then((m) => m.atualizarUsuario(u.id, { role: novo }))
+    await refresh()
+  }
+
+  async function regen(u: import('@/lib/api').UsuarioResponse) {
+    if (!confirm(`Gerar nova chave para ${u.nome}? A chave atual deixará de funcionar.`)) return
+    const r = await import('@/lib/api').then((m) => m.regenerarChaveUsuario(u.id))
+    setCreatedKey(r.api_key)
+    await refresh()
+  }
+
+  async function remove(u: import('@/lib/api').UsuarioResponse) {
+    if (!confirm(`Excluir ${u.nome}? Essa ação não pode ser desfeita.`)) return
+    await import('@/lib/api').then((m) => m.deletarUsuario(u.id))
+    await refresh()
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <div className={SECTION_TITLE}>Usuários</div>
+          <div className={SECTION_SUB}>
+            Convide sua equipe e defina papéis. Cada usuário tem login próprio.
+          </div>
+        </div>
+        <button
+          onClick={() => {
+            setShowInvite(!showInvite)
+            setCreatedKey(null)
+            setError(null)
+          }}
+          className="h-9 px-3 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black"
+        >
+          {showInvite ? 'Cancelar' : 'Convidar usuário'}
+        </button>
+      </div>
+
+      {createdKey && (
+        <div className="bg-amber-50 border border-amber-200 rounded-md p-3 text-[12px]">
+          <div className="font-semibold text-amber-900 mb-1">
+            Chave gerada — anote agora, não será exibida novamente:
+          </div>
+          <code className="block text-[11px] font-mono break-all bg-white border border-amber-300 rounded p-2 text-amber-900">
+            {createdKey}
+          </code>
+          <button
+            onClick={() => setCreatedKey(null)}
+            className="mt-2 text-amber-900 underline"
+          >
+            Já anotei, ocultar
+          </button>
+        </div>
+      )}
+
+      {showInvite && (
+        <form
+          onSubmit={handleInvite}
+          className="bg-surface-2 border border-line rounded-md p-4 space-y-3"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className={LABEL}>Nome</label>
+              <input
+                className={INPUT}
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                required
+                minLength={2}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Email</label>
+              <input
+                className={INPUT}
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Senha temporária</label>
+              <input
+                className={INPUT}
+                type="text"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                required
+                minLength={6}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Papel</label>
+              <select
+                className={INPUT}
+                value={role}
+                onChange={(e) => setRole(e.target.value as import('@/lib/api').UserRole)}
+              >
+                <option value="mecanico">Mecânico</option>
+                <option value="recepcao">Recepção</option>
+                <option value="gerente">Gerente</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+          </div>
+          {error && <div className="text-[12px] text-red-500">{error}</div>}
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={busy}
+              className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black disabled:opacity-50"
+            >
+              {busy ? 'Criando…' : 'Criar usuário'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {loading ? (
+        <Spinner />
+      ) : users.length === 0 ? (
+        <div className="text-[13px] text-mute">Nenhum usuário ainda.</div>
+      ) : (
+        <div className="border border-line rounded-md overflow-hidden">
+          <table className="w-full text-[13px]">
+            <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-mute">
+              <tr>
+                <th className="text-left px-3 py-2 font-semibold">Nome</th>
+                <th className="text-left px-3 py-2 font-semibold">Email</th>
+                <th className="text-left px-3 py-2 font-semibold">Papel</th>
+                <th className="text-left px-3 py-2 font-semibold">Status</th>
+                <th className="text-right px-3 py-2 font-semibold">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id} className="border-t border-line-soft">
+                  <td className="px-3 py-2 font-medium text-gunmetal">{u.nome}</td>
+                  <td className="px-3 py-2 text-body">{u.email}</td>
+                  <td className="px-3 py-2">
+                    <select
+                      className="h-7 px-2 bg-surface border border-line rounded text-[12px]"
+                      value={u.role}
+                      onChange={(e) =>
+                        changeRole(u, e.target.value as import('@/lib/api').UserRole)
+                      }
+                    >
+                      <option value="mecanico">{ROLE_LABELS.mecanico}</option>
+                      <option value="recepcao">{ROLE_LABELS.recepcao}</option>
+                      <option value="gerente">{ROLE_LABELS.gerente}</option>
+                      <option value="admin">{ROLE_LABELS.admin}</option>
+                    </select>
+                  </td>
+                  <td className="px-3 py-2">
+                    <span
+                      className={
+                        'text-[11px] px-2 py-0.5 rounded-full ' +
+                        (u.ativo
+                          ? 'bg-green-50 text-green-700 border border-green-200'
+                          : 'bg-gray-100 text-gray-600 border border-gray-300')
+                      }
+                    >
+                      {u.ativo ? 'Ativo' : 'Inativo'}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 text-right space-x-1">
+                    <button
+                      onClick={() => toggleAtivo(u)}
+                      className="h-7 px-2 text-[11px] border border-line rounded hover:bg-surface-2"
+                      title={u.ativo ? 'Desativar' : 'Ativar'}
+                    >
+                      {u.ativo ? 'Desativar' : 'Ativar'}
+                    </button>
+                    <button
+                      onClick={() => regen(u)}
+                      className="h-7 px-2 text-[11px] border border-line rounded hover:bg-surface-2"
+                      title="Gerar nova chave de API"
+                    >
+                      Nova chave
+                    </button>
+                    <button
+                      onClick={() => remove(u)}
+                      className="h-7 px-2 text-[11px] border border-line rounded text-red-500 hover:bg-red-50"
+                    >
+                      Excluir
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ConfiguracoesPage() {
@@ -1323,6 +1600,7 @@ export default function ConfiguracoesPage() {
           {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} />}
           {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
           {section === 'equipe' && <EquipeTab />}
+          {section === 'usuarios' && <UsuariosTab me={me} />}
           {section === 'fornecedores' && <FornecedoresTab />}
           {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => setSection('fiscal')} />}
           {section === 'conta' && <ContaTab me={me} onSaved={setMe} />}

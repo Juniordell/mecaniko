@@ -750,6 +750,9 @@ export interface OficinaMeResponse {
   horario_fim: string | null
   dias_funcionamento: string | null
   whatsapp_from: string | null
+  user_role: 'admin' | 'gerente' | 'mecanico' | 'recepcao'
+  user_nome: string | null
+  user_email: string | null
 }
 
 export async function getMe(): Promise<OficinaMeResponse> {
@@ -872,4 +875,81 @@ export async function testNFSe(): Promise<{
     throw new Error(body.detail ?? `${resp.status}`)
   }
   return resp.json()
+}
+
+export type UserRole = 'admin' | 'gerente' | 'mecanico' | 'recepcao'
+
+export interface UsuarioResponse {
+  id: string
+  nome: string
+  email: string
+  role: UserRole
+  ativo: boolean
+  criado_em: string
+}
+
+export interface UsuarioComChave extends UsuarioResponse {
+  api_key: string
+}
+
+export async function listarUsuarios(): Promise<UsuarioResponse[]> {
+  const resp = await fetch(`${API_URL}/api/users`, { headers: { ..._auth() } })
+  return _json(resp)
+}
+
+export async function criarUsuario(body: {
+  nome: string
+  email: string
+  senha: string
+  role: UserRole
+}): Promise<UsuarioComChave> {
+  const resp = await fetch(`${API_URL}/api/users`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function atualizarUsuario(
+  id: string,
+  body: { nome?: string; role?: UserRole; ativo?: boolean },
+): Promise<UsuarioResponse> {
+  const resp = await fetch(`${API_URL}/api/users/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function resetarSenhaUsuario(id: string, nova_senha: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/users/${id}/password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ nova_senha }),
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
+}
+
+export async function regenerarChaveUsuario(id: string): Promise<UsuarioComChave> {
+  const resp = await fetch(`${API_URL}/api/users/${id}/regenerate-key`, {
+    method: 'POST',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function deletarUsuario(id: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/users/${id}`, {
+    method: 'DELETE',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
 }

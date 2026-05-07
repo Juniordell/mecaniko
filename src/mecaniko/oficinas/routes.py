@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mecaniko.auth import Oficina, get_current_oficina
+from mecaniko.auth import CurrentUser, Oficina, get_current_oficina, get_current_user
 from mecaniko.config import get_settings
 from mecaniko.nfse import make_nfse_client
 from mecaniko.oficinas.models import (
@@ -23,6 +23,7 @@ from mecaniko.oficinas.models import (
 )
 from mecaniko.oficinas.repository import OficinasRepository
 from mecaniko.os.routes import get_session
+from mecaniko.usuarios.repository import UsuariosRepository
 from mecaniko.whatsapp import make_whatsapp_client
 
 router = APIRouter(prefix="/api/auth")
@@ -34,7 +35,7 @@ def _str_or_none(value) -> str | None:
     return value if isinstance(value, str) else None
 
 
-def _me_response(row, settings=None) -> OficinaMeResponse:
+def _me_response(row, settings=None, *, user=None) -> OficinaMeResponse:
     if settings is None:
         settings = get_settings()
     wpp = (
@@ -59,6 +60,9 @@ def _me_response(row, settings=None) -> OficinaMeResponse:
         horario_fim=_str_or_none(getattr(row, "horario_fim", None)),
         dias_funcionamento=_str_or_none(getattr(row, "dias_funcionamento", None)),
         whatsapp_from=wpp,
+        user_role=getattr(user, "role", "admin") if user else "admin",
+        user_nome=getattr(user, "nome", None) if user else None,
+        user_email=getattr(user, "email", None) if user else None,
     )
 
 
@@ -81,6 +85,18 @@ async def signup(
         senha_hash=senha_hash,
         api_key=api_key,
     )
+    # Mirror the oficina credentials into usuarios so the new account can
+    # invite teammates without an extra step.
+    users_repo = UsuariosRepository()
+    await users_repo.create(
+        session,
+        oficina_id=row.id,
+        nome=body.nome,
+        email=body.email.lower(),
+        senha_hash=senha_hash,
+        api_key=api_key,
+        role="admin",
+    )
     return AuthResponse(api_key=row.api_key, oficina_id=row.id, nome=row.nome)
 
 
@@ -89,8 +105,24 @@ async def login(
     body: LoginRequest,
     session: AsyncSession = Depends(get_session),
 ):
+    email = body.email.lower()
+    users_repo = UsuariosRepository()
+    user_row = await users_repo.find_by_email(session, email)
+    if user_row is not None:
+        if not user_row.ativo:
+            raise HTTPException(status_code=403, detail="Usuário inativo")
+        if not _pwd_ctx.verify(body.senha, user_row.senha_hash):
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+        of_repo = OficinasRepository()
+        of_row = await of_repo.find_by_id(session, user_row.oficina_id)
+        nome = of_row.nome if of_row is not None else user_row.nome
+        return AuthResponse(
+            api_key=user_row.api_key, oficina_id=user_row.oficina_id, nome=nome
+        )
+
+    # Legacy fallback for oficinas that haven't been backfilled
     repo = OficinasRepository()
-    row = await repo.find_by_email(session, body.email.lower())
+    row = await repo.find_by_email(session, email)
     if row is None:
         raise HTTPException(status_code=401, detail="Invalid credentials")
     if not _pwd_ctx.verify(body.senha, row.senha_hash):
@@ -100,30 +132,35 @@ async def login(
 
 @router.get("/me", response_model=OficinaMeResponse)
 async def get_me(
-    oficina: Oficina = Depends(get_current_oficina),
+    user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
     repo = OficinasRepository()
-    row = await repo.find_by_id(session, oficina.id)
+    row = await repo.find_by_id(session, user.oficina_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Oficina not found")
-    return _me_response(row)
+    return _me_response(row, user=user)
 
 
 @router.patch("/me", response_model=OficinaMeResponse)
 async def patch_me(
     body: PatchMeRequest,
-    oficina: Oficina = Depends(get_current_oficina),
+    user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
+    if not user.is_admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Apenas administradores podem editar dados da oficina",
+        )
     repo = OficinasRepository()
     if body.email is not None:
         existing = await repo.find_by_email(session, body.email.lower())
-        if existing is not None and existing.id != oficina.id:
+        if existing is not None and existing.id != user.oficina_id:
             raise HTTPException(status_code=409, detail="Email already taken")
     fields = {k: v for k, v in body.model_dump(exclude_none=True).items()}
-    row = await repo.update(session, oficina.id, **fields)
-    return _me_response(row)
+    row = await repo.update(session, user.oficina_id, **fields)
+    return _me_response(row, user=user)
 
 
 @router.post("/me/password", status_code=204)

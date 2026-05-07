@@ -37,6 +37,9 @@ class OficinaMeResponse(BaseModel):
     horario_fim: str | None
     dias_funcionamento: str | None
     whatsapp_from: str | None
+    user_role: str = "admin"
+    user_nome: str | None = None
+    user_email: str | None = None
 
 
 class PatchMeRequest(BaseModel):

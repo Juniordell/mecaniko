@@ -72,7 +72,7 @@ export default function ClienteDetailPage() {
       <VeiculosCard
         cliente={cliente}
         allOs={allOs}
-        onAdded={(v) =>
+        onAdded={(v) => {
           // Optimistic update + revalidate from server. mutateOSList ensures
           // any other page watching the OS list refreshes too.
           void mutateThis({
@@ -80,7 +80,7 @@ export default function ClienteDetailPage() {
             veiculos: [...cliente.veiculos, { ...v, total_os: 0, ultima_visita: null }],
           }, { revalidate: true })
           void mutateOSList()
-        }
+        }}
       />
     </div>
   )
