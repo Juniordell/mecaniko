@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getClientes, getClientesRetorno, criarCliente, downloadClientesCSV } from '@/lib/api'
-import { Spinner } from '@/components/primitives/Spinner'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { Avatar, Icon, fmtBR, fmtBRshort, fmtPhone } from '@/components/primitives/Design'
 import type { ClienteListItem } from '@/lib/types'

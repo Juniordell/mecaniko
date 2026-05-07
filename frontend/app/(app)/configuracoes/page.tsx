@@ -18,7 +18,13 @@ import {
   IntegrationsStatus,
 } from '@/lib/api'
 import type { MecanicoResponse, Fornecedor } from '@/lib/types'
-import { Spinner } from '@/components/primitives/Spinner'
+import {
+  SkeletonForm,
+  SkeletonEquipe,
+  SkeletonTable,
+  SkeletonIntegrations,
+} from '@/components/primitives/Skeleton'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 
 type Section = 'oficina' | 'fiscal' | 'equipe' | 'usuarios' | 'fornecedores' | 'integracoes' | 'conta' | 'atividade'
 
@@ -178,7 +184,7 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
           (horário de Brasília).
         </p>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-[140px_140px_1fr] gap-3">
+      <div className="grid grid-cols-2 gap-3 max-w-[300px]">
         <div className="flex flex-col gap-1.5">
           <label className={LABEL}>Abre às</label>
           <input
@@ -197,28 +203,29 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
             className={INPUT}
           />
         </div>
-        <div className="flex flex-col gap-1.5 md:col-span-1 col-span-2">
-          <label className={LABEL}>Dias de funcionamento</label>
-          <div className="flex gap-1 flex-wrap">
-            {DIA_LABELS.map(([num, label]) => {
-              const active = diasSet.has(num)
-              return (
-                <button
-                  key={num}
-                  type="button"
-                  onClick={() => toggleDia(num)}
-                  className={
-                    'h-control-lg px-3 text-caption font-semibold rounded-md border transition-colors ' +
-                    (active
-                      ? 'bg-ink-12 text-white border-ink-12'
-                      : 'bg-surface text-ink-7 border-line hover:border-ink-12 hover:text-ink-12')
-                  }
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label className={LABEL}>Dias de funcionamento</label>
+        <div className="inline-flex flex-wrap gap-1.5">
+          {DIA_LABELS.map(([num, label]) => {
+            const active = diasSet.has(num)
+            return (
+              <button
+                key={num}
+                type="button"
+                onClick={() => toggleDia(num)}
+                aria-pressed={active}
+                className={
+                  'h-9 min-w-[44px] px-2.5 text-caption font-semibold rounded-md border transition-colors ' +
+                  (active
+                    ? 'bg-ink-12 text-white border-ink-12 shadow-sm'
+                    : 'bg-surface text-ink-9 border-line hover:border-ink-9 hover:text-ink-12')
+                }
+              >
+                {label}
+              </button>
+            )
+          })}
         </div>
       </div>
       <SaveRow saving={saving} saved={saved} error={error} />
@@ -426,18 +433,18 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
     setMecanicos(prev => prev.map(x => x.id === m.id ? updated : x))
   }
 
-  if (loading) return <div className="py-8 flex justify-center"><Spinner /></div>
+  if (loading) return <SkeletonEquipe rows={3} />
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
           <p className={SECTION_TITLE}>Mecânicos</p>
-          <p className={SECTION_SUB}>{mecanicos.length} cadastrado{mecanicos.length !== 1 ? 's' : ''}</p>
+          <p className={SECTION_SUB}>{mecanicos.length} cadastrado{mecanicos.length !== 1 ? 's' : ''} · marcam mão de obra na OS</p>
         </div>
         <button
           onClick={() => setShowForm(v => !v)}
-          className="h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors"
+          className="btn btn--primary btn--sm shrink-0"
         >
           + Adicionar
         </button>
@@ -545,8 +552,21 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
         </form>
       )}
 
-      {mecanicos.length === 0 ? (
-        <p className="text-body text-ink-7 text-center py-8">Nenhum mecânico cadastrado.</p>
+      {mecanicos.length === 0 && !showForm ? (
+        <EmptyState
+          icon={EmptyIcon.wrench}
+          title="Nenhum mecânico cadastrado"
+          description="Cadastre os mecânicos da oficina pra atribuir mão de obra nas OS e calcular comissões."
+          inline
+          action={
+            <button
+              onClick={() => setShowForm(true)}
+              className="btn btn--primary btn--sm"
+            >
+              + Adicionar primeiro mecânico
+            </button>
+          }
+        />
       ) : (
         <div className="divide-y divide-line-soft">
           {mecanicos.map(m => (
@@ -576,17 +596,25 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-body font-medium ${m.ativo ? 'text-ink-12' : 'text-ink-7 line-through'}`}>{m.nome}</p>
-                    <p className="text-caption text-ink-7">
-                      {m.especialidade ?? <span className="italic">Sem especialidade</span>}
-                      {m.comissao_pct && (
-                        <span className="ml-2 num">· {Number(m.comissao_pct).toFixed(0)}% comissão</span>
-                      )}
-                    </p>
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <span
+                      className={`avatar avatar--sm ${m.ativo ? 't-3' : 't-1'}`}
+                      style={m.ativo ? undefined : { opacity: 0.55 }}
+                    >
+                      {(m.nome.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('') || '?').toUpperCase()}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-body font-semibold ${m.ativo ? 'text-ink-12' : 'text-ink-7 line-through'}`}>{m.nome}</p>
+                      <p className="text-caption text-ink-7">
+                        {m.especialidade ?? <span className="italic">Sem especialidade</span>}
+                        {m.comissao_pct && (
+                          <span className="ml-2 num">· {Number(m.comissao_pct).toFixed(0)}% comissão</span>
+                        )}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-micro font-medium px-2 py-0.5 rounded-full ${m.ativo ? 'bg-green-soft text-green' : 'bg-surface-2 text-ink-7'}`}>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={`badge ${m.ativo ? 'badge--done' : 'badge--draft'}`}>
                       {m.ativo ? 'Ativo' : 'Inativo'}
                     </span>
                     <button
@@ -597,14 +625,14 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
                         setEditEsp(m.especialidade ?? '')
                         setEditComissao(m.comissao_pct ?? '')
                       }}
-                      className="text-caption text-ink-7 hover:text-ink-12 transition-colors px-1"
+                      className="btn btn--quiet btn--sm"
                     >
                       Editar
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleAtivo(m)}
-                      className="text-caption text-ink-7 hover:text-ink-12 transition-colors px-1"
+                      className="btn btn--quiet btn--sm"
                     >
                       {m.ativo ? 'Desativar' : 'Ativar'}
                     </button>
@@ -682,7 +710,7 @@ function FornecedoresTab() {
     }
   }
 
-  if (loading) return <div className="py-8"><Spinner /></div>
+  if (loading) return <SkeletonEquipe rows={3} />
 
   return (
     <div className="space-y-5">
@@ -760,9 +788,20 @@ function FornecedoresTab() {
       )}
 
       {fornecedores.length === 0 && !showForm ? (
-        <div className="text-center py-10 text-body text-ink-7">
-          Nenhum fornecedor cadastrado.
-        </div>
+        <EmptyState
+          icon={EmptyIcon.truck}
+          title="Nenhum fornecedor cadastrado"
+          description="Cadastre os fornecedores que você usa pra que o botão Pedir envie WhatsApp automaticamente."
+          inline
+          action={
+            <button
+              onClick={() => setShowForm(true)}
+              className="btn btn--primary btn--sm"
+            >
+              + Novo fornecedor
+            </button>
+          }
+        />
       ) : (
         <div className="space-y-2">
           {fornecedores.map((f) => (
@@ -1074,7 +1113,7 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
   }, [])
 
   if (loading) {
-    return <div className="py-8"><Spinner /></div>
+    return <SkeletonIntegrations count={3} />
   }
 
   const wppMode = status?.whatsapp.mode ?? 'off'
@@ -1490,9 +1529,9 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
             setCreatedKey(null)
             setError(null)
           }}
-          className="h-control-lg px-3 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12"
+          className={showInvite ? 'btn btn--ghost btn--sm shrink-0' : 'btn btn--primary btn--sm shrink-0'}
         >
-          {showInvite ? 'Cancelar' : 'Convidar usuário'}
+          {showInvite ? 'Cancelar' : '+ Convidar usuário'}
         </button>
       </div>
 
@@ -1578,29 +1617,54 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
       )}
 
       {loading ? (
-        <Spinner />
+        <SkeletonTable rows={3} cols={5} />
       ) : users.length === 0 ? (
-        <div className="text-body text-ink-7">Nenhum usuário ainda.</div>
+        <EmptyState
+          icon={EmptyIcon.users}
+          title="Você é o único usuário"
+          description="Convide sua equipe pra que cada pessoa tenha login próprio e o histórico mostre quem fez o quê."
+          inline
+          action={
+            <button
+              onClick={() => setShowInvite(true)}
+              className="btn btn--primary btn--sm"
+            >
+              Convidar primeiro usuário
+            </button>
+          }
+        />
       ) : (
-        <div className="border border-line rounded-md overflow-hidden">
+        <div className="border border-line rounded-mk-lg overflow-hidden bg-surface shadow-xs">
           <table className="w-full text-body">
             <thead className="bg-surface-2 text-micro uppercase tracking-wide text-ink-7">
               <tr>
-                <th className="text-left px-3 py-2 font-semibold">Nome</th>
-                <th className="text-left px-3 py-2 font-semibold">Email</th>
-                <th className="text-left px-3 py-2 font-semibold">Papel</th>
-                <th className="text-left px-3 py-2 font-semibold">Status</th>
-                <th className="text-right px-3 py-2 font-semibold">Ações</th>
+                <th className="text-left px-4 py-2.5 font-semibold">Nome</th>
+                <th className="text-left px-4 py-2.5 font-semibold hidden md:table-cell">Email</th>
+                <th className="text-left px-4 py-2.5 font-semibold">Papel</th>
+                <th className="text-left px-4 py-2.5 font-semibold">Status</th>
+                <th className="text-right px-4 py-2.5 font-semibold">Ações</th>
               </tr>
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} className="border-t border-line-soft">
-                  <td className="px-3 py-2 font-medium text-ink-12">{u.nome}</td>
-                  <td className="px-3 py-2 text-ink-9">{u.email}</td>
-                  <td className="px-3 py-2">
+                <tr key={u.id} className="border-t border-line-soft hover:bg-ink-1/40 transition-colors">
+                  <td className="px-4 py-3 align-middle">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className={`avatar avatar--sm ${u.ativo ? 't-1' : 't-1 opacity-50'}`}>
+                        {(u.nome.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('') || '?').toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-ink-12 truncate">{u.nome}</div>
+                        <div className="text-micro text-ink-7 truncate md:hidden">{u.email}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-ink-9 align-middle hidden md:table-cell">
+                    <span className="truncate inline-block max-w-[220px]">{u.email}</span>
+                  </td>
+                  <td className="px-4 py-3 align-middle">
                     <select
-                      className="h-control-sm px-2 bg-surface border border-line rounded text-caption"
+                      className="h-control-sm px-2 bg-surface border border-line rounded-md text-caption font-medium text-ink-11 focus:outline-none focus:border-ink-9 cursor-pointer"
                       value={u.role}
                       onChange={(e) =>
                         changeRole(u, e.target.value as import('@/lib/api').UserRole)
@@ -1612,39 +1676,41 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
                       <option value="admin">{ROLE_LABELS.admin}</option>
                     </select>
                   </td>
-                  <td className="px-3 py-2">
-                    <span
-                      className={
-                        'text-micro px-2 py-0.5 rounded-full ' +
-                        (u.ativo
-                          ? 'bg-green-soft text-green-deep border border-green/30'
-                          : 'bg-ink-2 text-ink-7 border border-line')
-                      }
-                    >
+                  <td className="px-4 py-3 align-middle">
+                    <span className={`badge ${u.ativo ? 'badge--done' : 'badge--draft'}`}>
                       {u.ativo ? 'Ativo' : 'Inativo'}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-right space-x-1">
-                    <button
-                      onClick={() => toggleAtivo(u)}
-                      className="h-control-sm px-2 text-micro border border-line rounded hover:bg-surface-2"
-                      title={u.ativo ? 'Desativar' : 'Ativar'}
-                    >
-                      {u.ativo ? 'Desativar' : 'Ativar'}
-                    </button>
-                    <button
-                      onClick={() => regen(u)}
-                      className="h-control-sm px-2 text-micro border border-line rounded hover:bg-surface-2"
-                      title="Gerar nova chave de API"
-                    >
-                      Nova chave
-                    </button>
-                    <button
-                      onClick={() => remove(u)}
-                      className="h-control-sm px-2 text-micro border border-line rounded text-red hover:bg-red-soft"
-                    >
-                      Excluir
-                    </button>
+                  <td className="px-4 py-3 align-middle text-right">
+                    <div className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <button
+                        onClick={() => toggleAtivo(u)}
+                        className="h-control-sm px-2.5 text-micro font-medium text-ink-9 rounded-md border border-line bg-surface hover:border-ink-9 hover:text-ink-12 transition-colors"
+                        title={u.ativo ? 'Desativar acesso' : 'Reativar acesso'}
+                      >
+                        {u.ativo ? 'Desativar' : 'Ativar'}
+                      </button>
+                      <button
+                        onClick={() => regen(u)}
+                        className="h-control-sm px-2.5 text-micro font-medium text-ink-9 rounded-md border border-line bg-surface hover:border-ink-9 hover:text-ink-12 transition-colors"
+                        title="Gerar nova chave de API"
+                      >
+                        Nova chave
+                      </button>
+                      <button
+                        onClick={() => remove(u)}
+                        className="h-control-sm w-control-sm text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors flex items-center justify-center"
+                        title={`Excluir ${u.nome}`}
+                        aria-label={`Excluir ${u.nome}`}
+                      >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                          <path d="M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -1740,11 +1806,14 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
       </div>
 
       {loading ? (
-        <Spinner />
+        <SkeletonTable rows={4} cols={4} />
       ) : entries.length === 0 ? (
-        <div className="text-body text-ink-7 py-6 text-center">
-          Nenhuma ação registrada ainda.
-        </div>
+        <EmptyState
+          icon={EmptyIcon.activity}
+          title="Nada por aqui ainda"
+          description="As ações da equipe aparecem aqui assim que alguém criar, finalizar ou pagar uma OS."
+          inline
+        />
       ) : (
         <div className="border border-line rounded-md overflow-hidden">
           <table className="w-full text-body">
@@ -1799,42 +1868,55 @@ export default function ConfiguracoesPage() {
     getMe().then(setMe).finally(() => setLoading(false))
   }, [])
 
-  if (loading) return <div className="p-8"><Spinner /></div>
-  if (!me) return null
-
   return (
-    <div className="p-4 md:p-7 max-w-4xl">
-      <div className="mb-6">
-        <h1 className="text-h1 font-bold text-ink-12 tracking-tight">Configurações</h1>
-        <p className="text-body text-ink-7 mt-1">Dados da oficina, equipe e integrações</p>
+    <div className="content" style={{ maxWidth: 1080 }}>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Configurações</h1>
+          <p className="page-sub">Dados da oficina, equipe e integrações</p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6">
-        <div className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible">
-          {SECTIONS.map(([k, l]) => (
-            <button
-              key={k}
-              onClick={() => setSection(k)}
-              className={`flex-shrink-0 md:flex-shrink text-left px-2.5 py-2 text-body rounded-md transition-colors ${
-                section === k
-                  ? 'bg-surface-2 text-ink-12 font-semibold'
-                  : 'text-ink-9 hover:bg-surface-2 hover:text-ink-12 font-medium'
-              }`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-[210px_1fr] gap-5">
+        <nav
+          aria-label="Seções de configurações"
+          className="md:sticky md:top-6 md:self-start flex md:flex-col gap-0.5 overflow-x-auto md:overflow-visible -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0 border-b md:border-0 border-line-soft"
+        >
+          {SECTIONS.map(([k, l]) => {
+            const active = section === k
+            return (
+              <button
+                key={k}
+                onClick={() => setSection(k)}
+                aria-current={active ? 'page' : undefined}
+                className={
+                  'shrink-0 md:shrink text-left px-3 h-9 md:h-10 inline-flex items-center text-body rounded-md transition-colors relative ' +
+                  (active
+                    ? 'bg-ink-12 text-white font-semibold shadow-sm'
+                    : 'text-ink-9 hover:bg-surface-2 hover:text-ink-12 font-medium')
+                }
+              >
+                {l}
+              </button>
+            )
+          })}
+        </nav>
 
-        <div className="bg-surface border border-line rounded-lg p-6 md:p-7">
-          {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} />}
-          {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
-          {section === 'equipe' && <EquipeTab isAdmin={me.user_role === 'admin'} />}
-          {section === 'usuarios' && <UsuariosTab me={me} />}
-          {section === 'atividade' && <AtividadeTab me={me} />}
-          {section === 'fornecedores' && <FornecedoresTab />}
-          {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => setSection('fiscal')} />}
-          {section === 'conta' && <ContaTab me={me} onSaved={setMe} />}
+        <div className="card p-5 md:p-7 min-h-[400px]">
+          {loading || !me ? (
+            <SkeletonForm rows={4} />
+          ) : (
+            <>
+              {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} />}
+              {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
+              {section === 'equipe' && <EquipeTab isAdmin={me.user_role === 'admin'} />}
+              {section === 'usuarios' && <UsuariosTab me={me} />}
+              {section === 'atividade' && <AtividadeTab me={me} />}
+              {section === 'fornecedores' && <FornecedoresTab />}
+              {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => setSection('fiscal')} />}
+              {section === 'conta' && <ContaTab me={me} onSaved={setMe} />}
+            </>
+          )}
         </div>
       </div>
     </div>

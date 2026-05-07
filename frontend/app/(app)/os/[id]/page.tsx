@@ -28,7 +28,7 @@ import { PixModal } from '@/components/os/PixModal'
 import { LembreteList } from '@/components/os/LembreteList'
 import { CotacaoPanel } from '@/components/os/CotacaoPanel'
 import { MecanicoSelect } from '@/components/os/MecanicoSelect'
-import { Spinner } from '@/components/primitives/Spinner'
+import { SkeletonOSDetail } from '@/components/primitives/Skeleton'
 import type { OrdemServico, ItemOS, PixResponse, LembreteResponse } from '@/lib/types'
 
 const fmtBRL = (v: number | string) =>
@@ -190,11 +190,7 @@ export default function OSDetailPage() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Spinner />
-      </div>
-    )
+    return <SkeletonOSDetail />
   }
   if (error) return <div className="p-8 text-sm text-red">Erro: {error}</div>
   if (!os) return null

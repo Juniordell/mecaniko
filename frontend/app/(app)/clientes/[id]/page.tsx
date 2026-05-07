@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { updateCliente, criarVeiculo } from '@/lib/api'
 import { useCliente, useOSList, mutateOSList } from '@/lib/cache'
-import { Spinner } from '@/components/primitives/Spinner'
+import { Skeleton } from '@/components/primitives/Skeleton'
 import { fmtPhone, fmtBRshort } from '@/components/primitives/Design'
 import type { ClienteDetalhe, OrdemServico } from '@/lib/types'
 
@@ -30,7 +30,20 @@ export default function ClienteDetailPage() {
     } catch { /* silent */ }
   }
 
-  if (loading) return <div className="p-8"><Spinner /></div>
+  if (loading) return (
+    <div className="p-4 md:p-7 max-w-2xl space-y-6">
+      <div className="flex items-center gap-4">
+        <Skeleton height={48} width={48} rounded="pill" />
+        <div className="flex-1">
+          <Skeleton height={20} width="60%" />
+          <div className="h-2" />
+          <Skeleton height={12} width="40%" />
+        </div>
+      </div>
+      <Skeleton height={120} rounded="lg" />
+      <Skeleton height={180} rounded="lg" />
+    </div>
+  )
   if (error) return <div className="p-8 text-sm text-red">Erro: {error}</div>
   if (!cliente) return null
 

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useDashboard, useMe } from '@/lib/cache'
-import { Spinner } from '@/components/primitives/Spinner'
 import { SkeletonKpiGrid } from '@/components/primitives/Skeleton'
 import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import { listarAuditLog, type AuditLogEntry } from '@/lib/api'

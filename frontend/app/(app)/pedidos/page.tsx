@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getAllPedidos, patchPedido, imprimirPedido } from '@/lib/api'
-import { Spinner } from '@/components/primitives/Spinner'
 import { SkeletonList } from '@/components/primitives/Skeleton'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import type { PedidoPeca } from '@/lib/types'
 
 const fmtBRL = (v: number | string) =>
@@ -148,9 +148,15 @@ export default function PedidosPage() {
       {!initialized && loading && <SkeletonList rows={5} cols={3} />}
 
       {initialized && pedidos.length === 0 && (
-        <div className="text-center py-16 text-body text-ink-7">
-          {tab === 'abertos' ? 'Nenhum pedido aberto.' : 'Nenhum pedido no histórico.'}
-        </div>
+        <EmptyState
+          icon={EmptyIcon.inbox}
+          title={tab === 'abertos' ? 'Nenhum pedido em aberto' : 'Histórico vazio'}
+          description={
+            tab === 'abertos'
+              ? 'Pedidos de peças aparecem aqui quando você usar “Pedir” em uma OS.'
+              : 'Pedidos concluídos ou cancelados ficam guardados aqui.'
+          }
+        />
       )}
 
       <div

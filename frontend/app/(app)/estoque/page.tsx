@@ -9,6 +9,7 @@ import {
 } from '@/lib/api'
 import { useEstoque, mutateEstoque } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { fmtBR, Icon } from '@/components/primitives/Design'
 import type { Peca, PecaCategoria } from '@/lib/types'
 
@@ -138,11 +139,37 @@ export default function EstoquePage() {
       {isLoading && <SkeletonList rows={5} cols={5} />}
 
       {!isLoading && pecas.length === 0 && !showForm && (
-        <div className="empty">
-          {apenasBaixo
-            ? 'Nenhuma peça em estoque baixo.'
-            : 'Nenhuma peça cadastrada ainda. Clique em "Nova peça" pra começar.'}
-        </div>
+        apenasBaixo ? (
+          <EmptyState
+            icon={EmptyIcon.filter}
+            title="Tudo abastecido"
+            description="Nenhuma peça está abaixo do estoque mínimo neste momento."
+            action={
+              <button
+                type="button"
+                onClick={() => setApenasBaixo(false)}
+                className="btn btn--ghost btn--sm"
+              >
+                Ver todas as peças
+              </button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={EmptyIcon.box}
+            title="Comece a controlar seu estoque"
+            description="Cadastre filtros, óleos, freios e peças que você usa todo dia. A gente avisa quando o estoque ficar baixo."
+            action={
+              <button
+                type="button"
+                onClick={() => { setEditing(null); setShowForm(true) }}
+                className="btn btn--primary btn--sm"
+              >
+                {Icon.plus(12)} Cadastrar primeira peça
+              </button>
+            }
+          />
+        )
       )}
 
       {!isLoading && pecas.length > 0 && (

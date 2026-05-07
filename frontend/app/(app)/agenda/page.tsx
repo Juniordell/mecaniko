@@ -11,6 +11,8 @@ import { Icon, fmtPhone } from '@/components/primitives/Design'
 import { Modal } from '@/components/primitives/Modal'
 import { Button } from '@/components/primitives/Button'
 import { FormField } from '@/components/primitives/FormField'
+import { LoadingDots } from '@/components/primitives/Spinner'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import type { Agendamento, AgendamentoStatus } from '@/lib/types'
 
 const STATUS_LABEL: Record<AgendamentoStatus, string> = {
@@ -159,9 +161,9 @@ export default function AgendaPage() {
         <div style={{ display: 'flex', gap: 8 }}>
           {/* Desktop: navegação por semana */}
           <div className="seg hidden md:inline-flex">
-            <button onClick={prevWeek}>‹</button>
-            <button onClick={goToday} className="is-active">Hoje</button>
-            <button onClick={nextWeek}>›</button>
+            <button onClick={prevWeek} aria-label="Semana anterior">‹</button>
+            <button onClick={goToday}>Hoje</button>
+            <button onClick={nextWeek} aria-label="Próxima semana">›</button>
           </div>
           <button
             onClick={() => { setDefaultStart(null); setEditing('new') }}
@@ -187,11 +189,12 @@ export default function AgendaPage() {
             <div
               key={i}
               style={{
-                padding: '8px 10px',
+                padding: '10px 10px 8px',
                 textAlign: 'center',
                 borderBottom: '1px solid var(--line)',
                 borderRight: i < 5 ? '1px solid var(--line-soft)' : undefined,
-                background: isToday ? 'var(--accent-soft)' : undefined,
+                background: 'var(--surface-2)',
+                position: 'relative',
               }}
             >
               <div className="text-micro text-ink-7 font-semibold uppercase tracking-wider">
@@ -199,9 +202,12 @@ export default function AgendaPage() {
               </div>
               <div
                 className={
-                  'num text-h3 font-bold mt-0.5 ' +
-                  (isToday ? 'text-accent-deep' : 'text-ink-12')
+                  'num text-h3 font-bold mt-0.5 inline-flex items-center justify-center ' +
+                  (isToday
+                    ? 'text-white bg-ink-12 rounded-full w-7 h-7 leading-none'
+                    : 'text-ink-12')
                 }
+                style={isToday ? { fontSize: 13.5 } : undefined}
               >
                 {d.getDate()}
               </div>
@@ -288,7 +294,28 @@ export default function AgendaPage() {
       </div>
 
       {isLoading && (
-        <p className="text-caption text-ink-7 mt-3 text-center">Carregando…</p>
+        <p className="text-caption text-ink-7 mt-3 text-center inline-flex items-center justify-center gap-2 w-full">
+          <LoadingDots />
+          <span>Carregando agenda</span>
+        </p>
+      )}
+
+      {!isLoading && agendamentos.length === 0 && (
+        <div className="mt-4">
+          <EmptyState
+            icon={EmptyIcon.calendar}
+            title="Sem agendamentos esta semana"
+            description="Clique em qualquer horário do calendário pra criar um agendamento — ou use o botão Novo no topo."
+            action={
+              <button
+                onClick={() => { setDefaultStart(null); setEditing('new') }}
+                className="btn btn--primary btn--sm"
+              >
+                {Icon.plus(12)} Novo agendamento
+              </button>
+            }
+          />
+        </div>
       )}
 
       {editing && (
@@ -322,29 +349,35 @@ function DayColumn({
   isLast: boolean
   mobile?: boolean
 }) {
+  const isToday = day.toDateString() === new Date().toDateString()
+  const now = new Date()
+  const nowMin = now.getHours() * 60 + now.getMinutes()
+  const nowTop = ((nowMin - HOUR_START * 60) / 60) * HOUR_HEIGHT
+  const nowVisible = isToday && nowMin >= HOUR_START * 60 && nowMin < HOUR_END * 60
+
   return (
     <div
       style={{
         position: 'relative',
         borderRight: !isLast ? '1px solid var(--line-soft)' : undefined,
+        background: isToday ? 'rgba(229,185,53,0.04)' : undefined,
       }}
     >
       {HOURS.map((h) => (
         <button
           key={h}
           onClick={() => onSlotClick(day, h)}
+          className="agenda-slot"
           style={{
-            width: '100%',
             height: HOUR_HEIGHT,
-            border: 0,
             borderBottom: '1px solid var(--line-soft)',
-            background: 'transparent',
-            cursor: 'pointer',
           }}
-          className="hover:bg-[var(--ink-1)]"
           title={`Criar às ${String(h).padStart(2, '0')}:00`}
         />
       ))}
+      {nowVisible && (
+        <div className="agenda-now" style={{ top: nowTop }} aria-hidden />
+      )}
       {items.map((a) => {
         const start = new Date(a.data_inicio)
         const startMin = start.getHours() * 60 + start.getMinutes()
