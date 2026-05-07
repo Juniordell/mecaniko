@@ -29,36 +29,36 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen grid md:grid-cols-2 bg-bg">
+    <div className="auth">
       <AuthPanel />
 
-      <div className="flex items-center justify-center p-8 md:p-12">
-        <div className="w-full max-w-[380px]">
-          <h1 className="text-[26px] font-bold tracking-tight text-gunmetal mb-1.5">Entrar</h1>
-          <p className="text-sm text-mute mb-7">Bem-vindo de volta. Acesse sua oficina.</p>
+      <div className="auth__form-wrap">
+        <div className="auth__card">
+          <h1 className="auth__title">Entrar</h1>
+          <p className="auth__sub">Bem-vindo de volta. Acesse sua oficina.</p>
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-xs font-semibold text-gunmetal">Email</label>
+            <div className="field">
+              <label htmlFor="email" className="field__label">Email</label>
               <input
                 id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="zé@oficina.com.br"
-                className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all"
+                className="input"
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="senha" className="text-xs font-semibold text-gunmetal">Senha</label>
+            <div className="field">
+              <label htmlFor="senha" className="field__label">Senha</label>
               <input
                 id="senha"
                 type="password"
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="••••••••"
-                className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all"
+                className="input"
               />
             </div>
 
@@ -67,7 +67,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-10 bg-gunmetal text-white text-sm font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50 mt-2"
+              className="btn btn--primary btn--lg btn--block mt-2"
             >
               {loading ? 'Entrando…' : 'Entrar'}
             </button>
