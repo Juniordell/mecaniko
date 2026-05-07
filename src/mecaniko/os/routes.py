@@ -32,7 +32,7 @@ from mecaniko.os.pdf import build_orcamento_pdf, build_recibo_pdf
 from mecaniko.os.repository import LembreteRepository, OSRepository
 from mecaniko.os.service import CotacaoService, OSService
 from mecaniko.pix import build_pix_payload, build_pix_qr
-from mecaniko.storage import Storage
+from mecaniko.storage import make_storage
 from mecaniko.whatsapp import make_whatsapp_client
 
 logger = logging.getLogger(__name__)
@@ -309,10 +309,9 @@ async def upload_foto(
     oficina: Oficina = Depends(get_current_oficina),
     session: AsyncSession = Depends(get_session),
 ):
-    storage_path = getattr(request.app.state, "storage_path", get_settings().storage_path)
-    storage = Storage(storage_path)
+    storage = make_storage(get_settings())
     content = await file.read()
-    url = storage.save_file(content, f"os/{os_id}/fotos", file.filename or "foto.jpg")
+    url = storage.save(content, f"os/{os_id}/fotos", file.filename or "foto.jpg")
     repo = OSRepository()
     row = await repo.add_foto(session, os_id, url)
     return {"foto_url": _photo_url(url), "total_fotos": len(row.fotos)}
@@ -335,17 +334,9 @@ async def delete_foto(
     if updated is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 
-    # Best-effort: also remove the file from disk
-    relative = foto_url[len("/uploads/"):] if foto_url.startswith("/uploads/") else foto_url
-    if not (relative.startswith("http://") or relative.startswith("https://")):
-        from pathlib import Path
-        storage_path = getattr(request.app.state, "storage_path", get_settings().storage_path)
-        file_path = Path(storage_path) / relative
-        try:
-            if file_path.exists():
-                file_path.unlink()
-        except Exception:
-            logger.warning("Falha ao remover arquivo de foto %s", file_path, exc_info=True)
+    # Best-effort: also delete from the underlying storage backend.
+    storage = make_storage(get_settings())
+    storage.delete(foto_url)
 
     return {"total_fotos": len(updated.fotos or [])}
 
@@ -364,10 +355,9 @@ async def upload_voz(
     oficina: Oficina = Depends(get_current_oficina),
     session: AsyncSession = Depends(get_session),
 ):
-    storage_path = getattr(request.app.state, "storage_path", get_settings().storage_path)
-    storage = Storage(storage_path)
+    storage = make_storage(get_settings())
     content = await file.read()
-    url = storage.save_file(content, f"os/{os_id}/voz", file.filename or "voz.ogg")
+    url = storage.save(content, f"os/{os_id}/voz", file.filename or "voz.ogg")
     repo = OSRepository()
     await repo.set_voz_url(session, os_id, url)
     background_tasks.add_task(_processar_voz, os_id, url, request.app.state.engine)

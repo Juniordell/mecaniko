@@ -15,6 +15,16 @@ class Settings(BaseSettings):
     database_url: str = "sqlite+aiosqlite:///./dev.db"
     qdrant_url: str = "http://localhost:6333"
     storage_path: str = "./uploads"
+    # Storage backend selection. `local` writes to disk (dev). `s3` uses any
+    # S3-compatible bucket (R2 recommended in production). The S3_* settings
+    # below are required when storage_backend=s3.
+    storage_backend: str = "local"
+    s3_bucket: str | None = None
+    s3_endpoint_url: str | None = None  # e.g. https://{account}.r2.cloudflarestorage.com
+    s3_access_key_id: str | None = None
+    s3_secret_access_key: str | None = None
+    s3_public_base_url: str | None = None  # e.g. https://pub-{hash}.r2.dev or your CDN
+    s3_region: str = "auto"
     base_url: str = "http://localhost:8000"
     frontend_url: str = "http://localhost:3000"
 

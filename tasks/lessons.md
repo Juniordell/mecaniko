@@ -24,6 +24,15 @@
 
 ---
 
+## 2026-05-07 — Storage abstraction must hide URL-vs-path divergence from callers
+
+- **What went wrong:** Original `Storage.save_file()` returned a relative path (`os/{id}/fotos/{filename}`); the route then prepended `/uploads/` via `_photo_url()` before storing in DB and serving to frontend. When migrating to S3 (where the storage layer naturally produces absolute URLs), this two-stage decoration would have leaked: callers store `os/abc/x.jpg` for S3 → frontend prepends `/uploads/` → 404, or storage returns `https://...` → routes prepend `/uploads/` → broken double-prefix.
+- **Rule:** A storage abstraction should return *the value the consumer stores in the DB and the frontend ultimately fetches*. No further decoration. LocalStorage returns `/uploads/{prefix}/{filename}`; S3Storage returns `https://{public_base}/{prefix}/{filename}`. Both are valid URLs the frontend can resolve.
+- **Rule:** Keep `_photo_url()` as a *defensive normalizer*, not a *required decorator*. It handles legacy DB rows (raw `os/abc/x.jpg` from before this refactor) by prepending `/uploads/`, but new rows arrive already in URL form and pass through unchanged. This means the migration script can rewrite DB values in-place to absolute URLs without touching the route code.
+- **Rule:** Backwards-compat aliases (`Storage = LocalStorage`, `save_file = save`) cost nothing and let test files + older callers keep working through the migration. Only retire them once a full sweep confirms no callers remain.
+
+---
+
 ## 2026-05-07 — Multi-user pivot must keep legacy oficina-as-user tokens alive
 
 - **What went wrong:** Initial draft of multi-user roles wanted to ditch the `oficinas.api_key` lookup entirely and treat `usuarios.api_key` as the only valid Bearer source. Would have killed every running session, every seed fixture, and every test using `pilot-secret-key` the moment 015 deployed.

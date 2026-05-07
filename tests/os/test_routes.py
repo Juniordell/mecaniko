@@ -125,10 +125,10 @@ class TestUploadFoto:
         row = _os_row()
         row.fotos = ["os/abc/fotos/foto.jpg"]
         with (
-            patch("mecaniko.os.routes.Storage") as mock_storage_cls,
+            patch("mecaniko.os.routes.make_storage") as mock_storage_factory,
             patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
         ):
-            mock_storage_cls.return_value.save_file.return_value = "os/abc/fotos/foto.jpg"
+            mock_storage_factory.return_value.save.return_value = "/uploads/os/abc/fotos/foto.jpg"
             mock_repo_cls.return_value.add_foto = AsyncMock(return_value=row)
 
             resp = await client.post(
