@@ -100,6 +100,12 @@ const config: Config = {
         'control-lg':    '38px',  // .btn--lg, form inputs in modals
         'control-touch': '44px',  // mobile-friendly CTA hero
       },
+      width: {
+        'control-sm':    '26px',
+        'control':       '32px',
+        'control-lg':    '38px',
+        'control-touch': '44px',
+      },
     },
   },
   plugins: [],

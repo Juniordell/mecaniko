@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useMe } from '@/lib/cache'
 
 const OsIcon = ({ active }: { active: boolean }) => (
   <svg
@@ -102,16 +103,59 @@ const CfgIcon = ({ active }: { active: boolean }) => (
   </svg>
 )
 
-const links = [
-  { href: '/os', label: 'Workflow', Icon: OsIcon },
-  { href: '/dashboard', label: 'Dashboard', Icon: DashIcon },
-  { href: '/clientes', label: 'Clientes', Icon: ClienteIcon },
-  { href: '/pedidos', label: 'Pedidos', Icon: PedidosIcon },
-  { href: '/configuracoes', label: 'Config', Icon: CfgIcon },
-]
+const AgendaIcon = ({ active }: { active: boolean }) => (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 16 16"
+    fill="none"
+    className={active ? 'text-ink-12' : 'text-ink-7'}
+  >
+    <rect x="2" y="3" width="12" height="11" rx="1.4" stroke="currentColor" strokeWidth="1.4" />
+    <line x1="2" y1="6" x2="14" y2="6" stroke="currentColor" strokeWidth="1.4" />
+    <line x1="5" y1="1.5" x2="5" y2="4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <line x1="11" y1="1.5" x2="11" y2="4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+)
+const CaixaIcon = ({ active }: { active: boolean }) => (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 16 16"
+    fill="none"
+    className={active ? 'text-ink-12' : 'text-ink-7'}
+  >
+    <rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M2 7h12" stroke="currentColor" strokeWidth="1.4" />
+    <circle cx="8" cy="10" r="1.5" stroke="currentColor" strokeWidth="1.4" />
+  </svg>
+)
+
+type Role = 'admin' | 'gerente' | 'mecanico' | 'recepcao'
+
+const ALL_LINKS = {
+  os:           { href: '/os',        label: 'Workflow',  Icon: OsIcon },
+  agenda:       { href: '/agenda',    label: 'Agenda',    Icon: AgendaIcon },
+  pedidos:      { href: '/pedidos',   label: 'Pedidos',   Icon: PedidosIcon },
+  caixa:        { href: '/caixa',     label: 'Caixa',     Icon: CaixaIcon },
+  dashboard:    { href: '/dashboard', label: 'Dashboard', Icon: DashIcon },
+  clientes:     { href: '/clientes',  label: 'Clientes',  Icon: ClienteIcon },
+  configuracoes:{ href: '/configuracoes', label: 'Config', Icon: CfgIcon },
+} as const
+
+// 5 slots tops, ordered by daily-use frequency per role.
+const LINKS_BY_ROLE: Record<Role, Array<keyof typeof ALL_LINKS>> = {
+  admin:    ['os', 'agenda', 'caixa', 'dashboard', 'configuracoes'],
+  gerente:  ['os', 'agenda', 'caixa', 'dashboard', 'pedidos'],
+  recepcao: ['os', 'agenda', 'pedidos', 'clientes', 'configuracoes'],
+  mecanico: ['os', 'agenda', 'pedidos'],
+}
 
 export function BottomNav() {
   const pathname = usePathname()
+  const { data: me } = useMe()
+  const role = (me?.user_role ?? 'admin') as Role
+  const links = LINKS_BY_ROLE[role].map((k) => ALL_LINKS[k])
 
   return (
     <>

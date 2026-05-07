@@ -74,18 +74,54 @@ export default function AgendaPage() {
   )
   const weekEnd = useMemo(() => addDays(weekAnchor, 6), [weekAnchor])
 
+  // Mobile single-day view — independent anchor since it changes per day,
+  // not per week. Defaults to today.
+  const [mobileDay, setMobileDay] = useState(() => {
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    return d
+  })
+
+  // Fetch always covers a 9-day window: the week + 3 days on either side
+  // of today, so the mobile picker can swipe forward without refetching.
+  const fetchFrom = useMemo(() => {
+    const a = new Date(Math.min(weekAnchor.getTime(), addDays(mobileDay, -2).getTime()))
+    return a
+  }, [weekAnchor, mobileDay])
+  const fetchTo = useMemo(() => {
+    const a = new Date(Math.max(weekEnd.getTime(), addDays(mobileDay, 4).getTime()))
+    return a
+  }, [weekEnd, mobileDay])
+
   const { data: agendamentos = [], isLoading } = useAgenda({
-    from: weekAnchor,
-    to: weekEnd,
+    from: fetchFrom,
+    to: fetchTo,
   })
 
   const [editing, setEditing] = useState<Agendamento | 'new' | null>(null)
   const [defaultStart, setDefaultStart] = useState<Date | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const goToday = () => setWeekAnchor(startOfWeek(new Date()))
+  const goToday = () => {
+    setWeekAnchor(startOfWeek(new Date()))
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    setMobileDay(d)
+  }
   const prevWeek = () => setWeekAnchor((w) => addDays(w, -7))
   const nextWeek = () => setWeekAnchor((w) => addDays(w, 7))
+  const prevDay = () => setMobileDay((d) => addDays(d, -1))
+  const nextDay = () => setMobileDay((d) => addDays(d, 1))
+
+  const itemsForDay = (d: Date) => {
+    const dayStart = new Date(d)
+    dayStart.setHours(0, 0, 0, 0)
+    const dayEnd = addDays(dayStart, 1)
+    return agendamentos.filter((a) => {
+      const t = new Date(a.data_inicio)
+      return t >= dayStart && t < dayEnd
+    })
+  }
 
   const handleSlotClick = (day: Date, hour: number) => {
     const slot = new Date(day)
@@ -110,13 +146,19 @@ export default function AgendaPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Agenda</h1>
-          <p className="page-sub">
+          <p className="page-sub hidden md:block">
             Semana de {fmtDateBR(weekAnchor)} a {fmtDateBR(addDays(weekAnchor, 5))}
             {agendamentos.length > 0 && ` · ${agendamentos.length} agendamento${agendamentos.length === 1 ? '' : 's'}`}
           </p>
+          <p className="page-sub md:hidden">
+            {agendamentos.length === 0
+              ? 'Nada agendado'
+              : `${agendamentos.length} agendamento${agendamentos.length === 1 ? '' : 's'} esta semana`}
+          </p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <div className="seg">
+          {/* Desktop: navegação por semana */}
+          <div className="seg hidden md:inline-flex">
             <button onClick={prevWeek}>‹</button>
             <button onClick={goToday} className="is-active">Hoje</button>
             <button onClick={nextWeek}>›</button>
@@ -132,10 +174,10 @@ export default function AgendaPage() {
 
       {error && <p className="text-body text-red mb-4">Erro: {error}</p>}
 
-      {/* Week grid */}
+      {/* Week grid — desktop only (≥ md) */}
       <div
-        className="bg-surface border border-line rounded-lg overflow-hidden"
-        style={{ display: 'grid', gridTemplateColumns: '50px repeat(6, 1fr)' }}
+        className="bg-surface border border-line rounded-mk-lg overflow-hidden hidden md:grid"
+        style={{ gridTemplateColumns: '50px repeat(6, 1fr)' }}
       >
         {/* header row */}
         <div style={{ borderBottom: '1px solid var(--line)', borderRight: '1px solid var(--line-soft)' }} />
@@ -152,10 +194,15 @@ export default function AgendaPage() {
                 background: isToday ? 'var(--accent-soft)' : undefined,
               }}
             >
-              <div style={{ fontSize: 11, color: 'var(--ink-7)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <div className="text-micro text-ink-7 font-semibold uppercase tracking-wider">
                 {DIAS_PT[d.getDay()]}
               </div>
-              <div style={{ fontSize: 16, fontWeight: 700, color: isToday ? 'var(--accent-deep)' : 'var(--ink-12)', marginTop: 2 }} className="num">
+              <div
+                className={
+                  'num text-h3 font-bold mt-0.5 ' +
+                  (isToday ? 'text-accent-deep' : 'text-ink-12')
+                }
+              >
                 {d.getDate()}
               </div>
             </div>
@@ -168,16 +215,8 @@ export default function AgendaPage() {
           {HOURS.map((h) => (
             <div
               key={h}
-              style={{
-                height: HOUR_HEIGHT,
-                fontSize: 10,
-                color: 'var(--ink-7)',
-                fontFamily: 'var(--mono)',
-                paddingTop: 2,
-                paddingRight: 4,
-                textAlign: 'right',
-                borderBottom: '1px solid var(--line-soft)',
-              }}
+              className="num text-meta text-ink-7 text-right pr-1 pt-0.5 border-b border-line-soft"
+              style={{ height: HOUR_HEIGHT }}
             >
               {String(h).padStart(2, '0')}:00
             </div>
@@ -185,80 +224,67 @@ export default function AgendaPage() {
         </div>
 
         {/* day columns */}
-        {weekDays.map((d, di) => {
-          const dayStart = new Date(d)
-          dayStart.setHours(0, 0, 0, 0)
-          const dayEnd = addDays(dayStart, 1)
-          const dayItems = agendamentos.filter((a) => {
-            const t = new Date(a.data_inicio)
-            return t >= dayStart && t < dayEnd
-          })
-          return (
-            <div
-              key={di}
-              style={{
-                position: 'relative',
-                borderRight: di < 5 ? '1px solid var(--line-soft)' : undefined,
-              }}
-            >
-              {HOURS.map((h) => (
-                <button
-                  key={h}
-                  onClick={() => handleSlotClick(d, h)}
-                  style={{
-                    width: '100%',
-                    height: HOUR_HEIGHT,
-                    border: 0,
-                    borderBottom: '1px solid var(--line-soft)',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                  }}
-                  className="hover:bg-[var(--ink-1)]"
-                  title={`Criar às ${String(h).padStart(2, '0')}:00`}
-                />
-              ))}
-              {dayItems.map((a) => {
-                const start = new Date(a.data_inicio)
-                const startMin = start.getHours() * 60 + start.getMinutes()
-                const top = ((startMin - HOUR_START * 60) / 60) * HOUR_HEIGHT
-                const heightPx = (a.duracao_minutos / 60) * HOUR_HEIGHT
-                if (top < 0 || top > (HOUR_END - HOUR_START) * HOUR_HEIGHT) return null
-                const color = STATUS_COLOR[a.status as AgendamentoStatus] ?? 'var(--blue)'
-                return (
-                  <button
-                    key={a.id}
-                    onClick={(e) => { e.stopPropagation(); setEditing(a) }}
-                    style={{
-                      position: 'absolute',
-                      left: 4,
-                      right: 4,
-                      top: top + 1,
-                      height: Math.max(heightPx - 2, 22),
-                      background: color,
-                      color: '#fff',
-                      borderRadius: 4,
-                      border: 0,
-                      padding: '4px 6px',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      overflow: 'hidden',
-                      fontSize: 11,
-                      lineHeight: 1.2,
-                      fontWeight: 600,
-                      opacity: a.status === 'cancelado' ? 0.5 : 1,
-                      textDecoration: a.status === 'cancelado' ? 'line-through' : 'none',
-                    }}
-                  >
-                    <div style={{ fontWeight: 700 }}>{fmtTime(start)}</div>
-                    <div style={{ fontSize: 10.5, fontWeight: 500, marginTop: 1 }}>
-                      {a.titulo}
-                    </div>
-                  </button>
-                )
-              })}
+        {weekDays.map((d, di) => (
+          <DayColumn
+            key={di}
+            day={d}
+            items={itemsForDay(d)}
+            onSlotClick={handleSlotClick}
+            onItemClick={(a) => setEditing(a)}
+            isLast={di === 5}
+          />
+        ))}
+      </div>
+
+      {/* Single-day grid — mobile only (< md) */}
+      <div className="md:hidden bg-surface border border-line rounded-mk-lg overflow-hidden">
+        {/* mobile day picker */}
+        <div className="flex items-center justify-between p-2 border-b border-line bg-surface-2">
+          <button
+            onClick={prevDay}
+            className="icon-btn"
+            aria-label="Dia anterior"
+          >
+            ‹
+          </button>
+          <div className="text-center">
+            <div className="text-micro text-ink-7 font-semibold uppercase tracking-wider">
+              {DIAS_PT[mobileDay.getDay()]}
             </div>
-          )
-        })}
+            <div className="num text-section font-bold text-ink-12">
+              {fmtDateBR(mobileDay)}
+            </div>
+          </div>
+          <button
+            onClick={nextDay}
+            className="icon-btn"
+            aria-label="Próximo dia"
+          >
+            ›
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '50px 1fr' }}>
+          <div style={{ borderRight: '1px solid var(--line-soft)' }}>
+            {HOURS.map((h) => (
+              <div
+                key={h}
+                className="num text-meta text-ink-7 text-right pr-1 pt-0.5 border-b border-line-soft"
+                style={{ height: HOUR_HEIGHT }}
+              >
+                {String(h).padStart(2, '0')}:00
+              </div>
+            ))}
+          </div>
+          <DayColumn
+            day={mobileDay}
+            items={itemsForDay(mobileDay)}
+            onSlotClick={handleSlotClick}
+            onItemClick={(a) => setEditing(a)}
+            isLast
+            mobile
+          />
+        </div>
       </div>
 
       {isLoading && (
@@ -277,6 +303,87 @@ export default function AgendaPage() {
           onDelete={editing !== 'new' ? () => handleDelete(editing) : undefined}
         />
       )}
+    </div>
+  )
+}
+
+function DayColumn({
+  day,
+  items,
+  onSlotClick,
+  onItemClick,
+  isLast,
+  mobile,
+}: {
+  day: Date
+  items: Agendamento[]
+  onSlotClick: (day: Date, hour: number) => void
+  onItemClick: (a: Agendamento) => void
+  isLast: boolean
+  mobile?: boolean
+}) {
+  return (
+    <div
+      style={{
+        position: 'relative',
+        borderRight: !isLast ? '1px solid var(--line-soft)' : undefined,
+      }}
+    >
+      {HOURS.map((h) => (
+        <button
+          key={h}
+          onClick={() => onSlotClick(day, h)}
+          style={{
+            width: '100%',
+            height: HOUR_HEIGHT,
+            border: 0,
+            borderBottom: '1px solid var(--line-soft)',
+            background: 'transparent',
+            cursor: 'pointer',
+          }}
+          className="hover:bg-[var(--ink-1)]"
+          title={`Criar às ${String(h).padStart(2, '0')}:00`}
+        />
+      ))}
+      {items.map((a) => {
+        const start = new Date(a.data_inicio)
+        const startMin = start.getHours() * 60 + start.getMinutes()
+        const top = ((startMin - HOUR_START * 60) / 60) * HOUR_HEIGHT
+        const heightPx = (a.duracao_minutos / 60) * HOUR_HEIGHT
+        if (top < 0 || top > (HOUR_END - HOUR_START) * HOUR_HEIGHT) return null
+        const color = STATUS_COLOR[a.status as AgendamentoStatus] ?? 'var(--blue)'
+        return (
+          <button
+            key={a.id}
+            onClick={(e) => { e.stopPropagation(); onItemClick(a) }}
+            style={{
+              position: 'absolute',
+              left: 4,
+              right: 4,
+              top: top + 1,
+              height: Math.max(heightPx - 2, 22),
+              background: color,
+              color: '#fff',
+              borderRadius: 'var(--r-sm)',
+              border: 0,
+              padding: mobile ? '6px 8px' : '4px 6px',
+              cursor: 'pointer',
+              textAlign: 'left',
+              overflow: 'hidden',
+              fontSize: mobile ? 12 : 11,
+              lineHeight: 1.2,
+              fontWeight: 600,
+              opacity: a.status === 'cancelado' ? 0.5 : 1,
+              textDecoration: a.status === 'cancelado' ? 'line-through' : 'none',
+            }}
+          >
+            <div style={{ fontWeight: 700 }}>{fmtTime(start)}</div>
+            <div style={{ fontSize: mobile ? 11 : 10.5, fontWeight: 500, marginTop: 1 }}>
+              {a.titulo}
+            </div>
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -146,110 +146,198 @@ export default function EstoquePage() {
       )}
 
       {!isLoading && pecas.length > 0 && (
-        <div className="list">
-          <div
-            className="list__row list__row--head"
-            style={{ gridTemplateColumns: '1fr 110px 90px 110px 110px 140px' }}
-          >
-            <span>Descrição · SKU · marca</span>
-            <span>Categoria</span>
-            <span style={{ textAlign: 'center' }}>Qtd</span>
-            <span style={{ textAlign: 'right' }}>Custo</span>
-            <span style={{ textAlign: 'right' }}>Venda</span>
-            <span style={{ textAlign: 'right' }}>Ações</span>
-          </div>
-          {pecas.map((p) => (
+        <>
+          {/* Desktop ≥ md: dense table */}
+          <div className="list hidden md:block">
             <div
-              key={p.id}
-              className="list__row"
+              className="list__row list__row--head"
               style={{ gridTemplateColumns: '1fr 110px 90px 110px 110px 140px' }}
             >
-              <span>
-                <div style={{ fontSize: 13, color: 'var(--ink-12)', fontWeight: 600 }}>
-                  {p.descricao}
-                </div>
-                <div style={{ fontSize: 11.5, color: 'var(--ink-7)' }}>
-                  {p.sku && <span className="num">{p.sku}</span>}
-                  {p.sku && p.marca && ' · '}
-                  {p.marca}
-                </div>
-              </span>
-              <span>
-                {p.categoria ? (
-                  <span className="tag tag--mute">{CATEGORIA_LABELS[p.categoria as PecaCategoria] ?? p.categoria}</span>
-                ) : (
-                  <span style={{ color: 'var(--ink-6)', fontSize: 11 }}>—</span>
-                )}
-              </span>
-              <span style={{ textAlign: 'center' }}>
-                <span
-                  className="num"
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: p.estoque_baixo ? 'var(--orange)' : 'var(--ink-12)',
-                  }}
-                >
-                  {p.quantidade}
-                </span>
-                {p.quantidade_minima > 0 && (
-                  <span style={{ fontSize: 10, color: 'var(--ink-7)', marginLeft: 4 }} className="num">
-                    /{p.quantidade_minima}
-                  </span>
-                )}
-              </span>
-              <span
-                className="num"
-                style={{ fontSize: 12.5, color: 'var(--ink-9)', textAlign: 'right' }}
-              >
-                {p.valor_compra ? fmtBR(Number(p.valor_compra)) : '—'}
-              </span>
-              <span
-                className="num"
-                style={{
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  color: 'var(--ink-12)',
-                  textAlign: 'right',
-                }}
-              >
-                {p.valor_venda ? fmtBR(Number(p.valor_venda)) : '—'}
-              </span>
-              <span style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
-                <button
-                  onClick={() => adjust(p, -1)}
-                  disabled={busyId === p.id || p.quantidade === 0}
-                  className="h-control-sm w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
-                  title="Diminuir"
-                >
-                  −
-                </button>
-                <button
-                  onClick={() => adjust(p, 1)}
-                  disabled={busyId === p.id}
-                  className="h-control-sm w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
-                  title="Adicionar"
-                >
-                  +
-                </button>
-                <button
-                  onClick={() => { setEditing(p); setShowForm(true) }}
-                  className="h-control-sm px-2 text-micro text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
-                >
-                  Editar
-                </button>
-                <button
-                  onClick={() => handleDelete(p)}
-                  disabled={busyId === p.id}
-                  aria-label="Apagar"
-                  className="h-control-sm w-7 text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center disabled:opacity-50"
-                >
-                  ×
-                </button>
-              </span>
+              <span>Descrição · SKU · marca</span>
+              <span>Categoria</span>
+              <span style={{ textAlign: 'center' }}>Qtd</span>
+              <span style={{ textAlign: 'right' }}>Custo</span>
+              <span style={{ textAlign: 'right' }}>Venda</span>
+              <span style={{ textAlign: 'right' }}>Ações</span>
             </div>
-          ))}
-        </div>
+            {pecas.map((p) => (
+              <div
+                key={p.id}
+                className="list__row"
+                style={{ gridTemplateColumns: '1fr 110px 90px 110px 110px 140px' }}
+              >
+                <span>
+                  <div className="text-body font-semibold text-ink-12">
+                    {p.descricao}
+                  </div>
+                  <div className="text-micro text-ink-7">
+                    {p.sku && <span className="num">{p.sku}</span>}
+                    {p.sku && p.marca && ' · '}
+                    {p.marca}
+                  </div>
+                </span>
+                <span>
+                  {p.categoria ? (
+                    <span className="tag tag--mute">
+                      {CATEGORIA_LABELS[p.categoria as PecaCategoria] ?? p.categoria}
+                    </span>
+                  ) : (
+                    <span className="text-micro text-ink-6">—</span>
+                  )}
+                </span>
+                <span style={{ textAlign: 'center' }}>
+                  <span
+                    className={
+                      'num text-section font-bold ' +
+                      (p.estoque_baixo ? 'text-orange' : 'text-ink-12')
+                    }
+                  >
+                    {p.quantidade}
+                  </span>
+                  {p.quantidade_minima > 0 && (
+                    <span className="num text-meta text-ink-7 ml-1">
+                      /{p.quantidade_minima}
+                    </span>
+                  )}
+                </span>
+                <span className="num text-caption text-ink-9 text-right">
+                  {p.valor_compra ? fmtBR(Number(p.valor_compra)) : '—'}
+                </span>
+                <span className="num text-caption font-semibold text-ink-12 text-right">
+                  {p.valor_venda ? fmtBR(Number(p.valor_venda)) : '—'}
+                </span>
+                <span className="flex gap-1 justify-end">
+                  <button
+                    onClick={() => adjust(p, -1)}
+                    disabled={busyId === p.id || p.quantidade === 0}
+                    className="h-control-sm w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-mk-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
+                    title="Diminuir"
+                  >
+                    −
+                  </button>
+                  <button
+                    onClick={() => adjust(p, 1)}
+                    disabled={busyId === p.id}
+                    className="h-control-sm w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-mk-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
+                    title="Adicionar"
+                  >
+                    +
+                  </button>
+                  <button
+                    onClick={() => { setEditing(p); setShowForm(true) }}
+                    className="h-control-sm px-2 text-micro text-ink-7 rounded-mk-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    onClick={() => handleDelete(p)}
+                    disabled={busyId === p.id}
+                    aria-label="Apagar"
+                    className="h-control-sm w-7 text-ink-7 rounded-mk-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center disabled:opacity-50"
+                  >
+                    ×
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* Mobile < md: stacked cards (touch-friendly +/− buttons) */}
+          <div className="md:hidden flex flex-col gap-2.5">
+            {pecas.map((p) => (
+              <div
+                key={p.id}
+                className="bg-surface border border-line rounded-mk-lg p-3"
+              >
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-body font-semibold text-ink-12 truncate">
+                      {p.descricao}
+                    </div>
+                    <div className="text-micro text-ink-7 truncate">
+                      {p.sku && <span className="num">{p.sku}</span>}
+                      {p.sku && p.marca && ' · '}
+                      {p.marca}
+                      {p.categoria && (p.sku || p.marca) && ' · '}
+                      {p.categoria
+                        ? CATEGORIA_LABELS[p.categoria as PecaCategoria] ?? p.categoria
+                        : null}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => { setEditing(p); setShowForm(true) }}
+                    className="text-micro text-ink-7 hover:text-ink-12 px-1"
+                    aria-label="Editar"
+                  >
+                    Editar
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3 pt-2 border-t border-line-soft">
+                  {/* Qty + adjust — biggest tap target */}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => adjust(p, -1)}
+                      disabled={busyId === p.id || p.quantidade === 0}
+                      className="h-control-touch w-control-touch text-h2 font-semibold border border-line bg-surface text-ink-9 rounded-mk-md hover:border-ink-12 disabled:opacity-40"
+                      aria-label="Diminuir 1"
+                    >
+                      −
+                    </button>
+                    <div className="text-center min-w-[44px]">
+                      <div
+                        className={
+                          'num text-h3 font-bold ' +
+                          (p.estoque_baixo ? 'text-orange' : 'text-ink-12')
+                        }
+                      >
+                        {p.quantidade}
+                      </div>
+                      {p.quantidade_minima > 0 && (
+                        <div className="num text-meta text-ink-7 leading-none">
+                          /{p.quantidade_minima}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => adjust(p, 1)}
+                      disabled={busyId === p.id}
+                      className="h-control-touch w-control-touch text-h2 font-semibold border border-line bg-surface text-ink-9 rounded-mk-md hover:border-ink-12 disabled:opacity-40"
+                      aria-label="Adicionar 1"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  {/* Pricing — right-aligned */}
+                  <div className="flex-1 text-right">
+                    {p.valor_venda ? (
+                      <div className="num text-body font-bold text-ink-12">
+                        {fmtBR(Number(p.valor_venda))}
+                      </div>
+                    ) : (
+                      <div className="text-micro text-ink-6">sem venda</div>
+                    )}
+                    {p.valor_compra && (
+                      <div className="num text-meta text-ink-7">
+                        custo {fmtBR(Number(p.valor_compra))}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={() => handleDelete(p)}
+                    disabled={busyId === p.id}
+                    aria-label="Apagar"
+                    className="h-control w-control text-ink-6 rounded-mk-md hover:bg-red-soft hover:text-red disabled:opacity-50"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   )
