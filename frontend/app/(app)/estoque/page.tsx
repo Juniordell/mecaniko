@@ -1,0 +1,424 @@
+'use client'
+
+import { useState } from 'react'
+import {
+  criarPeca,
+  atualizarPeca,
+  movimentoEstoque,
+  deletarPeca,
+} from '@/lib/api'
+import { useEstoque, mutateEstoque } from '@/lib/cache'
+import { SkeletonList } from '@/components/primitives/Skeleton'
+import { fmtBR, Icon } from '@/components/primitives/Design'
+import type { Peca, PecaCategoria } from '@/lib/types'
+
+const CATEGORIA_LABELS: Record<PecaCategoria, string> = {
+  filtro: 'Filtro',
+  freio: 'Freio',
+  motor: 'Motor',
+  suspensao: 'Suspensão',
+  eletrica: 'Elétrica',
+  fluido: 'Fluido',
+  embreagem: 'Embreagem',
+  arrefecimento: 'Arrefecimento',
+  rodas: 'Rodas',
+  outros: 'Outros',
+}
+
+export default function EstoquePage() {
+  const [apenasBaixo, setApenasBaixo] = useState(false)
+  const [categoria, setCategoria] = useState<PecaCategoria | ''>('')
+  const { data: pecas = [], isLoading } = useEstoque({
+    apenasAtivos: true,
+    apenasBaixo,
+    categoria: categoria || undefined,
+  })
+  const [showForm, setShowForm] = useState(false)
+  const [editing, setEditing] = useState<Peca | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const totalCusto = pecas.reduce(
+    (s, p) => s + Number(p.valor_compra ?? 0) * p.quantidade,
+    0,
+  )
+  const totalVenda = pecas.reduce(
+    (s, p) => s + Number(p.valor_venda ?? 0) * p.quantidade,
+    0,
+  )
+  const baixoCount = pecas.filter((p) => p.estoque_baixo).length
+
+  const adjust = async (peca: Peca, delta: number) => {
+    setBusyId(peca.id)
+    try {
+      await movimentoEstoque(peca.id, delta)
+      void mutateEstoque()
+    } catch (err) {
+      setError(String(err).replace(/^.*:\s*/, ''))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleDelete = async (peca: Peca) => {
+    if (!window.confirm(`Apagar "${peca.descricao}" do estoque?`)) return
+    setBusyId(peca.id)
+    try {
+      await deletarPeca(peca.id)
+      void mutateEstoque()
+    } catch (err) {
+      setError(String(err).replace(/^.*:\s*/, ''))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div className="content" style={{ maxWidth: 1080 }}>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Estoque</h1>
+          <p className="page-sub">
+            {pecas.length} {pecas.length === 1 ? 'peça' : 'peças'}
+            {baixoCount > 0 && (
+              <span style={{ color: 'var(--orange)', marginLeft: 8, fontWeight: 600 }}>
+                · {baixoCount} em baixa
+              </span>
+            )}
+            {totalCusto > 0 && ` · ${fmtBR(totalCusto)} de custo`}
+            {totalVenda > 0 && ` · ${fmtBR(totalVenda)} a preço de venda`}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => { setEditing(null); setShowForm(true) }}
+          className="btn btn--primary btn--sm"
+        >
+          {Icon.plus(12)} Nova peça
+        </button>
+      </div>
+
+      {/* Filtros */}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => setApenasBaixo((v) => !v)}
+          className={'chip' + (apenasBaixo ? ' chip--filter' : '')}
+        >
+          {apenasBaixo ? '✓ ' : ''}Estoque baixo
+          {apenasBaixo && <span className="chip__x">×</span>}
+        </button>
+        <select
+          value={categoria}
+          onChange={(e) => setCategoria(e.target.value as PecaCategoria | '')}
+          className="chip"
+          style={{ paddingRight: 24, height: 28 }}
+        >
+          <option value="">Todas categorias</option>
+          {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
+            <option key={k} value={k}>{l}</option>
+          ))}
+        </select>
+      </div>
+
+      {error && <p className="text-[13px] text-red-500 mb-4">Erro: {error}</p>}
+
+      {showForm && (
+        <PecaForm
+          editing={editing}
+          onCancel={() => { setShowForm(false); setEditing(null) }}
+          onSaved={() => {
+            void mutateEstoque()
+            setShowForm(false)
+            setEditing(null)
+          }}
+        />
+      )}
+
+      {isLoading && <SkeletonList rows={5} cols={5} />}
+
+      {!isLoading && pecas.length === 0 && !showForm && (
+        <div className="empty">
+          {apenasBaixo
+            ? 'Nenhuma peça em estoque baixo.'
+            : 'Nenhuma peça cadastrada ainda. Clique em "Nova peça" pra começar.'}
+        </div>
+      )}
+
+      {!isLoading && pecas.length > 0 && (
+        <div className="list">
+          <div
+            className="list__row list__row--head"
+            style={{ gridTemplateColumns: '1fr 110px 90px 110px 110px 140px' }}
+          >
+            <span>Descrição · SKU · marca</span>
+            <span>Categoria</span>
+            <span style={{ textAlign: 'center' }}>Qtd</span>
+            <span style={{ textAlign: 'right' }}>Custo</span>
+            <span style={{ textAlign: 'right' }}>Venda</span>
+            <span style={{ textAlign: 'right' }}>Ações</span>
+          </div>
+          {pecas.map((p) => (
+            <div
+              key={p.id}
+              className="list__row"
+              style={{ gridTemplateColumns: '1fr 110px 90px 110px 110px 140px' }}
+            >
+              <span>
+                <div style={{ fontSize: 13, color: 'var(--ink-12)', fontWeight: 600 }}>
+                  {p.descricao}
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--ink-7)' }}>
+                  {p.sku && <span className="num">{p.sku}</span>}
+                  {p.sku && p.marca && ' · '}
+                  {p.marca}
+                </div>
+              </span>
+              <span>
+                {p.categoria ? (
+                  <span className="tag tag--mute">{CATEGORIA_LABELS[p.categoria as PecaCategoria] ?? p.categoria}</span>
+                ) : (
+                  <span style={{ color: 'var(--ink-6)', fontSize: 11 }}>—</span>
+                )}
+              </span>
+              <span style={{ textAlign: 'center' }}>
+                <span
+                  className="num"
+                  style={{
+                    fontSize: 14,
+                    fontWeight: 700,
+                    color: p.estoque_baixo ? 'var(--orange)' : 'var(--ink-12)',
+                  }}
+                >
+                  {p.quantidade}
+                </span>
+                {p.quantidade_minima > 0 && (
+                  <span style={{ fontSize: 10, color: 'var(--ink-7)', marginLeft: 4 }} className="num">
+                    /{p.quantidade_minima}
+                  </span>
+                )}
+              </span>
+              <span
+                className="num"
+                style={{ fontSize: 12.5, color: 'var(--ink-9)', textAlign: 'right' }}
+              >
+                {p.valor_compra ? fmtBR(Number(p.valor_compra)) : '—'}
+              </span>
+              <span
+                className="num"
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: 'var(--ink-12)',
+                  textAlign: 'right',
+                }}
+              >
+                {p.valor_venda ? fmtBR(Number(p.valor_venda)) : '—'}
+              </span>
+              <span style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+                <button
+                  onClick={() => adjust(p, -1)}
+                  disabled={busyId === p.id || p.quantidade === 0}
+                  className="h-7 w-7 text-[12px] font-semibold border border-line bg-surface text-mute rounded-md hover:border-gunmetal hover:text-gunmetal transition-colors disabled:opacity-40"
+                  title="Diminuir"
+                >
+                  −
+                </button>
+                <button
+                  onClick={() => adjust(p, 1)}
+                  disabled={busyId === p.id}
+                  className="h-7 w-7 text-[12px] font-semibold border border-line bg-surface text-mute rounded-md hover:border-gunmetal hover:text-gunmetal transition-colors disabled:opacity-40"
+                  title="Adicionar"
+                >
+                  +
+                </button>
+                <button
+                  onClick={() => { setEditing(p); setShowForm(true) }}
+                  className="h-7 px-2 text-[11px] text-mute rounded-md hover:bg-surface-2 hover:text-gunmetal border border-transparent hover:border-line transition-colors"
+                >
+                  Editar
+                </button>
+                <button
+                  onClick={() => handleDelete(p)}
+                  disabled={busyId === p.id}
+                  aria-label="Apagar"
+                  className="h-7 w-7 text-mute rounded-md hover:bg-red-50 hover:text-red border border-transparent hover:border-red-200 transition-all flex items-center justify-center disabled:opacity-50"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PecaForm({
+  editing,
+  onCancel,
+  onSaved,
+}: {
+  editing: Peca | null
+  onCancel: () => void
+  onSaved: () => void
+}) {
+  const isEdit = editing !== null
+  const [descricao, setDescricao] = useState(editing?.descricao ?? '')
+  const [sku, setSku] = useState(editing?.sku ?? '')
+  const [marca, setMarca] = useState(editing?.marca ?? '')
+  const [categoria, setCategoria] = useState<PecaCategoria | ''>(
+    (editing?.categoria as PecaCategoria | null) ?? '',
+  )
+  const [quantidade, setQuantidade] = useState(String(editing?.quantidade ?? 0))
+  const [quantidadeMinima, setQuantidadeMinima] = useState(
+    String(editing?.quantidade_minima ?? 0),
+  )
+  const [valorCompra, setValorCompra] = useState(editing?.valor_compra ?? '')
+  const [valorVenda, setValorVenda] = useState(editing?.valor_venda ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!descricao.trim()) {
+      setError('Descrição obrigatória.')
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      const payload = {
+        descricao: descricao.trim(),
+        sku: sku.trim() || null,
+        marca: marca.trim() || null,
+        categoria: (categoria || null) as PecaCategoria | null,
+        quantidade_minima: Number(quantidadeMinima) || 0,
+        valor_compra: valorCompra ? Number(valorCompra) : null,
+        valor_venda: valorVenda ? Number(valorVenda) : null,
+      }
+      if (isEdit && editing) {
+        await atualizarPeca(editing.id, payload)
+      } else {
+        await criarPeca({
+          ...payload,
+          quantidade: Number(quantidade) || 0,
+        })
+      }
+      onSaved()
+    } catch (err) {
+      setError(String(err).replace(/^.*:\s*/, ''))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      className="bg-surface border border-line rounded-lg p-4 mb-4 space-y-3"
+    >
+      <p className="text-[11px] font-semibold text-mute uppercase tracking-widest">
+        {isEdit ? 'Editar peça' : 'Nova peça'}
+      </p>
+      <div className="grid grid-cols-1 md:grid-cols-[2fr_120px_140px_120px] gap-3">
+        <input
+          autoFocus
+          value={descricao}
+          onChange={(e) => setDescricao(e.target.value)}
+          placeholder="Descrição (ex: Filtro de óleo)"
+          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+          required
+        />
+        <input
+          value={sku}
+          onChange={(e) => setSku(e.target.value)}
+          placeholder="SKU"
+          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal font-mono uppercase focus:outline-none focus:border-gunmetal"
+        />
+        <input
+          value={marca}
+          onChange={(e) => setMarca(e.target.value)}
+          placeholder="Marca (Bosch, MANN…)"
+          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+        />
+        <select
+          value={categoria}
+          onChange={(e) => setCategoria(e.target.value as PecaCategoria | '')}
+          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+        >
+          <option value="">Categoria</option>
+          {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
+            <option key={k} value={k}>{l}</option>
+          ))}
+        </select>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {!isEdit && (
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] text-mute">Estoque inicial</label>
+            <input
+              type="number"
+              min="0"
+              value={quantidade}
+              onChange={(e) => setQuantidade(e.target.value)}
+              className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+            />
+          </div>
+        )}
+        <div className="flex flex-col gap-1">
+          <label className="text-[11px] text-mute">Mínimo (alerta)</label>
+          <input
+            type="number"
+            min="0"
+            value={quantidadeMinima}
+            onChange={(e) => setQuantidadeMinima(e.target.value)}
+            className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-[11px] text-mute">Valor de compra (R$)</label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={valorCompra ?? ''}
+            onChange={(e) => setValorCompra(e.target.value)}
+            placeholder="0,00"
+            className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-[11px] text-mute">Valor de venda (R$)</label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={valorVenda ?? ''}
+            onChange={(e) => setValorVenda(e.target.value)}
+            placeholder="0,00"
+            className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+          />
+        </div>
+      </div>
+      {error && <p className="text-[12px] text-red-500">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={saving}
+          className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+        >
+          {saving ? 'Salvando…' : isEdit ? 'Salvar' : 'Adicionar'}
+        </button>
+      </div>
+    </form>
+  )
+}
