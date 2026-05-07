@@ -20,6 +20,7 @@ from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
 
 from mecaniko.agenda.routes import router as agenda_router
 from mecaniko.api.routes.chat import router as chat_router
+from mecaniko.audit.routes import router as audit_router
 from mecaniko.api.routes.health import router as health_router
 from mecaniko.clientes.routes import router as clientes_router
 from mecaniko.config import get_settings
@@ -88,6 +89,7 @@ app.include_router(agenda_router)
 app.include_router(mecanicos_router)
 app.include_router(fornecedores_router)
 app.include_router(usuarios_router)
+app.include_router(audit_router)
 
 _storage_dir = Path(_settings.storage_path)
 _storage_dir.mkdir(parents=True, exist_ok=True)

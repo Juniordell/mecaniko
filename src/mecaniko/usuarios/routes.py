@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mecaniko.audit.service import log_audit
 from mecaniko.auth import CurrentUser, get_current_user, require_admin
 from mecaniko.database import get_session
 from mecaniko.usuarios.models import (
@@ -74,6 +75,18 @@ async def create_user(
         api_key=str(uuid4()),
         role=body.role,
     )
+    await log_audit(
+        session,
+        oficina_id=admin.oficina_id,
+        user_id=admin.user_id,
+        user_email=admin.email,
+        user_role=admin.role,
+        action="user.created",
+        target_type="user",
+        target_id=str(row.id),
+        meta={"email": row.email, "role": row.role},
+    )
+    await session.commit()
     return _public_with_key(row)
 
 
@@ -93,6 +106,18 @@ async def update_user(
     row = await repo.update(session, user_id, admin.oficina_id, **fields)
     if row is None:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    await log_audit(
+        session,
+        oficina_id=admin.oficina_id,
+        user_id=admin.user_id,
+        user_email=admin.email,
+        user_role=admin.role,
+        action="user.updated",
+        target_type="user",
+        target_id=str(row.id),
+        meta={"changed": fields, "email": row.email},
+    )
+    await session.commit()
     return _public(row)
 
 
@@ -127,6 +152,18 @@ async def regenerate_user_key(
     )
     if row is None:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    await log_audit(
+        session,
+        oficina_id=admin.oficina_id,
+        user_id=admin.user_id,
+        user_email=admin.email,
+        user_role=admin.role,
+        action="user.key_regenerated",
+        target_type="user",
+        target_id=str(row.id),
+        meta={"email": row.email},
+    )
+    await session.commit()
     return _public_with_key(row)
 
 
@@ -139,6 +176,19 @@ async def delete_user(
     if str(user_id) == str(admin.user_id):
         raise HTTPException(status_code=400, detail="Você não pode excluir a si mesmo")
     repo = UsuariosRepository()
+    target = await repo.find_by_id(session, user_id, admin.oficina_id)
     ok = await repo.delete(session, user_id, admin.oficina_id)
     if not ok:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    await log_audit(
+        session,
+        oficina_id=admin.oficina_id,
+        user_id=admin.user_id,
+        user_email=admin.email,
+        user_role=admin.role,
+        action="user.deleted",
+        target_type="user",
+        target_id=str(user_id),
+        meta={"email": target.email if target else None},
+    )
+    await session.commit()

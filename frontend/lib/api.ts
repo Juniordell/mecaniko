@@ -953,3 +953,34 @@ export async function deletarUsuario(id: string): Promise<void> {
     throw new Error(body.detail ?? `${resp.status}`)
   }
 }
+
+export interface AuditLogEntry {
+  id: string
+  user_id: string | null
+  user_email: string | null
+  user_role: string | null
+  action: string
+  target_type: string | null
+  target_id: string | null
+  meta: Record<string, unknown> | null
+  criado_em: string
+}
+
+export async function listarAuditLog(opts?: {
+  limit?: number
+  from?: string
+  action_prefix?: string
+  target_type?: string
+  target_id?: string
+}): Promise<AuditLogEntry[]> {
+  const params = new URLSearchParams()
+  if (opts?.limit) params.set('limit', String(opts.limit))
+  if (opts?.from) params.set('from', opts.from)
+  if (opts?.action_prefix) params.set('action_prefix', opts.action_prefix)
+  if (opts?.target_type) params.set('target_type', opts.target_type)
+  if (opts?.target_id) params.set('target_id', opts.target_id)
+  const qs = params.toString()
+  const url = `${API_URL}/api/audit${qs ? '?' + qs : ''}`
+  const resp = await fetch(url, { headers: { ..._auth() } })
+  return _json(resp)
+}

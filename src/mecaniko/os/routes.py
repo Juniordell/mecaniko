@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mecaniko.audit.service import log_from_oficina
 from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.clientes.db import ClienteTable, VeiculoTable
 from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
@@ -283,6 +284,15 @@ async def criar_os(
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    await log_from_oficina(
+        session,
+        oficina,
+        action="os.created",
+        target_type="os",
+        target_id=str(row.id),
+        meta={"numero": row.numero, "placa": body.placa},
+    )
+    await session.commit()
     return {"id": str(row.id), "numero": row.numero, "status": row.status}
 
 
@@ -531,6 +541,15 @@ async def iniciar_os(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    await log_from_oficina(
+        session,
+        oficina,
+        action="os.started",
+        target_type="os",
+        target_id=str(os_id),
+        meta={"numero": os_row.numero},
+    )
+    await session.commit()
     return {"status": "em_andamento", "os_id": str(os_id)}
 
 
@@ -575,6 +594,15 @@ async def concluir_os(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    await log_from_oficina(
+        session,
+        oficina,
+        action="os.completed",
+        target_type="os",
+        target_id=str(os_id),
+        meta={"numero": os_row.numero, "total": str(os_row.total)},
+    )
+    await session.commit()
     return {"status": "concluida", "os_id": str(os_id), "lembretes_agendados": 3}
 
 
@@ -611,6 +639,19 @@ async def pagar_os(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    await log_from_oficina(
+        session,
+        oficina,
+        action="os.paid",
+        target_type="os",
+        target_id=str(os_id),
+        meta={
+            "numero": os_row.numero,
+            "total": str(os_row.total),
+            "nfse_numero": nfse_numero,
+        },
+    )
+    await session.commit()
     return {"status": "pago", "os_id": str(os_id), "nfse_numero": nfse_numero}
 
 
@@ -721,6 +762,15 @@ async def cancelar_os(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    await log_from_oficina(
+        session,
+        oficina,
+        action="os.cancelled",
+        target_type="os",
+        target_id=str(os_id),
+        meta={"numero": os_row.numero},
+    )
+    await session.commit()
     return {"status": "cancelada", "os_id": str(os_id)}
 
 

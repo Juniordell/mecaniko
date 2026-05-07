@@ -20,7 +20,7 @@ import {
 import type { MecanicoResponse, Fornecedor } from '@/lib/types'
 import { Spinner } from '@/components/primitives/Spinner'
 
-type Section = 'oficina' | 'fiscal' | 'equipe' | 'usuarios' | 'fornecedores' | 'integracoes' | 'conta'
+type Section = 'oficina' | 'fiscal' | 'equipe' | 'usuarios' | 'fornecedores' | 'integracoes' | 'conta' | 'atividade'
 
 const SECTIONS: [Section, string][] = [
   ['oficina', 'Oficina'],
@@ -29,6 +29,7 @@ const SECTIONS: [Section, string][] = [
   ['usuarios', 'Usuários'],
   ['fornecedores', 'Fornecedores'],
   ['integracoes', 'Integrações'],
+  ['atividade', 'Atividade'],
   ['conta', 'Conta'],
 ]
 
@@ -1558,6 +1559,138 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
   )
 }
 
+// ─── Atividade tab ────────────────────────────────────────────────────────────
+
+const ACTION_LABELS: Record<string, string> = {
+  'os.created': 'OS criada',
+  'os.started': 'OS iniciada',
+  'os.completed': 'OS concluída',
+  'os.paid': 'OS paga',
+  'os.cancelled': 'OS cancelada',
+  'user.created': 'Usuário criado',
+  'user.updated': 'Usuário alterado',
+  'user.deleted': 'Usuário removido',
+  'user.key_regenerated': 'Chave regenerada',
+}
+
+function fmtRelative(iso: string): string {
+  const d = new Date(iso)
+  const diff = (Date.now() - d.getTime()) / 1000
+  if (diff < 60) return 'agora'
+  if (diff < 3600) return `há ${Math.floor(diff / 60)} min`
+  if (diff < 86400) return `há ${Math.floor(diff / 3600)} h`
+  if (diff < 604800) return `há ${Math.floor(diff / 86400)} d`
+  return d.toLocaleDateString('pt-BR')
+}
+
+function AtividadeTab({ me }: { me: OficinaMeResponse }) {
+  const [entries, setEntries] = useState<import('@/lib/api').AuditLogEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState<string>('')
+
+  const isAdmin = me.user_role === 'admin'
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    import('@/lib/api')
+      .then((m) =>
+        m.listarAuditLog({ limit: 200, action_prefix: filter || undefined }),
+      )
+      .then(setEntries)
+      .finally(() => setLoading(false))
+  }, [isAdmin, filter])
+
+  if (!isAdmin) {
+    return (
+      <div className="text-[13px] text-mute">
+        Apenas administradores podem visualizar a atividade da oficina.
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <div className={SECTION_TITLE}>Atividade recente</div>
+        <div className={SECTION_SUB}>
+          Quem fez o quê — últimas {entries.length} ações.
+        </div>
+      </div>
+
+      <div className="flex gap-2 flex-wrap">
+        {[
+          ['', 'Tudo'],
+          ['os.', 'OS'],
+          ['user.', 'Usuários'],
+        ].map(([k, l]) => (
+          <button
+            key={k}
+            onClick={() => setFilter(k)}
+            className={
+              'h-7 px-3 text-[12px] rounded-full border transition-colors ' +
+              (filter === k
+                ? 'bg-gunmetal text-white border-gunmetal'
+                : 'bg-surface text-body border-line hover:bg-surface-2')
+            }
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <Spinner />
+      ) : entries.length === 0 ? (
+        <div className="text-[13px] text-mute py-6 text-center">
+          Nenhuma ação registrada ainda.
+        </div>
+      ) : (
+        <div className="border border-line rounded-md overflow-hidden">
+          <table className="w-full text-[13px]">
+            <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-mute">
+              <tr>
+                <th className="text-left px-3 py-2 font-semibold">Quando</th>
+                <th className="text-left px-3 py-2 font-semibold">Ator</th>
+                <th className="text-left px-3 py-2 font-semibold">Ação</th>
+                <th className="text-left px-3 py-2 font-semibold">Detalhe</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((e) => {
+                const meta = e.meta ?? {}
+                const numero = (meta.numero as string | undefined) ?? null
+                const detalhe = numero
+                  ? `OS ${numero}`
+                  : (meta.email as string | undefined) ??
+                    e.target_id?.slice(0, 8) ??
+                    ''
+                return (
+                  <tr key={e.id} className="border-t border-line-soft">
+                    <td className="px-3 py-2 text-mute whitespace-nowrap">
+                      {fmtRelative(e.criado_em)}
+                    </td>
+                    <td className="px-3 py-2 text-body">
+                      {e.user_email ?? <span className="text-faint">—</span>}
+                    </td>
+                    <td className="px-3 py-2 font-medium text-gunmetal whitespace-nowrap">
+                      {ACTION_LABELS[e.action] ?? e.action}
+                    </td>
+                    <td className="px-3 py-2 text-body">{detalhe}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ConfiguracoesPage() {
@@ -1601,6 +1734,7 @@ export default function ConfiguracoesPage() {
           {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
           {section === 'equipe' && <EquipeTab />}
           {section === 'usuarios' && <UsuariosTab me={me} />}
+          {section === 'atividade' && <AtividadeTab me={me} />}
           {section === 'fornecedores' && <FornecedoresTab />}
           {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => setSection('fiscal')} />}
           {section === 'conta' && <ContaTab me={me} onSaved={setMe} />}

@@ -62,6 +62,7 @@ class Oficina:
         municipio_codigo_ibge: str | None = None,
         user_id: UUID | None = None,
         user_role: str = "admin",
+        user_email: str | None = None,
     ):
         self.id = id
         self.nome = nome
@@ -71,6 +72,7 @@ class Oficina:
         self.municipio_codigo_ibge = municipio_codigo_ibge
         self.user_id = user_id
         self.user_role = user_role
+        self.user_email = user_email
 
 
 async def _resolve_oficina(session: AsyncSession, oficina_id: UUID) -> OficinasTable | None:
@@ -115,6 +117,7 @@ async def get_current_oficina(
             municipio_codigo_ibge=getattr(oficina_row, "municipio_codigo_ibge", None),
             user_id=user_row.id,
             user_role=user_row.role,
+            user_email=user_row.email,
         )
 
     # Legacy fallback: token belongs directly to an oficina row.
