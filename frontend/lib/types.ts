@@ -202,6 +202,61 @@ export interface Despesa {
   criado_em: string
 }
 
+export type PecaCategoria =
+  | 'filtro'
+  | 'freio'
+  | 'motor'
+  | 'suspensao'
+  | 'eletrica'
+  | 'fluido'
+  | 'embreagem'
+  | 'arrefecimento'
+  | 'rodas'
+  | 'outros'
+
+export interface Peca {
+  id: string
+  descricao: string
+  sku: string | null
+  marca: string | null
+  categoria: PecaCategoria | null
+  quantidade: number
+  quantidade_minima: number
+  valor_compra: string | null
+  valor_venda: string | null
+  fornecedor_id: string | null
+  ativo: boolean
+  criado_em: string
+  atualizado_em: string
+  estoque_baixo: boolean
+}
+
+export type AgendamentoStatus =
+  | 'agendado'
+  | 'confirmado'
+  | 'concluido'
+  | 'cancelado'
+  | 'faltou'
+
+export interface Agendamento {
+  id: string
+  titulo: string
+  data_inicio: string
+  duracao_minutos: number
+  descricao: string | null
+  status: AgendamentoStatus
+  cliente_id: string | null
+  veiculo_id: string | null
+  mecanico_id: string | null
+  os_id: string | null
+  cliente_nome: string | null
+  cliente_telefone: string | null
+  veiculo_placa: string | null
+  mecanico_nome: string | null
+  criado_em: string
+  atualizado_em: string
+}
+
 export interface Fornecedor {
   id: string
   nome: string

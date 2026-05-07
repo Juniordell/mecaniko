@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
 
+from mecaniko.agenda.routes import router as agenda_router
 from mecaniko.api.routes.chat import router as chat_router
 from mecaniko.api.routes.health import router as health_router
 from mecaniko.clientes.routes import router as clientes_router
@@ -25,6 +26,7 @@ from mecaniko.config import get_settings
 from mecaniko.dashboard.routes import router as dashboard_router
 from mecaniko.database import get_engine, init_db
 from mecaniko.despesas.routes import router as despesas_router
+from mecaniko.estoque.routes import router as estoque_router
 from mecaniko.fornecedores.routes import router as fornecedores_router
 from mecaniko.mecanicos.routes import router as mecanicos_router
 from mecaniko.oficinas.routes import router as auth_router
@@ -80,6 +82,8 @@ app.include_router(clientes_router)
 app.include_router(os_router)
 app.include_router(dashboard_router)
 app.include_router(despesas_router)
+app.include_router(estoque_router)
+app.include_router(agenda_router)
 app.include_router(mecanicos_router)
 app.include_router(fornecedores_router)
 

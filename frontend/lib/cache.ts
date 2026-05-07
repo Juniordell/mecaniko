@@ -24,6 +24,8 @@ import {
   getMecanicos,
   getFornecedores,
   listarDespesas,
+  listarEstoque,
+  listarAgenda,
 } from './api'
 import type {
   OficinaMeResponse,
@@ -37,6 +39,9 @@ import type {
   Fornecedor,
   PedidoPeca,
   Despesa,
+  Peca,
+  PecaCategoria,
+  Agendamento,
 } from './types'
 
 const KEYS = {
@@ -133,5 +138,29 @@ export function useDespesas(sinceDays?: number) {
 export function mutateDespesas() {
   return globalMutate(
     (key) => typeof key === 'string' && key.startsWith('despesas:'),
+  )
+}
+
+export function useEstoque(opts?: {
+  apenasAtivos?: boolean
+  apenasBaixo?: boolean
+  categoria?: PecaCategoria
+}) {
+  const key = `estoque:${opts?.apenasAtivos ?? true}:${opts?.apenasBaixo ?? false}:${opts?.categoria ?? ''}`
+  return useSWR<Peca[]>(key, () => listarEstoque(opts), config)
+}
+export function mutateEstoque() {
+  return globalMutate(
+    (key) => typeof key === 'string' && key.startsWith('estoque:'),
+  )
+}
+
+export function useAgenda(opts?: { from?: Date; to?: Date }) {
+  const key = `agenda:${opts?.from?.toISOString() ?? ''}:${opts?.to?.toISOString() ?? ''}`
+  return useSWR<Agendamento[]>(key, () => listarAgenda(opts), config)
+}
+export function mutateAgenda() {
+  return globalMutate(
+    (key) => typeof key === 'string' && key.startsWith('agenda:'),
   )
 }

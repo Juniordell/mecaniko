@@ -100,9 +100,27 @@ const CaixaIcon = () => (
     <circle cx="8" cy="10" r="1.5" stroke="currentColor" strokeWidth="1.4" />
   </svg>
 )
+const EstoqueIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <rect x="2" y="3.5" width="12" height="9" rx="1" stroke="currentColor" strokeWidth="1.4" />
+    <line x1="2" y1="6.5" x2="14" y2="6.5" stroke="currentColor" strokeWidth="1.4" />
+    <line x1="2" y1="9.5" x2="14" y2="9.5" stroke="currentColor" strokeWidth="1.4" />
+    <line x1="6" y1="3.5" x2="6" y2="12.5" stroke="currentColor" strokeWidth="1.4" />
+    <line x1="10" y1="3.5" x2="10" y2="12.5" stroke="currentColor" strokeWidth="1.4" />
+  </svg>
+)
+const AgendaIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <rect x="2" y="3" width="12" height="11" rx="1.4" stroke="currentColor" strokeWidth="1.4" />
+    <line x1="2" y1="6" x2="14" y2="6" stroke="currentColor" strokeWidth="1.4" />
+    <line x1="5" y1="1.5" x2="5" y2="4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <line x1="11" y1="1.5" x2="11" y2="4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+)
 
 const navLinks = [
   { href: '/os', label: 'Workflow', Icon: OsIcon, kbd: 'W' },
+  { href: '/agenda', label: 'Agenda', Icon: AgendaIcon, kbd: 'A' },
   { href: '/pedidos', label: 'Pedidos', Icon: PartsIcon, kbd: 'P' },
   { href: '/caixa', label: 'Caixa', Icon: CaixaIcon, kbd: 'C' },
   { href: '/dashboard', label: 'Dashboard', Icon: DashIcon, kbd: 'D' },
@@ -110,6 +128,7 @@ const navLinks = [
 
 const cadastros = [
   { href: '/clientes', label: 'Clientes', Icon: CliIcon },
+  { href: '/estoque', label: 'Estoque', Icon: EstoqueIcon },
   { href: '/notas', label: 'Notas e recibos', Icon: InvoIcon },
 ]
 

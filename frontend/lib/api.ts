@@ -312,6 +312,164 @@ export async function deletarDespesa(id: string): Promise<void> {
   }
 }
 
+export async function listarEstoque(opts?: {
+  apenasAtivos?: boolean
+  apenasBaixo?: boolean
+  categoria?: import('./types').PecaCategoria
+}): Promise<import('./types').Peca[]> {
+  const url = new URL(`${API_URL}/api/estoque`)
+  if (opts?.apenasAtivos !== undefined)
+    url.searchParams.set('apenas_ativos', String(opts.apenasAtivos))
+  if (opts?.apenasBaixo) url.searchParams.set('apenas_baixo', 'true')
+  if (opts?.categoria) url.searchParams.set('categoria', opts.categoria)
+  const resp = await fetch(url.toString(), { headers: { ..._auth() } })
+  return _json(resp)
+}
+
+export async function criarPeca(body: {
+  descricao: string
+  sku?: string | null
+  marca?: string | null
+  categoria?: import('./types').PecaCategoria | null
+  quantidade?: number
+  quantidade_minima?: number
+  valor_compra?: number | null
+  valor_venda?: number | null
+  fornecedor_id?: string | null
+}): Promise<import('./types').Peca> {
+  const payload: Record<string, unknown> = { ...body }
+  if (body.valor_compra !== undefined && body.valor_compra !== null) {
+    payload.valor_compra = body.valor_compra.toFixed(2)
+  }
+  if (body.valor_venda !== undefined && body.valor_venda !== null) {
+    payload.valor_venda = body.valor_venda.toFixed(2)
+  }
+  const resp = await fetch(`${API_URL}/api/estoque`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(payload),
+  })
+  return _json(resp)
+}
+
+export async function atualizarPeca(
+  id: string,
+  body: Partial<{
+    descricao: string
+    sku: string | null
+    marca: string | null
+    categoria: import('./types').PecaCategoria | null
+    quantidade_minima: number
+    valor_compra: number | null
+    valor_venda: number | null
+    fornecedor_id: string | null
+    ativo: boolean
+  }>,
+): Promise<import('./types').Peca> {
+  const payload: Record<string, unknown> = { ...body }
+  if (body.valor_compra !== undefined && body.valor_compra !== null) {
+    payload.valor_compra = body.valor_compra.toFixed(2)
+  }
+  if (body.valor_venda !== undefined && body.valor_venda !== null) {
+    payload.valor_venda = body.valor_venda.toFixed(2)
+  }
+  const resp = await fetch(`${API_URL}/api/estoque/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(payload),
+  })
+  return _json(resp)
+}
+
+export async function movimentoEstoque(
+  id: string,
+  delta: number,
+): Promise<import('./types').Peca> {
+  const resp = await fetch(`${API_URL}/api/estoque/${id}/movimento`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ delta }),
+  })
+  return _json(resp)
+}
+
+export async function deletarPeca(id: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/estoque/${id}`, {
+    method: 'DELETE',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok && resp.status !== 204) {
+    throw new Error(`${resp.status}: ${await resp.text()}`)
+  }
+}
+
+export async function listarAgenda(opts?: {
+  from?: Date
+  to?: Date
+}): Promise<import('./types').Agendamento[]> {
+  const url = new URL(`${API_URL}/api/agenda`)
+  if (opts?.from) url.searchParams.set('from', opts.from.toISOString())
+  if (opts?.to) url.searchParams.set('to', opts.to.toISOString())
+  const resp = await fetch(url.toString(), { headers: { ..._auth() } })
+  return _json(resp)
+}
+
+export async function criarAgendamento(body: {
+  titulo: string
+  data_inicio: string
+  duracao_minutos?: number
+  descricao?: string | null
+  cliente_id?: string | null
+  veiculo_id?: string | null
+  mecanico_id?: string | null
+  os_id?: string | null
+  cliente_nome?: string | null
+  cliente_telefone?: string | null
+  veiculo_placa?: string | null
+}): Promise<import('./types').Agendamento> {
+  const resp = await fetch(`${API_URL}/api/agenda`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function atualizarAgendamento(
+  id: string,
+  body: Partial<{
+    titulo: string
+    data_inicio: string
+    duracao_minutos: number
+    descricao: string | null
+    status: import('./types').AgendamentoStatus
+    cliente_id: string | null
+    veiculo_id: string | null
+    mecanico_id: string | null
+    os_id: string | null
+    cliente_nome: string | null
+    cliente_telefone: string | null
+    veiculo_placa: string | null
+  }>,
+): Promise<import('./types').Agendamento> {
+  const resp = await fetch(`${API_URL}/api/agenda/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  return _json(resp)
+}
+
+export async function deletarAgendamento(id: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/agenda/${id}`, {
+    method: 'DELETE',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok && resp.status !== 204) {
+    throw new Error(`${resp.status}: ${await resp.text()}`)
+  }
+}
+
 export async function getClientes(): Promise<import('./types').ClienteListItem[]> {
   const resp = await fetch(`${API_URL}/api/clientes`, {
     method: 'GET',
