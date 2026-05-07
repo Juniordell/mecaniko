@@ -5,10 +5,12 @@ import { Pillars, Features, HowItWorks, Industries } from '@/components/landing/
 import { Integrations, Testimonials } from '@/components/landing/Social'
 import { ROICalculator, Security, FAQ } from '@/components/landing/Roi'
 import { Pricing, Waitlist, Footer } from '@/components/landing/End'
+import { StructuredData } from '@/components/landing/StructuredData'
 
 export default function HomePage() {
   return (
     <div className="landing-page">
+      <StructuredData />
       <Nav />
       <Hero variant="pergunta" />
       <Pressure />

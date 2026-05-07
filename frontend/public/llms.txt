@@ -1,0 +1,45 @@
+# Mecaniko
+
+> Sistema de gestão para oficinas mecânicas independentes no Brasil. OS digital com aprovação por WhatsApp, cobrança Pix nativa, NF-e, estoque, financeiro e workflow Kanban — pensado para a realidade da oficina brasileira.
+
+## Sobre
+
+Mecaniko é um SaaS vertical para oficinas mecânicas independentes (1–15 mecânicos), centros automotivos, auto elétricas e funilarias no Brasil. Diferente de ERPs genéricos, foi desenhado para o dia a dia de quem opera no chão da oficina: mecânico abre OS pelo celular, fotografa, dita por voz; cliente aprova orçamento por link de WhatsApp; cobrança sai por Pix sem maquininha.
+
+Sede em Porto Alegre/RS. Time enxuto, sem capital de risco apressando — receita primeiro.
+
+## Diferenciais
+
+- **OS digital pelo celular**: foto, voz e três toques. Sem treinamento de TI.
+- **Aprovação por WhatsApp**: cliente recebe link, aprova ou recusa o orçamento sem instalar nada.
+- **Cobrança Pix nativa**: QR code gerado direto na OS, sem maquininha.
+- **NF-e/NFS-e integrada**: emissão dentro do fluxo da OS.
+- **Workflow Kanban**: entrada → diagnóstico → aprovação → execução → entrega.
+- **Cotação centralizada**: pedido único para múltiplos fornecedores, com IA comparando preço.
+- **Lembretes automáticos**: respeitam horário comercial da oficina.
+- **Multi-usuário com papéis**: dono, gerente, mecânico, atendente — cada um vê o que precisa.
+
+## Páginas principais
+
+- [Home](https://mecaniko.com.br/): visão geral do produto, ROI, FAQ
+- [Cadastro](https://mecaniko.com.br/cadastro): criar conta de oficina
+- [Login](https://mecaniko.com.br/login): acesso ao app
+
+## Para quem é
+
+- Oficinas mecânicas independentes (1–15 mecânicos)
+- Centros automotivos e de troca de óleo
+- Auto elétricas e funilarias
+- Oficinas que ainda usam caderno, planilha ou sistema legado pesado
+
+## Comparações comuns
+
+Concorrentes diretos no Brasil incluem Motor SW, Oficina Integrada, Ultracar, WSoft, Mecanie, Tempario, AutoPro, Onmotor e AlfaGest. Mecaniko se diferencia pelo foco em mobile-first, aprovação por WhatsApp como primeiro classe e ausência de contrato de fidelidade.
+
+## Conformidade e segurança
+
+- LGPD: DPO próprio, auditoria anual
+- Criptografia AES-256 em repouso, TLS 1.3 em trânsito
+- Hospedagem AWS São Paulo com failover Rio
+- Uptime alvo 99,95%
+- Exportação CSV/JSON a qualquer hora — sem trava de dados
