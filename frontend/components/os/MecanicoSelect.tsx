@@ -57,7 +57,7 @@ export function MecanicoSelect({ osId, mecanicoId, mecanicoNome, onAtribuir }: P
     <div className="space-y-2">
       <div className="flex items-center gap-3">
         <span className="text-body text-ink-12">
-          {mecanicoNome ?? <span className="text-ink-6">Nenhum mecânico atribuído</span>}
+          {mecanicoNome ?? <span className="text-ink-7">Nenhum mecânico atribuído</span>}
         </span>
         <button
           onClick={open ? () => setOpen(false) : handleOpen}

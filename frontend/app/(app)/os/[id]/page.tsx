@@ -35,7 +35,7 @@ const fmtBRL = (v: number | string) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v))
 
 const inputCls =
-  'h-control-lg px-3 bg-surface border border-line rounded-lg text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
+  'h-control-lg px-3 bg-surface border border-line rounded-lg text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
 
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
@@ -277,7 +277,7 @@ export default function OSDetailPage() {
           { label: 'Total', value: fmtBRL(Number(os.total)), bold: true },
         ].map(({ label, value, bold }) => (
           <div key={label} className="bg-surface border border-line rounded-xl p-3.5 text-center">
-            <p className="text-meta font-semibold text-ink-6 uppercase tracking-widest mb-1.5">{label}</p>
+            <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest mb-1.5">{label}</p>
             <p className={`font-mono text-ink-12 leading-tight ${bold ? 'font-bold text-lead' : 'font-semibold text-body'}`}>
               {value}
             </p>
@@ -305,7 +305,7 @@ export default function OSDetailPage() {
         <CardHeader
           title="Itens do orçamento"
           right={
-            <span className="text-micro text-ink-6">
+            <span className="text-micro text-ink-7">
               {os.itens.length} {os.itens.length === 1 ? 'item' : 'itens'}
             </span>
           }
@@ -327,9 +327,9 @@ export default function OSDetailPage() {
           ))}
           {os.itens.length === 0 && !showAddForm && !editingItem && (
             <div className="px-4 py-8 text-center">
-              <p className="text-body text-ink-6">Nenhum item adicionado.</p>
+              <p className="text-body text-ink-7">Nenhum item adicionado.</p>
               {editable && (
-                <p className="text-caption text-ink-6 mt-1">
+                <p className="text-caption text-ink-7 mt-1">
                   Clique em + Adicionar item para começar.
                 </p>
               )}

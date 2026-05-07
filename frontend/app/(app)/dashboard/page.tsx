@@ -218,11 +218,6 @@ export default function DashboardPage() {
             Pulso da oficina · {today}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn--ghost btn--sm">
-            {Icon.print(12)} Exportar
-          </button>
-        </div>
       </div>
 
       <div className="kpi-grid" style={{ marginBottom: 16 }}>
@@ -428,13 +423,6 @@ export default function DashboardPage() {
                   >
                     em {r.dias_restantes}d
                   </span>
-                  <button
-                    className="icon-btn"
-                    style={{ width: 26, height: 26 }}
-                    title="WhatsApp"
-                  >
-                    {Icon.whats(12)}
-                  </button>
                 </div>
               ))
             )}

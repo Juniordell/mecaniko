@@ -193,7 +193,11 @@ function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
             {activeName}
           </div>
           <div className="text-meta text-[var(--sidebar-mute)] uppercase tracking-wider">
-            {showSwitcher ? `${list.length} oficinas` : 'Pro · 1 box'}
+            {showSwitcher
+              ? `${list.length} oficinas`
+              : list.length === 1
+              ? '1 oficina'
+              : 'Carregando…'}
           </div>
         </div>
         <span className="text-[var(--sidebar-mute)] opacity-55">

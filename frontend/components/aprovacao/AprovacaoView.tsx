@@ -54,7 +54,7 @@ export function AprovacaoView({ token, data }: Props) {
         <p className="text-ink-7 text-base">
           Total aprovado: <span className="font-semibold text-ink-9">{fmtBRL(total)}</span>
         </p>
-        <p className="text-sm text-ink-6 pt-2">Sua assinatura digital foi registrada.</p>
+        <p className="text-sm text-ink-7 pt-2">Sua assinatura digital foi registrada.</p>
       </div>
     )
   }
@@ -65,7 +65,7 @@ export function AprovacaoView({ token, data }: Props) {
       <div className="bg-white rounded-2xl shadow-sm border border-line-soft p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-ink-6 uppercase tracking-widest">
+            <p className="text-xs font-semibold text-ink-7 uppercase tracking-widest">
               OS {data.numero}
             </p>
             <h1 className="text-xl font-bold text-ink-12 mt-1">Aprovação de orçamento</h1>
@@ -91,7 +91,7 @@ export function AprovacaoView({ token, data }: Props) {
       {/* Items */}
       {data.itens.length > 0 ? (
         <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
-          <p className="px-5 pt-4 pb-2 text-xs font-semibold text-ink-6 uppercase tracking-widest">
+          <p className="px-5 pt-4 pb-2 text-xs font-semibold text-ink-7 uppercase tracking-widest">
             Itens do orçamento
           </p>
           <div className="divide-y divide-gray-50">
@@ -108,7 +108,7 @@ export function AprovacaoView({ token, data }: Props) {
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-ink-12 truncate">{item.descricao}</p>
-                  <p className="text-xs text-ink-6 mt-0.5">
+                  <p className="text-xs text-ink-7 mt-0.5">
                     {item.tipo === 'mao_obra' ? 'Mão de obra' : 'Peça'} · Qtd {Number(item.quantidade)}
                   </p>
                 </div>
@@ -136,7 +136,7 @@ export function AprovacaoView({ token, data }: Props) {
           <label className="block text-sm font-semibold text-ink-10 mb-1">
             Seu nome completo
           </label>
-          <p className="text-xs text-ink-6 mb-3">
+          <p className="text-xs text-ink-7 mb-3">
             Serve como assinatura digital para aprovação deste orçamento.
           </p>
           <input

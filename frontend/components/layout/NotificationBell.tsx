@@ -80,7 +80,7 @@ export function NotificationBell() {
                 <div key={i} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-body text-ink-12 font-medium truncate">{r.cliente_nome}</p>
-                    <p className="text-micro text-ink-6 truncate">{r.veiculo_descricao}</p>
+                    <p className="text-micro text-ink-7 truncate">{r.veiculo_descricao}</p>
                   </div>
                   <span className={`shrink-0 text-caption font-mono font-semibold ${urgencyClass(r.dias_restantes)}`}>
                     {r.dias_restantes}d

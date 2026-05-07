@@ -22,7 +22,7 @@ export function OSCard({ os }: { os: OrdemServico }) {
       )}
       <div className="text-body text-ink-9 line-clamp-2 mb-3">
         {os.descricao_estruturada ?? (
-          <span className="text-ink-6 italic">Aguardando análise de IA…</span>
+          <span className="text-ink-7 italic">Aguardando análise de IA…</span>
         )}
       </div>
       <div className="flex items-center justify-between text-xs text-ink-7">

@@ -33,7 +33,7 @@ const SECTIONS: [Section, string][] = [
   ['conta', 'Conta'],
 ]
 
-const INPUT = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
+const INPUT = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
 const LABEL = 'text-xs font-semibold text-ink-12'
 const SECTION_TITLE = 'text-section font-semibold text-ink-12'
 const SECTION_SUB = 'text-caption text-ink-7 mt-0.5'
@@ -634,7 +634,7 @@ function FornecedoresTab() {
               />
             </div>
             <div className="flex flex-col gap-1 md:col-span-2">
-              <label className={LABEL}>Especialidade <span className="text-ink-6 font-normal">(opcional)</span></label>
+              <label className={LABEL}>Especialidade <span className="text-ink-7 font-normal">(opcional)</span></label>
               <input
                 value={newEsp}
                 onChange={(e) => setNewEsp(e.target.value)}
@@ -884,7 +884,7 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
           {result.ok ? '✓' : '⚠'} {result.msg}
         </p>
       )}
-      <p className="text-micro text-ink-6">
+      <p className="text-micro text-ink-7">
         Use o número com código do país. No sandbox do Twilio o destinatário precisa ter
         respondido <code className="font-mono">join &lt;code&gt;</code> previamente.
       </p>
@@ -1674,7 +1674,7 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
                       {fmtRelative(e.criado_em)}
                     </td>
                     <td className="px-3 py-2 text-ink-9">
-                      {e.user_email ?? <span className="text-ink-6">—</span>}
+                      {e.user_email ?? <span className="text-ink-7">—</span>}
                     </td>
                     <td className="px-3 py-2 font-medium text-ink-12 whitespace-nowrap">
                       {ACTION_LABELS[e.action] ?? e.action}

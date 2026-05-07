@@ -9,7 +9,7 @@ import { Spinner } from '@/components/primitives/Spinner'
 import { fmtPhone, fmtBRshort } from '@/components/primitives/Design'
 import type { ClienteDetalhe, OrdemServico } from '@/lib/types'
 
-const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
+const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
 
 export default function ClienteDetailPage() {
   const params = useParams()
@@ -229,7 +229,7 @@ function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
               <span className="text-micro text-ink-7">{fmtDate(o.criado_em)}</span>
             </div>
             <p className="text-caption text-ink-12 mt-1 truncate">
-              {o.descricao_estruturada ?? <span className="italic text-ink-6">Sem descrição</span>}
+              {o.descricao_estruturada ?? <span className="italic text-ink-7">Sem descrição</span>}
             </p>
             <div className="flex items-center justify-between mt-1.5">
               <span className="text-micro text-ink-7">{STATUS_LABEL[o.status] ?? o.status}</span>

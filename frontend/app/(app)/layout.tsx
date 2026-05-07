@@ -123,22 +123,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <DesktopCrumb pathname={pathname} workshopName={workshopName} health={healthState} />
             <CommandSearch />
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button className="icon-btn" title="Agenda">
+              <Link href="/agenda" className="icon-btn" title="Agenda">
                 <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
                   <rect x="1.8" y="2.8" width="10.4" height="9.4" rx="1.2" stroke="currentColor" strokeWidth="1.4"/>
                   <line x1="1.8" y1="5.5" x2="12.2" y2="5.5" stroke="currentColor" strokeWidth="1.4"/>
                   <line x1="4.5" y1="1.5" x2="4.5" y2="3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
                   <line x1="9.5" y1="1.5" x2="9.5" y2="3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
                 </svg>
-              </button>
+              </Link>
               <NotificationBell />
               <div style={{ width: 1, height: 22, background: 'var(--line)', margin: '0 4px' }} />
-              <button className="btn btn--ghost btn--sm" type="button">
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                  <path d="M7 1.5C3.7 1.5 1 4.2 1 7.5c0 1.2.4 2.3 1 3.3L1 13.5l2.8-1c1 .5 2.1.8 3.2.8 3.3 0 6-2.7 6-6S10.3 1.5 7 1.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
-                </svg>
-                WhatsApp
-              </button>
               <Link href="/os/novo" className="btn btn--primary btn--sm">
                 <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
                   <line x1="7" y1="2.5" x2="7" y2="11.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />

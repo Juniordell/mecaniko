@@ -359,7 +359,7 @@ function NewClienteModal({
             value={nome}
             onChange={(e) => setNome(e.target.value)}
             placeholder="João da Silva"
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 w-full"
+            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 w-full"
             autoFocus
             required
           />
@@ -371,18 +371,18 @@ function NewClienteModal({
             onChange={(e) => setTelefone(e.target.value)}
             placeholder="+5551999999999"
             type="tel"
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 w-full"
+            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 w-full"
             required
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">Email <span className="text-ink-6 font-normal">(opcional)</span></label>
+          <label className="text-xs font-semibold text-ink-12">Email <span className="text-ink-7 font-normal">(opcional)</span></label>
           <input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="cliente@email.com"
             type="email"
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 w-full"
+            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 w-full"
           />
         </div>
         {error && <p className="text-caption text-red">{error}</p>}

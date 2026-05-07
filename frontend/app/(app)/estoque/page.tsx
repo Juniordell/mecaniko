@@ -182,7 +182,7 @@ export default function EstoquePage() {
                       {CATEGORIA_LABELS[p.categoria as PecaCategoria] ?? p.categoria}
                     </span>
                   ) : (
-                    <span className="text-micro text-ink-6">—</span>
+                    <span className="text-micro text-ink-7">—</span>
                   )}
                 </span>
                 <span style={{ textAlign: 'center' }}>
@@ -316,7 +316,7 @@ export default function EstoquePage() {
                         {fmtBR(Number(p.valor_venda))}
                       </div>
                     ) : (
-                      <div className="text-micro text-ink-6">sem venda</div>
+                      <div className="text-micro text-ink-7">sem venda</div>
                     )}
                     {p.valor_compra && (
                       <div className="num text-meta text-ink-7">
@@ -329,7 +329,7 @@ export default function EstoquePage() {
                     onClick={() => handleDelete(p)}
                     disabled={busyId === p.id}
                     aria-label="Apagar"
-                    className="h-control w-control text-ink-6 rounded-mk-md hover:bg-red-soft hover:text-red disabled:opacity-50"
+                    className="h-control w-control text-ink-7 rounded-mk-md hover:bg-red-soft hover:text-red disabled:opacity-50"
                   >
                     ×
                   </button>

@@ -32,7 +32,7 @@ export function ItemRow({ item, onEdit, onDelete, editable }: ItemRowProps) {
         ) : null}
       </span>
 
-      <span className="hidden sm:block text-micro text-ink-6 shrink-0 text-right">
+      <span className="hidden sm:block text-micro text-ink-7 shrink-0 text-right">
         {item.quantidade}× {fmtBRL(Number(item.valor_unitario))}
       </span>
 

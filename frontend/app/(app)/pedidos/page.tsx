@@ -203,7 +203,7 @@ export default function PedidosPage() {
                       </Link>
                     )}
                     {p.part_number && (
-                      <span className="font-mono text-ink-6">{p.part_number}</span>
+                      <span className="font-mono text-ink-7">{p.part_number}</span>
                     )}
                     <span>{p.quantidade}× {fmtBRL(p.valor)}</span>
                     <span className="ml-auto font-mono font-semibold text-ink-12">
@@ -212,7 +212,7 @@ export default function PedidosPage() {
                   </div>
 
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-line-soft flex-wrap">
-                    <span className="text-micro text-ink-6 mr-auto">há {timeSince(p.criado_em)}</span>
+                    <span className="text-micro text-ink-7 mr-auto">há {timeSince(p.criado_em)}</span>
 
                     {p.status === 'aguardando_envio_manual' && p.wa_link && (
                       <a
