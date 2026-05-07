@@ -1,8 +1,6 @@
-import { HTMLAttributes } from 'react'
-
 type SpinnerSize = 'sm' | 'md' | 'lg'
 
-interface SpinnerProps extends HTMLAttributes<HTMLDivElement> {
+interface SpinnerProps {
   size?: SpinnerSize
   className?: string
   /** Hint when used as a section-level loader (renders below the spinner). */
@@ -18,7 +16,6 @@ export function Spinner({
   className = '',
   label,
   centered,
-  ...props
 }: SpinnerProps) {
   const px = SIZES[size]
   const stroke = size === 'sm' ? 1.6 : size === 'lg' ? 2.2 : 1.8
@@ -32,7 +29,6 @@ export function Spinner({
       role="status"
       aria-label="Carregando"
       className={`mk-spinner ${className}`.trim()}
-      {...props}
     >
       <circle
         cx="12"
