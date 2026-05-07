@@ -54,6 +54,16 @@ function SaveRow({ saving, saved, error }: { saving: boolean; saved: boolean; er
 
 // ─── Oficina tab ────────────────────────────────────────────────────────────
 
+const DIA_LABELS: Array<[string, string]> = [
+  ['1', 'Seg'],
+  ['2', 'Ter'],
+  ['3', 'Qua'],
+  ['4', 'Qui'],
+  ['5', 'Sex'],
+  ['6', 'Sáb'],
+  ['7', 'Dom'],
+]
+
 function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: OficinaMeResponse) => void }) {
   const [nome, setNome] = useState(me.nome)
   const [cnpj, setCnpj] = useState(me.cnpj ?? '')
@@ -61,14 +71,29 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
   const [cidade, setCidade] = useState(me.cidade ?? '')
   const [estado, setEstado] = useState(me.estado ?? '')
   const [cep, setCep] = useState(me.cep ?? '')
+  const [horarioInicio, setHorarioInicio] = useState(me.horario_inicio ?? '08:00')
+  const [horarioFim, setHorarioFim] = useState(me.horario_fim ?? '18:00')
+  const [diasSet, setDiasSet] = useState<Set<string>>(
+    new Set((me.dias_funcionamento ?? '1,2,3,4,5,6').split(',').map((d) => d.trim()).filter(Boolean)),
+  )
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+
+  const toggleDia = (d: string) => {
+    setDiasSet((prev) => {
+      const next = new Set(prev)
+      if (next.has(d)) next.delete(d)
+      else next.add(d)
+      return next
+    })
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true); setSaved(false); setError('')
     try {
+      const dias = Array.from(diasSet).sort().join(',')
       const updated = await patchMe({
         nome,
         cnpj: cnpj || null,
@@ -76,6 +101,9 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
         cidade: cidade || null,
         estado: estado ? estado.toUpperCase() : null,
         cep: cep || null,
+        horario_inicio: horarioInicio || null,
+        horario_fim: horarioFim || null,
+        dias_funcionamento: dias || null,
       })
       onSaved(updated)
       setSaved(true)
@@ -136,6 +164,59 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
             maxLength={9}
             className={INPUT}
           />
+        </div>
+      </div>
+
+      <hr className="border-line-soft" />
+
+      <div>
+        <p className={SECTION_TITLE}>Horário de funcionamento</p>
+        <p className={SECTION_SUB}>
+          Lembretes de revisão só são disparados pelo WhatsApp dentro desta janela
+          (horário de Brasília).
+        </p>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-[140px_140px_1fr] gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label className={LABEL}>Abre às</label>
+          <input
+            type="time"
+            value={horarioInicio}
+            onChange={(e) => setHorarioInicio(e.target.value)}
+            className={INPUT}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className={LABEL}>Fecha às</label>
+          <input
+            type="time"
+            value={horarioFim}
+            onChange={(e) => setHorarioFim(e.target.value)}
+            className={INPUT}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5 md:col-span-1 col-span-2">
+          <label className={LABEL}>Dias de funcionamento</label>
+          <div className="flex gap-1 flex-wrap">
+            {DIA_LABELS.map(([num, label]) => {
+              const active = diasSet.has(num)
+              return (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => toggleDia(num)}
+                  className={
+                    'h-9 px-3 text-[12px] font-semibold rounded-md border transition-colors ' +
+                    (active
+                      ? 'bg-gunmetal text-white border-gunmetal'
+                      : 'bg-surface text-mute border-line hover:border-gunmetal hover:text-gunmetal')
+                  }
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
       <SaveRow saving={saving} saved={saved} error={error} />
@@ -259,10 +340,12 @@ function EquipeTab() {
   const [showForm, setShowForm] = useState(false)
   const [newNome, setNewNome] = useState('')
   const [newEsp, setNewEsp] = useState('')
+  const [newComissao, setNewComissao] = useState('')
   const [adding, setAdding] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const [editNome, setEditNome] = useState('')
   const [editEsp, setEditEsp] = useState('')
+  const [editComissao, setEditComissao] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -274,9 +357,14 @@ function EquipeTab() {
     if (!newNome.trim()) return
     setAdding(true)
     try {
-      const m = await criarMecanico({ nome: newNome.trim(), especialidade: newEsp.trim() || undefined })
+      const pct = newComissao.trim() ? Number(newComissao) : null
+      const m = await criarMecanico({
+        nome: newNome.trim(),
+        especialidade: newEsp.trim() || undefined,
+        comissao_pct: pct !== null && Number.isFinite(pct) ? pct : null,
+      })
       setMecanicos(prev => [...prev, m])
-      setNewNome(''); setNewEsp(''); setShowForm(false)
+      setNewNome(''); setNewEsp(''); setNewComissao(''); setShowForm(false)
     } finally {
       setAdding(false)
     }
@@ -285,7 +373,12 @@ function EquipeTab() {
   async function saveEdit(id: string) {
     setSaving(true)
     try {
-      const m = await patchMecanico(id, { nome: editNome.trim(), especialidade: editEsp.trim() || null })
+      const pct = editComissao.trim() ? Number(editComissao) : null
+      const m = await patchMecanico(id, {
+        nome: editNome.trim(),
+        especialidade: editEsp.trim() || null,
+        comissao_pct: pct !== null && Number.isFinite(pct) ? pct : null,
+      })
       setMecanicos(prev => prev.map(x => x.id === id ? m : x))
       setEditId(null)
     } finally {
@@ -318,7 +411,7 @@ function EquipeTab() {
       {showForm && (
         <form onSubmit={add} className="bg-surface-2 rounded-lg p-4 space-y-3 border border-line">
           <p className="text-[13px] font-semibold text-gunmetal">Novo mecânico</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="flex flex-col gap-1.5">
               <label className={LABEL}>Nome *</label>
               <input value={newNome} onChange={e => setNewNome(e.target.value)} placeholder="Ex: João Silva" className={INPUT} required />
@@ -326,6 +419,20 @@ function EquipeTab() {
             <div className="flex flex-col gap-1.5">
               <label className={LABEL}>Especialidade</label>
               <input value={newEsp} onChange={e => setNewEsp(e.target.value)} placeholder="Ex: Motor, Elétrica…" className={INPUT} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className={LABEL}>Comissão (%)</label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.5"
+                value={newComissao}
+                onChange={e => setNewComissao(e.target.value)}
+                placeholder="30"
+                className={INPUT}
+              />
+              <span className="text-[11px] text-mute">% da mão de obra paga ao mecânico.</span>
             </div>
           </div>
           <div className="flex gap-2 justify-end">
@@ -347,9 +454,19 @@ function EquipeTab() {
             <div key={m.id} className="py-3">
               {editId === m.id ? (
                 <div className="space-y-2">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                     <input value={editNome} onChange={e => setEditNome(e.target.value)} className={INPUT} placeholder="Nome" />
                     <input value={editEsp} onChange={e => setEditEsp(e.target.value)} className={INPUT} placeholder="Especialidade" />
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      value={editComissao}
+                      onChange={e => setEditComissao(e.target.value)}
+                      className={INPUT}
+                      placeholder="Comissão %"
+                    />
                   </div>
                   <div className="flex gap-2 justify-end">
                     <button type="button" onClick={() => setEditId(null)} className="text-[12px] text-mute hover:text-gunmetal transition-colors px-2 py-1">Cancelar</button>
@@ -362,7 +479,12 @@ function EquipeTab() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <p className={`text-[13px] font-medium ${m.ativo ? 'text-gunmetal' : 'text-mute line-through'}`}>{m.nome}</p>
-                    {m.especialidade && <p className="text-[12px] text-mute">{m.especialidade}</p>}
+                    <p className="text-[12px] text-mute">
+                      {m.especialidade ?? <span className="italic">Sem especialidade</span>}
+                      {m.comissao_pct && (
+                        <span className="ml-2 num">· {Number(m.comissao_pct).toFixed(0)}% comissão</span>
+                      )}
+                    </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${m.ativo ? 'bg-green-soft text-green' : 'bg-surface-2 text-mute'}`}>
@@ -370,7 +492,12 @@ function EquipeTab() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => { setEditId(m.id); setEditNome(m.nome); setEditEsp(m.especialidade ?? '') }}
+                      onClick={() => {
+                        setEditId(m.id)
+                        setEditNome(m.nome)
+                        setEditEsp(m.especialidade ?? '')
+                        setEditComissao(m.comissao_pct ?? '')
+                      }}
                       className="text-[12px] text-mute hover:text-gunmetal transition-colors px-1"
                     >
                       Editar

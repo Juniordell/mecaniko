@@ -18,7 +18,13 @@ router = APIRouter(prefix="/api")
 
 
 def _to_response(r) -> MecanicoResponse:
-    return MecanicoResponse(id=r.id, nome=r.nome, especialidade=r.especialidade, ativo=r.ativo)
+    return MecanicoResponse(
+        id=r.id,
+        nome=r.nome,
+        especialidade=r.especialidade,
+        ativo=r.ativo,
+        comissao_pct=r.comissao_pct,
+    )
 
 
 @router.post("/mecanicos", response_model=MecanicoResponse, status_code=201)
@@ -29,7 +35,11 @@ async def criar_mecanico(
 ) -> MecanicoResponse:
     repo = MecanicoRepository()
     row = await repo.create(
-        session, oficina_id=oficina.id, nome=body.nome, especialidade=body.especialidade
+        session,
+        oficina_id=oficina.id,
+        nome=body.nome,
+        especialidade=body.especialidade,
+        comissao_pct=body.comissao_pct,
     )
     return _to_response(row)
 

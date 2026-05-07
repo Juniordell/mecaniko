@@ -502,6 +502,83 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Comissões — only when at least one mecânico has comissao_pct configured */}
+      {data.comissoes_mes && data.comissoes_mes.length > 0 && (
+        <div className="card mt-4">
+          <div className="card__head">
+            <div>
+              <div className="card__title">Comissões a pagar · {mesNome}</div>
+              <div className="card__sub">
+                {fmtBR(
+                  data.comissoes_mes.reduce(
+                    (s, c) => s + Number(c.comissao_valor),
+                    0,
+                  ),
+                )}{' '}
+                no total · sobre OS pagas no mês
+              </div>
+            </div>
+          </div>
+          <div className="card__body" style={{ padding: 0 }}>
+            {data.comissoes_mes.map((c, i) => (
+              <div
+                key={c.mecanico_id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '10px 18px',
+                  borderBottom:
+                    i < data.comissoes_mes.length - 1
+                      ? '1px solid var(--line-soft)'
+                      : 'none',
+                }}
+              >
+                <Avatar name={c.mecanico_nome} size="sm" />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: 'var(--ink-12)',
+                    }}
+                  >
+                    {c.mecanico_nome}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--ink-7)' }}>
+                    {c.total_os} OS · M.O. {fmtBRshort(Number(c.total_mao_obra))}
+                  </div>
+                </div>
+                <span
+                  className="num"
+                  style={{
+                    fontSize: 11,
+                    color: 'var(--ink-7)',
+                    fontWeight: 600,
+                    width: 50,
+                    textAlign: 'right',
+                  }}
+                >
+                  {Number(c.comissao_pct).toFixed(0)}%
+                </span>
+                <span
+                  className="num"
+                  style={{
+                    fontSize: 13,
+                    color: 'var(--ink-12)',
+                    fontWeight: 700,
+                    minWidth: 90,
+                    textAlign: 'right',
+                  }}
+                >
+                  {fmtBR(Number(c.comissao_valor))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

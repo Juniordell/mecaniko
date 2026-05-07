@@ -282,6 +282,36 @@ export async function getDashboard(): Promise<import('./types').DashboardRespons
   return _json(resp)
 }
 
+export async function listarDespesas(sinceDays?: number): Promise<import('./types').Despesa[]> {
+  const url = new URL(`${API_URL}/api/despesas`)
+  if (sinceDays !== undefined) url.searchParams.set('since_days', String(sinceDays))
+  const resp = await fetch(url.toString(), { headers: { ..._auth() } })
+  return _json(resp)
+}
+
+export async function criarDespesa(body: {
+  descricao: string
+  valor: number
+  categoria?: import('./types').DespesaCategoria | null
+}): Promise<import('./types').Despesa> {
+  const resp = await fetch(`${API_URL}/api/despesas`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ ...body, valor: body.valor.toFixed(2) }),
+  })
+  return _json(resp)
+}
+
+export async function deletarDespesa(id: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/despesas/${id}`, {
+    method: 'DELETE',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok && resp.status !== 204) {
+    throw new Error(`${resp.status}: ${await resp.text()}`)
+  }
+}
+
 export async function getClientes(): Promise<import('./types').ClienteListItem[]> {
   const resp = await fetch(`${API_URL}/api/clientes`, {
     method: 'GET',
@@ -497,6 +527,7 @@ export async function getMecanicos(): Promise<import('./types').MecanicoResponse
 export async function criarMecanico(body: {
   nome: string
   especialidade?: string
+  comissao_pct?: number | null
 }): Promise<import('./types').MecanicoResponse> {
   const resp = await fetch(`${API_URL}/api/mecanicos`, {
     method: 'POST',
@@ -557,6 +588,9 @@ export interface OficinaMeResponse {
   cidade: string | null
   estado: string | null
   cep: string | null
+  horario_inicio: string | null
+  horario_fim: string | null
+  dias_funcionamento: string | null
   whatsapp_from: string | null
 }
 
@@ -579,6 +613,9 @@ export async function patchMe(data: {
   cidade?: string | null
   estado?: string | null
   cep?: string | null
+  horario_inicio?: string | null
+  horario_fim?: string | null
+  dias_funcionamento?: string | null
   email?: string
 }): Promise<OficinaMeResponse> {
   const resp = await fetch(`${API_URL}/api/auth/me`, {
@@ -606,7 +643,12 @@ export async function changePassword(data: {
 
 export async function patchMecanico(
   id: string,
-  data: { nome?: string; especialidade?: string | null; ativo?: boolean },
+  data: {
+    nome?: string
+    especialidade?: string | null
+    ativo?: boolean
+    comissao_pct?: number | null
+  },
 ): Promise<import('./types').MecanicoResponse> {
   const resp = await fetch(`${API_URL}/api/mecanicos/${id}`, {
     method: 'PATCH',

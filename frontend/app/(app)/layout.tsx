@@ -21,6 +21,8 @@ const PAGE_LABELS: Record<string, string> = {
   dashboard: 'Dashboard',
   clientes: 'Clientes',
   pedidos: 'Pedidos',
+  caixa: 'Caixa',
+  notas: 'Notas e recibos',
   configuracoes: 'Configurações',
 }
 

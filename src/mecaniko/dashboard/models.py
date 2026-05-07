@@ -31,6 +31,15 @@ class TopMecanico(BaseModel):
     total_os: int
 
 
+class ComissaoItem(BaseModel):
+    mecanico_id: UUID
+    mecanico_nome: str
+    comissao_pct: Decimal
+    total_mao_obra: Decimal
+    total_os: int
+    comissao_valor: Decimal
+
+
 class DashboardResponse(BaseModel):
     faturamento_mes: Decimal
     faturamento_mes_anterior: Decimal
@@ -46,6 +55,8 @@ class DashboardResponse(BaseModel):
     servicos_mes: list[TipoServicoItem]
     faturamento_por_dia: list[tuple[str, Decimal]]
     faturamento_por_status: dict[str, Decimal]
+    total_despesas_mes: Decimal
+    comissoes_mes: list[ComissaoItem]
     proximos_retornos: list[ProximoRetorno]
     periodo_inicio: datetime
     periodo_fim: datetime

@@ -1,5 +1,6 @@
 """Repository class for Mecanico ORM operations."""
 
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -16,6 +17,7 @@ class MecanicoRepository:
         oficina_id: UUID,
         nome: str,
         especialidade: str | None,
+        comissao_pct: Decimal | None = None,
     ) -> MecanicoTable:
         row = MecanicoTable(
             id=uuid4(),
@@ -23,6 +25,7 @@ class MecanicoRepository:
             nome=nome,
             especialidade=especialidade,
             ativo=True,
+            comissao_pct=comissao_pct,
         )
         session.add(row)
         await session.commit()

@@ -30,6 +30,8 @@ class DashboardData:
     servicos_mes: list[tuple[str | None, int, Decimal]]
     faturamento_por_dia: list[tuple[str, Decimal]]
     faturamento_por_status: dict[str, Decimal]
+    total_despesas_mes: Decimal
+    comissoes_mes: list[dict]
     proximos_retornos: list[dict]
     periodo_inicio: datetime
     periodo_fim: datetime
@@ -278,6 +280,53 @@ class DashboardRepository:
             for i in range(13, -1, -1)
         ]
 
+        # Q12: total despesas this month
+        from mecaniko.despesas.db import DespesaTable
+        q12 = await session.execute(
+            select(func.coalesce(func.sum(DespesaTable.valor), 0)).where(
+                DespesaTable.oficina_id == oficina_id,
+                DespesaTable.criado_em >= periodo_inicio,
+                DespesaTable.criado_em < periodo_fim,
+            )
+        )
+        total_despesas_mes = Decimal(str(q12.scalar() or 0))
+
+        # Q11: comissão por mecânico — sum of mão_obra on paid OS this month
+        # × comissao_pct/100 per mecânico. Only includes mechanics with a
+        # configured comissao_pct > 0.
+        q11 = await session.execute(
+            select(
+                MecanicoTable.id,
+                MecanicoTable.nome,
+                MecanicoTable.comissao_pct,
+                func.coalesce(func.sum(OSTable.total_mao_obra), 0),
+                func.count(OSTable.id),
+            )
+            .join(OSTable, OSTable.mecanico_id == MecanicoTable.id)
+            .where(
+                MecanicoTable.oficina_id == oficina_id,
+                MecanicoTable.comissao_pct.is_not(None),
+                OSTable.status == "pago",
+                OSTable.criado_em >= periodo_inicio,
+                OSTable.criado_em < periodo_fim,
+            )
+            .group_by(MecanicoTable.id, MecanicoTable.nome, MecanicoTable.comissao_pct)
+            .order_by(MecanicoTable.nome.asc())
+        )
+        comissoes_mes: list[dict] = []
+        for row in q11.all():
+            mao_obra = Decimal(str(row[3] or 0))
+            pct = Decimal(str(row[2] or 0))
+            valor = (mao_obra * pct / Decimal("100")).quantize(Decimal("0.01"))
+            comissoes_mes.append({
+                "mecanico_id": row[0],
+                "mecanico_nome": row[1],
+                "comissao_pct": pct,
+                "total_mao_obra": mao_obra,
+                "total_os": row[4],
+                "comissao_valor": valor,
+            })
+
         # Q10: upcoming maintenance reminders (next 5)
         q10 = await session.execute(
             select(
@@ -321,6 +370,8 @@ class DashboardRepository:
             servicos_mes=servicos_mes,
             faturamento_por_dia=faturamento_por_dia,
             faturamento_por_status=faturamento_por_status,
+            total_despesas_mes=total_despesas_mes,
+            comissoes_mes=comissoes_mes,
             proximos_retornos=proximos_retornos,
             periodo_inicio=periodo_inicio,
             periodo_fim=periodo_fim,

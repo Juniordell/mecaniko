@@ -138,6 +138,7 @@ export interface DashboardResponse {
   servicos_mes: { tipo_servico: string; total_os: number; faturamento: string }[]
   faturamento_por_dia: [string, string][]
   faturamento_por_status: Record<string, string>
+  comissoes_mes: ComissaoItem[]
   proximos_retornos: { cliente_nome: string; veiculo_descricao: string; dias_restantes: number }[]
   taxa_retorno: string
   periodo_inicio: string
@@ -170,6 +171,35 @@ export interface MecanicoResponse {
   nome: string
   especialidade: string | null
   ativo: boolean
+  comissao_pct?: string | null
+}
+
+export interface ComissaoItem {
+  mecanico_id: string
+  mecanico_nome: string
+  comissao_pct: string
+  total_mao_obra: string
+  total_os: number
+  comissao_valor: string
+}
+
+export type DespesaCategoria =
+  | 'fornecedor'
+  | 'salario'
+  | 'aluguel'
+  | 'energia'
+  | 'agua'
+  | 'internet'
+  | 'marketing'
+  | 'manutencao'
+  | 'outros'
+
+export interface Despesa {
+  id: string
+  descricao: string
+  valor: string
+  categoria: DespesaCategoria | null
+  criado_em: string
 }
 
 export interface Fornecedor {

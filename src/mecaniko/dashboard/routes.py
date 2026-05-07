@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.dashboard.models import (
+    ComissaoItem,
     DashboardResponse,
     ProximoRetorno,
     TipoServicoItem,
@@ -61,6 +62,18 @@ async def get_dashboard(
         ],
         faturamento_por_dia=data.faturamento_por_dia,
         faturamento_por_status=data.faturamento_por_status,
+        total_despesas_mes=data.total_despesas_mes,
+        comissoes_mes=[
+            ComissaoItem(
+                mecanico_id=c["mecanico_id"],
+                mecanico_nome=c["mecanico_nome"],
+                comissao_pct=c["comissao_pct"],
+                total_mao_obra=c["total_mao_obra"],
+                total_os=c["total_os"],
+                comissao_valor=c["comissao_valor"],
+            )
+            for c in data.comissoes_mes
+        ],
         proximos_retornos=[
             ProximoRetorno(
                 cliente_nome=r["cliente_nome"],

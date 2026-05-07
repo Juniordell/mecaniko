@@ -51,6 +51,22 @@ const PartsIcon = () => (
     />
   </svg>
 )
+const InvoIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <path
+      d="M3.5 1.5h6.5L13 4.5v9.5c0 .3-.2.5-.5.5h-9c-.3 0-.5-.2-.5-.5v-12c0-.3.2-.5.5-.5z"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M9.5 1.5V4.5h3.5M5.5 8h5M5.5 10.5h5M5.5 6h2.5"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
+  </svg>
+)
 const CfgIcon = () => (
   <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
     <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.4" />
@@ -77,14 +93,24 @@ const SearchIcon = () => (
   </svg>
 )
 
+const CaixaIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M2 7h12" stroke="currentColor" strokeWidth="1.4" />
+    <circle cx="8" cy="10" r="1.5" stroke="currentColor" strokeWidth="1.4" />
+  </svg>
+)
+
 const navLinks = [
   { href: '/os', label: 'Workflow', Icon: OsIcon, kbd: 'W' },
   { href: '/pedidos', label: 'Pedidos', Icon: PartsIcon, kbd: 'P' },
+  { href: '/caixa', label: 'Caixa', Icon: CaixaIcon, kbd: 'C' },
   { href: '/dashboard', label: 'Dashboard', Icon: DashIcon, kbd: 'D' },
 ]
 
 const cadastros = [
   { href: '/clientes', label: 'Clientes', Icon: CliIcon },
+  { href: '/notas', label: 'Notas e recibos', Icon: InvoIcon },
 ]
 
 interface SidebarCounts {
