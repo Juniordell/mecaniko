@@ -336,13 +336,19 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
 
 // ─── Equipe tab ──────────────────────────────────────────────────────────────
 
-function EquipeTab() {
+function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
   const [mecanicos, setMecanicos] = useState<MecanicoResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [newNome, setNewNome] = useState('')
   const [newEsp, setNewEsp] = useState('')
   const [newComissao, setNewComissao] = useState('')
+  // Login fields — only admin sees them
+  const [criarLogin, setCriarLogin] = useState(false)
+  const [newEmail, setNewEmail] = useState('')
+  const [newSenha, setNewSenha] = useState('')
+  const [createdKey, setCreatedKey] = useState<string | null>(null)
+  const [addError, setAddError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
   const [editNome, setEditNome] = useState('')
@@ -358,6 +364,7 @@ function EquipeTab() {
     e.preventDefault()
     if (!newNome.trim()) return
     setAdding(true)
+    setAddError(null)
     try {
       const pct = newComissao.trim() ? Number(newComissao) : null
       const m = await criarMecanico({
@@ -366,7 +373,33 @@ function EquipeTab() {
         comissao_pct: pct !== null && Number.isFinite(pct) ? pct : null,
       })
       setMecanicos(prev => [...prev, m])
-      setNewNome(''); setNewEsp(''); setNewComissao(''); setShowForm(false)
+
+      // If admin chose to also create a login, mirror this mecanico into
+      // /api/users with role=mecanico. The two records are independent
+      // (no FK), but conventionally share name + email so the dono can
+      // associate them mentally.
+      if (criarLogin && newEmail.trim() && newSenha.trim()) {
+        try {
+          const api = await import('@/lib/api')
+          const u = await api.criarUsuario({
+            nome: newNome.trim(),
+            email: newEmail.trim().toLowerCase(),
+            senha: newSenha.trim(),
+            role: 'mecanico',
+          })
+          setCreatedKey(u.api_key)
+        } catch (err) {
+          // Mecanico já foi criado; só mostramos o erro do login.
+          setAddError(
+            'Mecânico cadastrado, mas falha ao criar login: ' +
+            (err instanceof Error ? err.message : String(err)),
+          )
+        }
+      }
+
+      setNewNome(''); setNewEsp(''); setNewComissao('')
+      setNewEmail(''); setNewSenha(''); setCriarLogin(false)
+      setShowForm(false)
     } finally {
       setAdding(false)
     }
@@ -410,6 +443,23 @@ function EquipeTab() {
         </button>
       </div>
 
+      {createdKey && (
+        <div className="bg-accent-soft border border-accent/30 rounded-mk-md p-3 text-caption">
+          <div className="font-semibold text-accent-deep mb-1">
+            Login criado — anote a chave de API agora, não será exibida novamente:
+          </div>
+          <code className="block text-micro font-mono break-all bg-surface border border-accent/40 rounded-mk-sm p-2 text-accent-deep">
+            {createdKey}
+          </code>
+          <button
+            onClick={() => setCreatedKey(null)}
+            className="mt-2 text-accent-deep underline"
+          >
+            Já anotei, ocultar
+          </button>
+        </div>
+      )}
+
       {showForm && (
         <form onSubmit={add} className="bg-surface-2 rounded-lg p-4 space-y-3 border border-line">
           <p className="text-body font-semibold text-ink-12">Novo mecânico</p>
@@ -437,6 +487,53 @@ function EquipeTab() {
               <span className="text-micro text-ink-7">% da mão de obra paga ao mecânico.</span>
             </div>
           </div>
+
+          {isAdmin && (
+            <div className="border-t border-line pt-3 space-y-3">
+              <label className="flex items-center gap-2 text-caption text-ink-9 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={criarLogin}
+                  onChange={e => setCriarLogin(e.target.checked)}
+                  className="cursor-pointer"
+                />
+                <span className="font-semibold">Criar login para o mecânico acessar o app</span>
+              </label>
+              {criarLogin && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className={LABEL}>Email *</label>
+                    <input
+                      type="email"
+                      value={newEmail}
+                      onChange={e => setNewEmail(e.target.value)}
+                      placeholder="joao@oficina.com.br"
+                      className={INPUT}
+                      required={criarLogin}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className={LABEL}>Senha temporária *</label>
+                    <input
+                      type="text"
+                      value={newSenha}
+                      onChange={e => setNewSenha(e.target.value)}
+                      placeholder="Ex: troca-isso-123"
+                      minLength={6}
+                      className={INPUT}
+                      required={criarLogin}
+                    />
+                    <span className="text-micro text-ink-7">
+                      Combine com o mecânico, ele troca depois.
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {addError && <p className="field__error">{addError}</p>}
+
           <div className="flex gap-2 justify-end">
             <button type="button" onClick={() => setShowForm(false)} className="h-control px-3 text-caption text-ink-7 hover:text-ink-12 rounded-md transition-colors">
               Cancelar
@@ -1732,7 +1829,7 @@ export default function ConfiguracoesPage() {
         <div className="bg-surface border border-line rounded-lg p-6 md:p-7">
           {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} />}
           {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
-          {section === 'equipe' && <EquipeTab />}
+          {section === 'equipe' && <EquipeTab isAdmin={me.user_role === 'admin'} />}
           {section === 'usuarios' && <UsuariosTab me={me} />}
           {section === 'atividade' && <AtividadeTab me={me} />}
           {section === 'fornecedores' && <FornecedoresTab />}

@@ -1,97 +1,129 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useDashboard, useOSList } from '@/lib/cache'
+import { useDashboard, useMe } from '@/lib/cache'
 import { Spinner } from '@/components/primitives/Spinner'
 import { SkeletonKpiGrid } from '@/components/primitives/Skeleton'
 import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort } from '@/components/primitives/Design'
-import type { DashboardResponse, OrdemServico } from '@/lib/types'
+import { listarAuditLog, type AuditLogEntry } from '@/lib/api'
 
+const fmtRelative = (iso: string | null): string => {
+  if (!iso) return ''
+  const diff = Date.now() - new Date(iso).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 1) return 'agora'
+  if (mins < 60) return `há ${mins} min`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `há ${hours}h`
+  const days = Math.floor(hours / 24)
+  if (days === 1) return 'ontem'
+  return `há ${days} dias`
+}
+
+const ACTION_LABELS: Record<string, { kind: 'finalizou' | 'aprovou' | 'aguardando' | 'criada'; tpl: (e: AuditLogEntry) => React.ReactNode }> = {
+  'os.created': {
+    kind: 'criada',
+    tpl: (e) => (
+      <span>
+        OS <strong>{(e.meta?.numero as string) ?? '—'}</strong> criada
+        {e.user_email && <> por <strong>{e.user_email}</strong></>}
+      </span>
+    ),
+  },
+  'os.started': {
+    kind: 'aguardando',
+    tpl: (e) => (
+      <span>
+        OS <strong>{(e.meta?.numero as string) ?? '—'}</strong> iniciada
+      </span>
+    ),
+  },
+  'os.completed': {
+    kind: 'finalizou',
+    tpl: (e) => (
+      <span>
+        OS <strong>{(e.meta?.numero as string) ?? '—'}</strong> concluída
+        {e.meta?.total ? <> · {fmtBR(Number(e.meta.total))}</> : null}
+      </span>
+    ),
+  },
+  'os.paid': {
+    kind: 'finalizou',
+    tpl: (e) => (
+      <span>
+        OS <strong>{(e.meta?.numero as string) ?? '—'}</strong> paga
+        {e.meta?.total ? <> · {fmtBR(Number(e.meta.total))}</> : null}
+      </span>
+    ),
+  },
+  'os.cancelled': {
+    kind: 'aguardando',
+    tpl: (e) => (
+      <span>
+        OS <strong>{(e.meta?.numero as string) ?? '—'}</strong> cancelada
+      </span>
+    ),
+  },
+  'user.created': {
+    kind: 'aprovou',
+    tpl: (e) => (
+      <span>
+        Usuário <strong>{(e.meta?.email as string) ?? ''}</strong> criado
+      </span>
+    ),
+  },
+  'membership.granted': {
+    kind: 'aprovou',
+    tpl: (e) => (
+      <span>
+        <strong>{(e.meta?.email as string) ?? 'Usuário'}</strong> ganhou acesso
+      </span>
+    ),
+  },
+}
 
 interface ActivityEvent {
+  id: string
   kind: 'finalizou' | 'aprovou' | 'aguardando' | 'criada'
   text: React.ReactNode
   when: string
-  ts: number
 }
 
-function buildActivity(orders: OrdemServico[]): ActivityEvent[] {
-  const events: ActivityEvent[] = []
-  const now = Date.now()
-  const fmtTime = (iso: string | null) => {
-    if (!iso) return ''
-    const diff = now - new Date(iso).getTime()
-    const mins = Math.floor(diff / 60000)
-    if (mins < 60) return `há ${mins} min`
-    const hours = Math.floor(mins / 60)
-    if (hours < 24) return `há ${hours}h`
-    const days = Math.floor(hours / 24)
-    if (days === 1) return 'ontem'
-    return `há ${days} dias`
-  }
-
-  for (const o of orders) {
-    if ((o.status === 'concluida' || o.status === 'pago') && o.criado_em) {
-      events.push({
-        kind: 'finalizou',
-        text: (
-          <span>
-            {o.mecanico_nome ? <strong>{o.mecanico_nome}</strong> : 'Mecânico'} finalizou {o.numero}
-            {o.cliente_nome && ` · ${o.cliente_nome}`}
-          </span>
-        ),
-        when: fmtTime(o.criado_em),
-        ts: new Date(o.criado_em).getTime(),
-      })
-    } else if (o.aprovado_em) {
-      events.push({
-        kind: 'aprovou',
-        text: (
-          <span>
-            Cliente <strong>aprovou</strong> orçamento {o.numero}
-          </span>
-        ),
-        when: fmtTime(o.aprovado_em),
-        ts: new Date(o.aprovado_em).getTime(),
-      })
-    } else if (o.status === 'aguardando_aprovacao') {
-      events.push({
-        kind: 'aguardando',
-        text: (
-          <span>
-            {o.numero} marcada como <strong>aguardando peça</strong>
-          </span>
-        ),
-        when: fmtTime(o.criado_em),
-        ts: new Date(o.criado_em).getTime(),
-      })
-    }
-  }
-
-  // "X novas OS criadas hoje"
-  const todayStart = new Date()
-  todayStart.setHours(0, 0, 0, 0)
-  const todayCount = orders.filter(
-    (o) => new Date(o.criado_em).getTime() >= todayStart.getTime() && o.status === 'rascunho',
-  ).length
-  if (todayCount > 0) {
-    events.push({
-      kind: 'criada',
-      text: <span>{todayCount} {todayCount === 1 ? 'nova OS criada' : 'novas OS criadas'} hoje</span>,
-      when: 'hoje',
-      ts: todayStart.getTime() + 1, // sort below today's specific events but above older
+function mapAuditToActivity(entries: AuditLogEntry[]): ActivityEvent[] {
+  return entries
+    .map((e) => {
+      const cfg = ACTION_LABELS[e.action]
+      if (!cfg) return null
+      return {
+        id: e.id,
+        kind: cfg.kind,
+        text: cfg.tpl(e),
+        when: fmtRelative(e.criado_em),
+      }
     })
-  }
-
-  return events.sort((a, b) => b.ts - a.ts).slice(0, 5)
+    .filter((x): x is ActivityEvent => x !== null)
+    .slice(0, 5)
 }
 
 export default function DashboardPage() {
   const { data, error: dashError, isLoading: dashLoading } = useDashboard()
-  const { data: orderData } = useOSList()
-  const orders = orderData ?? []
+  const { data: me } = useMe()
   const loading = dashLoading
   const error = dashError ? String(dashError) : null
+
+  // Activity feed reads the real audit log (Sprint #29). Falls back to empty
+  // when the user is not admin (audit endpoint requires admin role) or the
+  // log is empty — never falls back to the synthetic stream that mixed
+  // "current state" with "past events".
+  const [activity, setActivity] = useState<ActivityEvent[]>([])
+  const isAdmin = me?.user_role === 'admin'
+  useEffect(() => {
+    if (!isAdmin) return
+    listarAuditLog({ limit: 20 })
+      .then((entries) => setActivity(mapAuditToActivity(entries)))
+      .catch(() => setActivity([]))
+  }, [isAdmin])
 
   if (loading)
     return (
@@ -437,46 +469,33 @@ export default function DashboardPage() {
             </Link>
           </div>
           <div className="card__body">
-            {(() => {
-              const events = buildActivity(orders)
-              if (events.length === 0) {
-                return (
-                  <div
-                    style={{
-                      padding: '24px 0',
-                      textAlign: 'center',
-                      color: 'var(--ink-6)',
-                      fontSize: 13,
-                    }}
-                  >
-                    Nenhuma atividade ainda.
-                  </div>
-                )
-              }
-              return (
-                <div className="timeline">
-                  {events.map((e, i) => (
-                    <div key={i} className="timeline__item">
-                      <div
-                        className={
-                          'timeline__dot' +
-                          (e.kind === 'criada' ? '' : ' timeline__dot--active')
-                        }
-                      >
-                        {e.kind === 'finalizou' && Icon.check(10)}
-                        {e.kind === 'aprovou' && Icon.whats(10)}
-                        {e.kind === 'aguardando' && Icon.flag(10)}
-                        {e.kind === 'criada' && Icon.plus(10)}
-                      </div>
-                      <div>
-                        <div className="timeline__txt">{e.text}</div>
-                        <div className="timeline__time">{e.when}</div>
-                      </div>
+            {!isAdmin ? (
+              <div className="empty">Atividade visível apenas para administradores.</div>
+            ) : activity.length === 0 ? (
+              <div className="empty">Nenhuma atividade ainda.</div>
+            ) : (
+              <div className="timeline">
+                {activity.map((e) => (
+                  <div key={e.id} className="timeline__item">
+                    <div
+                      className={
+                        'timeline__dot' +
+                        (e.kind === 'criada' ? '' : ' timeline__dot--active')
+                      }
+                    >
+                      {e.kind === 'finalizou' && Icon.check(10)}
+                      {e.kind === 'aprovou' && Icon.whats(10)}
+                      {e.kind === 'aguardando' && Icon.flag(10)}
+                      {e.kind === 'criada' && Icon.plus(10)}
                     </div>
-                  ))}
-                </div>
-              )
-            })()}
+                    <div>
+                      <div className="timeline__txt">{e.text}</div>
+                      <div className="timeline__time">{e.when}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
