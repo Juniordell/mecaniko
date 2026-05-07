@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-05-07 — Multi-user pivot must keep legacy oficina-as-user tokens alive
+
+- **What went wrong:** Initial draft of multi-user roles wanted to ditch the `oficinas.api_key` lookup entirely and treat `usuarios.api_key` as the only valid Bearer source. Would have killed every running session, every seed fixture, and every test using `pilot-secret-key` the moment 015 deployed.
+- **Rule:** When migrating an auth model, keep the old lookup path as a fallback for at least one release cycle. Even if the migration backfills perfectly in production, fixtures and dev seeds may not run it. `auth.get_current_oficina` resolves usuarios first, falls back to oficinas — both work indefinitely.
+- **Rule:** Migrations that backfill credentials must use Python datetime, not `NOW()` SQL. SQLite doesn't have `NOW()`; the same migration needs to run on Postgres prod and SQLite dev. Use a bound parameter `{"now": datetime.now(timezone.utc)}` in `bind.execute(sa.text("..."), {...})`.
+
+---
+
+## 2026-05-07 — Audit log entries must commit in the same transaction as the action
+
+- **What went wrong:** First draft had `log_audit()` open its own session and commit independently. Risk: action commits, audit fails (e.g., JSON encoding bug) → silent gap in the log. Or audit commits, action rolls back → ghost entry "OS paid" with no payment.
+- **Rule:** `log_audit()` only does `session.add()`; the route owns the commit. If the action rolls back, the audit row goes with it. If the audit insert raises, the action also rolls back — the user retries and gets a clean state.
+- **Rule:** Snapshot mutable fields (user_email, user_role) into the audit row at write time. Don't store FK-only and join later — by the time someone reads the log, the user may have been deleted or had their role changed.
+
+---
+
 ## 2026-05-06 — Ruff line-length explosion when adding many features in a session
 
 - **What went wrong:** A long session that touched ~12 files and added 3 new modules accumulated 39 ruff errors in CI (33 E501 line-too-long, 4 I001 unsorted imports, 2 F401 unused). The author wasn't running ruff between commits, so it only caught at the GitHub Actions step after pushing 4 commits.

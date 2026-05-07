@@ -16,7 +16,7 @@ Mecaniko é um SaaS vertical para oficinas mecânicas independentes no Brasil. O
 
 ## O produto
 
-Sete módulos integrados que transformam uma operação fragmentada em um negócio gerenciável:
+Onze módulos integrados que transformam uma operação fragmentada em um negócio gerenciável:
 
 | Módulo | O que entrega | Status |
 |--------|--------------|--------|
@@ -27,6 +27,10 @@ Sete módulos integrados que transformam uma operação fragmentada em um negóc
 | **WhatsApp Automático** | Templates aprovados em todos os eventos do ciclo de vida da OS + pedidos a fornecedores. Twilio sandbox em dev, produção quando o sender for aprovado pelo Meta. | ✅ |
 | **Pedidos a Fornecedores** | Página `/pedidos` com tabs Abertos/Histórico, status em tempo real, ordem de compra imprimível em PDF (HTML + browser) | ✅ |
 | **Dashboard** | KPIs: faturamento mês/anterior, ticket médio, taxa de retorno, pipeline OS, serviços do mês, próximos retornos | ✅ |
+| **Estoque** | Cadastro de peças com SKU/marca/categoria, alerta de estoque baixo, ajuste rápido +/- direto na lista, valor de compra/venda. | ✅ |
+| **Agenda** | Calendário semanal (Seg-Sáb, 7-20h) clicável para criar agendamento, atribuição de mecânico, status (agendado/confirmado/concluído/cancelado/faltou). | ✅ |
+| **Usuários e papéis** | Multi-user por oficina com 4 papéis (admin/gerente/recepção/mecânico). Sidebar role-gated, /api/users admin-only, regenerar chave por usuário. | ✅ |
+| **Atividade (audit log)** | Registro imutável de OS criada/iniciada/concluída/paga/cancelada e usuário criado/alterado/removido. Visualização admin-only em Configurações > Atividade. | ✅ |
 
 ---
 
