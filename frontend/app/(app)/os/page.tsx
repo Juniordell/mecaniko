@@ -9,7 +9,7 @@ import { Spinner } from '@/components/primitives/Spinner'
 import { SkeletonBoard, SkeletonList } from '@/components/primitives/Skeleton'
 import { KanbanBoard } from '@/components/os/KanbanBoard'
 import { OSDrawer } from '@/components/os/OSDrawer'
-import { Icon, StatusBadgeNew, fmtBR, fmtBRshort } from '@/components/primitives/Design'
+import { Icon, StatusBadge, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import { priorityFor, priorityColor } from '@/lib/os-format'
 
 const VIEW_KEY = 'mecaniko_os_view'
@@ -288,7 +288,7 @@ export default function OSListPage() {
                         )}
                       </span>
                       <span>
-                        <StatusBadgeNew status={o.status} />
+                        <StatusBadge status={o.status} />
                       </span>
                       <span style={{ fontSize: 12, color: 'var(--ink-9)' }}>
                         {o.mecanico_nome ? (

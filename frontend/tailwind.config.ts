@@ -60,17 +60,6 @@ const config: Config = {
         'violet-soft': '#EDE9FE',
         orange: '#EA580C',
         'orange-soft': '#FFEDD5',
-        'amber-soft': '#FBF1D6',
-
-        // Legacy aliases — keep existing pages working until migrated
-        gunmetal: '#0E1014',
-        yellow: '#F2C94C',
-        'yellow-deep': '#E5B935',
-        offwhite: '#F2F3F6',
-        ink: '#242830',
-        body: '#353A44',
-        mute: '#6B7384',
-        faint: '#8B92A1',
       },
       fontFamily: {
         sans: ['Inter', 'sans-serif'],

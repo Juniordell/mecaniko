@@ -62,7 +62,7 @@ export default function LoginPage() {
               />
             </div>
 
-            {error && <p className="text-xs text-red-500">{error}</p>}
+            {error && <p className="text-xs text-red">{error}</p>}
 
             <button
               type="submit"
@@ -73,9 +73,9 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="text-[13px] text-mute mt-6 text-center">
+          <p className="text-[13px] text-ink-7 mt-6 text-center">
             Não tem conta?{' '}
-            <Link href="/cadastro" className="text-gunmetal font-semibold hover:underline">
+            <Link href="/cadastro" className="text-ink-12 font-semibold hover:underline">
               Criar conta
             </Link>
           </p>

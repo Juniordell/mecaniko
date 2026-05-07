@@ -22,7 +22,7 @@ const timeSince = (iso: string) => {
 const STATUS_BADGE: Record<PedidoPeca['status'], { label: string; cls: string; dot: string }> = {
   aguardando_envio_manual: {
     label: 'Aguardando envio',
-    cls: 'bg-amber-soft text-[#8A6F1A] border-amber-200',
+    cls: 'bg-accent-soft text-accent-deep border-accent/30',
     dot: '#B7852A',
   },
   enviado_whatsapp: {
@@ -37,7 +37,7 @@ const STATUS_BADGE: Record<PedidoPeca['status'], { label: string; cls: string; d
   },
   cancelado: {
     label: 'Cancelado',
-    cls: 'bg-red-50 text-red border-red-200',
+    cls: 'bg-red-soft text-red border-red-deep/20',
     dot: '#C73E47',
   },
 }
@@ -143,12 +143,12 @@ export default function PedidosPage() {
         ))}
       </div>
 
-      {error && <p className="text-[13px] text-red-500 mb-4">{error}</p>}
+      {error && <p className="text-[13px] text-red mb-4">{error}</p>}
 
       {!initialized && loading && <SkeletonList rows={5} cols={3} />}
 
       {initialized && pedidos.length === 0 && (
-        <div className="text-center py-16 text-[13px] text-mute">
+        <div className="text-center py-16 text-[13px] text-ink-7">
           {tab === 'abertos' ? 'Nenhum pedido aberto.' : 'Nenhum pedido no histórico.'}
         </div>
       )}
@@ -165,7 +165,7 @@ export default function PedidosPage() {
           return (
             <div
               key={p.id}
-              className="bg-surface border border-line rounded-xl p-4 hover:border-gunmetal/30 transition-colors"
+              className="bg-surface border border-line rounded-xl p-4 hover:border-ink-12/30 transition-colors"
             >
               <div className="flex items-start gap-3">
                 <span
@@ -176,10 +176,10 @@ export default function PedidosPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-3 mb-1">
                     <div className="min-w-0">
-                      <p className="text-[14px] font-semibold text-gunmetal leading-tight truncate">
+                      <p className="text-[14px] font-semibold text-ink-12 leading-tight truncate">
                         {p.peca_descricao}
                       </p>
-                      <p className="text-[12px] text-mute mt-0.5">
+                      <p className="text-[12px] text-ink-7 mt-0.5">
                         {p.fornecedor_nome}
                         {p.fornecedor_whatsapp && (
                           <span className="font-mono"> · {p.fornecedor_whatsapp}</span>
@@ -193,33 +193,33 @@ export default function PedidosPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 mt-2 text-[12px] text-mute flex-wrap">
+                  <div className="flex items-center gap-3 mt-2 text-[12px] text-ink-7 flex-wrap">
                     {p.os_numero && (
                       <Link
                         href={`/os/${p.os_id}`}
-                        className="font-mono hover:text-gunmetal underline-offset-2 hover:underline"
+                        className="font-mono hover:text-ink-12 underline-offset-2 hover:underline"
                       >
                         {p.os_numero}
                       </Link>
                     )}
                     {p.part_number && (
-                      <span className="font-mono text-faint">{p.part_number}</span>
+                      <span className="font-mono text-ink-6">{p.part_number}</span>
                     )}
                     <span>{p.quantidade}× {fmtBRL(p.valor)}</span>
-                    <span className="ml-auto font-mono font-semibold text-gunmetal">
+                    <span className="ml-auto font-mono font-semibold text-ink-12">
                       {fmtBRL(total)}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-line-soft flex-wrap">
-                    <span className="text-[11px] text-faint mr-auto">há {timeSince(p.criado_em)}</span>
+                    <span className="text-[11px] text-ink-6 mr-auto">há {timeSince(p.criado_em)}</span>
 
                     {p.status === 'aguardando_envio_manual' && p.wa_link && (
                       <a
                         href={p.wa_link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-gunmetal hover:border-gunmetal transition-colors"
+                        className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
                       >
                         Abrir WhatsApp
                       </a>
@@ -229,7 +229,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'enviado_whatsapp')}
                         disabled={busy}
-                        className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-gunmetal hover:border-gunmetal transition-colors disabled:opacity-50"
+                        className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
                       >
                         Marcar enviado
                       </button>
@@ -239,7 +239,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'concluido')}
                         disabled={busy}
-                        className="h-7 px-2.5 text-[11px] font-medium rounded-md bg-gunmetal text-white hover:bg-black transition-colors disabled:opacity-50"
+                        className="h-7 px-2.5 text-[11px] font-medium rounded-md bg-ink-12 text-white hover:bg-black transition-colors disabled:opacity-50"
                       >
                         Marcar recebido
                       </button>
@@ -249,7 +249,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'cancelado')}
                         disabled={busy}
-                        className="h-7 px-2.5 text-[11px] text-mute rounded-md hover:bg-red-50 hover:text-red border border-transparent hover:border-red-200 transition-colors disabled:opacity-50"
+                        className="h-7 px-2.5 text-[11px] text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors disabled:opacity-50"
                       >
                         Cancelar
                       </button>
@@ -257,7 +257,7 @@ export default function PedidosPage() {
 
                     <button
                       onClick={() => handleImprimir(p.id)}
-                      className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-gunmetal hover:border-gunmetal transition-colors"
+                      className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
                     >
                       Imprimir
                     </button>

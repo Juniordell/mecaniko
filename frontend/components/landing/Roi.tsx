@@ -42,7 +42,7 @@ export function ROICalculator() {
           <p className="lede">Estimativa baseada em 23 oficinas reais.</p>
         </div>
         <div className="card grid grid-cols-1 md:grid-cols-2" style={{ overflow: 'hidden' }}>
-          <div className="border-b border-[#E6E4DE] md:border-b-0 md:border-r" style={{ padding: 24 }}>
+          <div className="border-b border-line md:border-b-0 md:border-r" style={{ padding: 24 }}>
             <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 24 }}>Sua oficina hoje</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
               <Slider label="Boxes ativos" value={boxes} min={2} max={20} step={1} onChange={setBoxes} />

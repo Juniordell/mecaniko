@@ -76,7 +76,7 @@ export default function CadastroPage() {
               <span className="field__hint">Use letras, números e ao menos um símbolo.</span>
             </div>
 
-            {error && <p className="text-xs text-red-500">{error}</p>}
+            {error && <p className="text-xs text-red">{error}</p>}
 
             <button
               type="submit"
@@ -87,9 +87,9 @@ export default function CadastroPage() {
             </button>
           </form>
 
-          <p className="text-[13px] text-mute mt-6 text-center">
+          <p className="text-[13px] text-ink-7 mt-6 text-center">
             Já tem conta?{' '}
-            <Link href="/login" className="text-gunmetal font-semibold hover:underline">
+            <Link href="/login" className="text-ink-12 font-semibold hover:underline">
               Entrar
             </Link>
           </p>

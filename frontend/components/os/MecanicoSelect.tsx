@@ -56,35 +56,35 @@ export function MecanicoSelect({ osId, mecanicoId, mecanicoNome, onAtribuir }: P
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-3">
-        <span className="text-[13px] text-gunmetal">
-          {mecanicoNome ?? <span className="text-faint">Nenhum mecânico atribuído</span>}
+        <span className="text-[13px] text-ink-12">
+          {mecanicoNome ?? <span className="text-ink-6">Nenhum mecânico atribuído</span>}
         </span>
         <button
           onClick={open ? () => setOpen(false) : handleOpen}
           disabled={loading}
-          className="h-7 px-3 border border-line bg-surface text-[12px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors disabled:opacity-50"
+          className="h-7 px-3 border border-line bg-surface text-[12px] font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50"
         >
           {loading ? '…' : open ? 'Fechar' : mecanicoId ? 'Trocar' : 'Atribuir'}
         </button>
       </div>
 
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-red">{error}</p>}
 
       {open && (
         <div className="rounded-lg border border-line bg-surface overflow-hidden">
           {mecanicos.length === 0 ? (
-            <p className="px-4 py-3 text-[13px] text-mute">Nenhum mecânico cadastrado.</p>
+            <p className="px-4 py-3 text-[13px] text-ink-7">Nenhum mecânico cadastrado.</p>
           ) : (
             <ul className="divide-y divide-line-soft">
               {mecanicos.map((mec) => (
                 <li key={mec.id}>
                   <button
                     onClick={() => handleSelect(mec)}
-                    className="w-full text-left px-4 py-2.5 text-[13px] text-gunmetal hover:bg-surface-2 transition-colors flex items-center justify-between"
+                    className="w-full text-left px-4 py-2.5 text-[13px] text-ink-12 hover:bg-surface-2 transition-colors flex items-center justify-between"
                   >
                     <span>{mec.nome}</span>
                     {mecanicoId === mec.id && (
-                      <span className="text-[11px] text-mute font-medium">atual</span>
+                      <span className="text-[11px] text-ink-7 font-medium">atual</span>
                     )}
                   </button>
                 </li>
@@ -95,7 +95,7 @@ export function MecanicoSelect({ osId, mecanicoId, mecanicoNome, onAtribuir }: P
             <div className="border-t border-line-soft">
               <button
                 onClick={handleRemover}
-                className="w-full text-left px-4 py-2.5 text-[13px] text-red hover:bg-red-50 transition-colors"
+                className="w-full text-left px-4 py-2.5 text-[13px] text-red hover:bg-red-soft transition-colors"
               >
                 Remover mecânico
               </button>

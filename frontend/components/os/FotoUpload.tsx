@@ -89,7 +89,7 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
           onDrop={(e) => { e.preventDefault(); handleFiles(e.dataTransfer.files) }}
           onDragOver={(e) => e.preventDefault()}
           disabled={uploading}
-          className="w-20 h-20 rounded-lg border-2 border-dashed border-line hover:border-gunmetal transition-colors flex flex-col items-center justify-center gap-1 text-faint hover:text-mute disabled:opacity-50 shrink-0"
+          className="w-20 h-20 rounded-lg border-2 border-dashed border-line hover:border-ink-12 transition-colors flex flex-col items-center justify-center gap-1 text-ink-6 hover:text-ink-7 disabled:opacity-50 shrink-0"
         >
           {uploading ? (
             <span className="text-[10px] text-center px-1">Enviando…</span>
@@ -104,7 +104,7 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
           )}
         </button>
       </div>
-      {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
+      {error && <p className="mt-2 text-xs text-red">{error}</p>}
     </div>
   )
 }

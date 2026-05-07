@@ -27,12 +27,12 @@ export default async function AprovacaoPage({ params }: Props) {
 
   if (errorMsg || !data) {
     return (
-      <main className="min-h-screen bg-gray-50 p-4 max-w-lg mx-auto">
+      <main className="min-h-screen bg-bg p-4 max-w-lg mx-auto">
         <PageHeader />
         <div className="mt-12 text-center space-y-3">
           <p className="text-4xl">⚠️</p>
-          <p className="text-lg font-bold text-gray-900">Link inválido ou expirado</p>
-          <p className="text-sm text-gray-500">
+          <p className="text-lg font-bold text-ink-12">Link inválido ou expirado</p>
+          <p className="text-sm text-ink-7">
             Este link de aprovação não existe ou já expirou.
           </p>
         </div>
@@ -41,7 +41,7 @@ export default async function AprovacaoPage({ params }: Props) {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 p-4 max-w-lg mx-auto pb-10">
+    <main className="min-h-screen bg-bg p-4 max-w-lg mx-auto pb-10">
       <PageHeader />
       <AprovacaoView token={token} data={data} />
     </main>

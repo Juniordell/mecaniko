@@ -16,7 +16,7 @@ export function Spinner({ size = 'md', className = '', ...props }: SpinnerProps)
 
   return (
     <div
-      className={`animate-spin rounded-full border-2 border-gray-700 border-t-green-500 ${sizes[size]} ${className}`}
+      className={`animate-spin rounded-full border-2 border-ink-3 border-t-accent ${sizes[size]} ${className}`}
       role="status"
       aria-label="Loading"
       {...props}

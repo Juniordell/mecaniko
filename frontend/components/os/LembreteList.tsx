@@ -23,7 +23,7 @@ export function LembreteList({ lembretes, onCancel }: LembreteListProps) {
   return (
     <ul className="space-y-2">
       {lembretes.map((l) => (
-        <li key={l.id} data-testid="lembrete-row" className="flex items-center justify-between rounded-lg bg-gunmetal/60 px-4 py-3 text-sm">
+        <li key={l.id} data-testid="lembrete-row" className="flex items-center justify-between rounded-lg bg-ink-12/60 px-4 py-3 text-sm">
           <div className="space-y-0.5">
             <p className="text-offwhite font-medium">{l.dias} dias</p>
             <p className={statusColor(l)}>{statusLabel(l)}</p>

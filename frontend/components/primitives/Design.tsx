@@ -88,7 +88,7 @@ const STATUS_BADGE_MAP: Record<OSStatus | string, [string, string]> = {
   cancelada: ['badge--late', 'Cancelada'],
 }
 
-export const StatusBadgeNew = ({ status }: { status: OSStatus | string }) => {
+export const StatusBadge = ({ status }: { status: OSStatus | string }) => {
   const [cls, label] = STATUS_BADGE_MAP[status] ?? STATUS_BADGE_MAP.rascunho
   return <span className={`badge ${cls}`}>{label}</span>
 }

@@ -33,20 +33,20 @@ const SECTIONS: [Section, string][] = [
   ['conta', 'Conta'],
 ]
 
-const INPUT = 'h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all w-full'
-const LABEL = 'text-xs font-semibold text-gunmetal'
-const SECTION_TITLE = 'text-[14px] font-semibold text-gunmetal'
-const SECTION_SUB = 'text-[12px] text-mute mt-0.5'
+const INPUT = 'h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
+const LABEL = 'text-xs font-semibold text-ink-12'
+const SECTION_TITLE = 'text-[14px] font-semibold text-ink-12'
+const SECTION_SUB = 'text-[12px] text-ink-7 mt-0.5'
 
 function SaveRow({ saving, saved, error }: { saving: boolean; saved: boolean; error?: string }) {
   return (
     <div className="flex items-center gap-3 justify-end pt-3 border-t border-line-soft">
       {saved && <span className="text-[13px] text-green">Salvo!</span>}
-      {error && <span className="text-[13px] text-red-500">{error}</span>}
+      {error && <span className="text-[13px] text-red">{error}</span>}
       <button
         type="submit"
         disabled={saving}
-        className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+        className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
       >
         {saving ? 'Salvando…' : 'Salvar alterações'}
       </button>
@@ -210,8 +210,8 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
                   className={
                     'h-9 px-3 text-[12px] font-semibold rounded-md border transition-colors ' +
                     (active
-                      ? 'bg-gunmetal text-white border-gunmetal'
-                      : 'bg-surface text-mute border-line hover:border-gunmetal hover:text-gunmetal')
+                      ? 'bg-ink-12 text-white border-ink-12'
+                      : 'bg-surface text-ink-7 border-line hover:border-ink-12 hover:text-ink-12')
                   }
                 >
                   {label}
@@ -272,7 +272,7 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
       <div className="flex flex-col gap-1.5">
         <label className={LABEL}>Chave Pix</label>
         <input value={pixKey} onChange={e => setPixKey(e.target.value)} placeholder="CPF, CNPJ, e-mail ou telefone" className={INPUT} />
-        <span className="text-[11px] text-mute">CPF, CNPJ, e-mail, telefone ou chave aleatória.</span>
+        <span className="text-[11px] text-ink-7">CPF, CNPJ, e-mail, telefone ou chave aleatória.</span>
       </div>
       <hr className="border-line-soft" />
       <div>
@@ -296,7 +296,7 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
             placeholder="999999"
             className={INPUT}
           />
-          <span className="text-[11px] text-mute">Número da IM emitido pela prefeitura.</span>
+          <span className="text-[11px] text-ink-7">Número da IM emitido pela prefeitura.</span>
         </div>
         <div className="flex flex-col gap-1.5">
           <label className={LABEL}>Código IBGE do município</label>
@@ -308,13 +308,13 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
             inputMode="numeric"
             maxLength={7}
           />
-          <span className="text-[11px] text-mute">
+          <span className="text-[11px] text-ink-7">
             7 dígitos. Consulta:{' '}
             <a
               href="https://www.ibge.gov.br/explica/codigos-dos-municipios.php"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-gunmetal"
+              className="underline hover:text-ink-12"
             >
               tabela IBGE
             </a>
@@ -322,8 +322,8 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
           </span>
         </div>
       </div>
-      <div className="bg-surface-2 border border-line rounded-lg p-3 text-[12px] text-mute leading-relaxed">
-        <strong className="text-gunmetal">Status da emissão:</strong> a integração Focus NFe está
+      <div className="bg-surface-2 border border-line rounded-lg p-3 text-[12px] text-ink-7 leading-relaxed">
+        <strong className="text-ink-12">Status da emissão:</strong> a integração Focus NFe está
         codada e pronta. A emissão automática só começa quando o token{' '}
         <code className="font-mono bg-surface px-1 rounded">FOCUS_NFE_TOKEN</code> for configurado
         no Railway. Até lá, o pagamento de uma OS apenas registra um protocolo stub —
@@ -404,7 +404,7 @@ function EquipeTab() {
         </div>
         <button
           onClick={() => setShowForm(v => !v)}
-          className="h-8 px-3 bg-gunmetal text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors"
+          className="h-8 px-3 bg-ink-12 text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors"
         >
           + Adicionar
         </button>
@@ -412,7 +412,7 @@ function EquipeTab() {
 
       {showForm && (
         <form onSubmit={add} className="bg-surface-2 rounded-lg p-4 space-y-3 border border-line">
-          <p className="text-[13px] font-semibold text-gunmetal">Novo mecânico</p>
+          <p className="text-[13px] font-semibold text-ink-12">Novo mecânico</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="flex flex-col gap-1.5">
               <label className={LABEL}>Nome *</label>
@@ -434,14 +434,14 @@ function EquipeTab() {
                 placeholder="30"
                 className={INPUT}
               />
-              <span className="text-[11px] text-mute">% da mão de obra paga ao mecânico.</span>
+              <span className="text-[11px] text-ink-7">% da mão de obra paga ao mecânico.</span>
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setShowForm(false)} className="h-8 px-3 text-[12px] text-mute hover:text-gunmetal rounded-md transition-colors">
+            <button type="button" onClick={() => setShowForm(false)} className="h-8 px-3 text-[12px] text-ink-7 hover:text-ink-12 rounded-md transition-colors">
               Cancelar
             </button>
-            <button type="submit" disabled={adding} className="h-8 px-3 bg-gunmetal text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
+            <button type="submit" disabled={adding} className="h-8 px-3 bg-ink-12 text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
               {adding ? 'Adicionando…' : 'Adicionar'}
             </button>
           </div>
@@ -449,7 +449,7 @@ function EquipeTab() {
       )}
 
       {mecanicos.length === 0 ? (
-        <p className="text-[13px] text-mute text-center py-8">Nenhum mecânico cadastrado.</p>
+        <p className="text-[13px] text-ink-7 text-center py-8">Nenhum mecânico cadastrado.</p>
       ) : (
         <div className="divide-y divide-line-soft">
           {mecanicos.map(m => (
@@ -471,8 +471,8 @@ function EquipeTab() {
                     />
                   </div>
                   <div className="flex gap-2 justify-end">
-                    <button type="button" onClick={() => setEditId(null)} className="text-[12px] text-mute hover:text-gunmetal transition-colors px-2 py-1">Cancelar</button>
-                    <button type="button" onClick={() => saveEdit(m.id)} disabled={saving} className="h-7 px-3 bg-gunmetal text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
+                    <button type="button" onClick={() => setEditId(null)} className="text-[12px] text-ink-7 hover:text-ink-12 transition-colors px-2 py-1">Cancelar</button>
+                    <button type="button" onClick={() => saveEdit(m.id)} disabled={saving} className="h-7 px-3 bg-ink-12 text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
                       {saving ? 'Salvando…' : 'Salvar'}
                     </button>
                   </div>
@@ -480,8 +480,8 @@ function EquipeTab() {
               ) : (
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <p className={`text-[13px] font-medium ${m.ativo ? 'text-gunmetal' : 'text-mute line-through'}`}>{m.nome}</p>
-                    <p className="text-[12px] text-mute">
+                    <p className={`text-[13px] font-medium ${m.ativo ? 'text-ink-12' : 'text-ink-7 line-through'}`}>{m.nome}</p>
+                    <p className="text-[12px] text-ink-7">
                       {m.especialidade ?? <span className="italic">Sem especialidade</span>}
                       {m.comissao_pct && (
                         <span className="ml-2 num">· {Number(m.comissao_pct).toFixed(0)}% comissão</span>
@@ -489,7 +489,7 @@ function EquipeTab() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${m.ativo ? 'bg-green-soft text-green' : 'bg-surface-2 text-mute'}`}>
+                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${m.ativo ? 'bg-green-soft text-green' : 'bg-surface-2 text-ink-7'}`}>
                       {m.ativo ? 'Ativo' : 'Inativo'}
                     </span>
                     <button
@@ -500,14 +500,14 @@ function EquipeTab() {
                         setEditEsp(m.especialidade ?? '')
                         setEditComissao(m.comissao_pct ?? '')
                       }}
-                      className="text-[12px] text-mute hover:text-gunmetal transition-colors px-1"
+                      className="text-[12px] text-ink-7 hover:text-ink-12 transition-colors px-1"
                     >
                       Editar
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleAtivo(m)}
-                      className="text-[12px] text-mute hover:text-gunmetal transition-colors px-1"
+                      className="text-[12px] text-ink-7 hover:text-ink-12 transition-colors px-1"
                     >
                       {m.ativo ? 'Desativar' : 'Ativar'}
                     </button>
@@ -599,18 +599,18 @@ function FornecedoresTab() {
         {!showForm && (
           <button
             onClick={() => setShowForm(true)}
-            className="h-9 px-3.5 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors"
+            className="h-9 px-3.5 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors"
           >
             + Novo fornecedor
           </button>
         )}
       </div>
 
-      {error && <p className="text-[13px] text-red-500">{error}</p>}
+      {error && <p className="text-[13px] text-red">{error}</p>}
 
       {showForm && (
         <form onSubmit={add} className="bg-surface-2 border border-line rounded-lg p-4 space-y-3">
-          <p className="text-[11px] font-semibold text-mute uppercase tracking-widest">Novo fornecedor</p>
+          <p className="text-[11px] font-semibold text-ink-7 uppercase tracking-widest">Novo fornecedor</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <label className={LABEL}>Nome</label>
@@ -634,7 +634,7 @@ function FornecedoresTab() {
               />
             </div>
             <div className="flex flex-col gap-1 md:col-span-2">
-              <label className={LABEL}>Especialidade <span className="text-faint font-normal">(opcional)</span></label>
+              <label className={LABEL}>Especialidade <span className="text-ink-6 font-normal">(opcional)</span></label>
               <input
                 value={newEsp}
                 onChange={(e) => setNewEsp(e.target.value)}
@@ -647,14 +647,14 @@ function FornecedoresTab() {
             <button
               type="button"
               onClick={() => { setShowForm(false); setNewNome(''); setNewWhatsapp(''); setNewEsp('') }}
-              className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors"
+              className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={adding}
-              className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+              className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
             >
               {adding ? 'Salvando…' : 'Salvar'}
             </button>
@@ -663,7 +663,7 @@ function FornecedoresTab() {
       )}
 
       {fornecedores.length === 0 && !showForm ? (
-        <div className="text-center py-10 text-[13px] text-mute">
+        <div className="text-center py-10 text-[13px] text-ink-7">
           Nenhum fornecedor cadastrado.
         </div>
       ) : (
@@ -696,13 +696,13 @@ function FornecedoresTab() {
                   <div className="flex justify-end gap-2">
                     <button
                       onClick={() => setEditing(null)}
-                      className="h-8 px-3 border border-line bg-surface text-[12px] text-gunmetal rounded-md hover:border-gunmetal transition-colors"
+                      className="h-8 px-3 border border-line bg-surface text-[12px] text-ink-12 rounded-md hover:border-ink-12 transition-colors"
                     >
                       Cancelar
                     </button>
                     <button
                       onClick={saveEdit}
-                      className="h-8 px-3 bg-gunmetal text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors"
+                      className="h-8 px-3 bg-ink-12 text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors"
                     >
                       Salvar
                     </button>
@@ -711,8 +711,8 @@ function FornecedoresTab() {
               ) : (
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-gunmetal truncate">{f.nome}</p>
-                    <p className="text-[12px] text-mute font-mono truncate">
+                    <p className="text-[13px] font-medium text-ink-12 truncate">{f.nome}</p>
+                    <p className="text-[12px] text-ink-7 font-mono truncate">
                       {f.whatsapp ?? <span className="font-sans italic">sem WhatsApp</span>}
                       {f.especialidade && <span className="font-sans"> · {f.especialidade}</span>}
                     </p>
@@ -720,13 +720,13 @@ function FornecedoresTab() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       onClick={() => setEditing(f)}
-                      className="h-7 px-2.5 text-[11px] text-mute rounded-md hover:bg-surface-2 hover:text-gunmetal border border-transparent hover:border-line transition-colors"
+                      className="h-7 px-2.5 text-[11px] text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
                     >
                       Editar
                     </button>
                     <button
                       onClick={() => toggleAtivo(f)}
-                      className="h-7 px-2.5 text-[11px] text-mute rounded-md hover:bg-surface-2 hover:text-gunmetal border border-transparent hover:border-line transition-colors"
+                      className="h-7 px-2.5 text-[11px] text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
                     >
                       {f.ativo ? 'Desativar' : 'Ativar'}
                     </button>
@@ -749,8 +749,8 @@ type IntegrationStatus = 'connected' | 'sandbox' | 'pending' | 'soon'
 
 const STATUS_STYLES: Record<IntegrationStatus, { label: string; cls: string }> = {
   connected: { label: 'Conectado', cls: 'bg-green-soft text-green border-green/20' },
-  sandbox: { label: 'Sandbox', cls: 'bg-amber-soft text-[#8A6F1A] border-amber-200' },
-  pending: { label: 'Pendente', cls: 'bg-surface-2 text-mute border-line' },
+  sandbox: { label: 'Sandbox', cls: 'bg-accent-soft text-accent-deep border-accent/30' },
+  pending: { label: 'Pendente', cls: 'bg-surface-2 text-ink-7 border-line' },
   soon: { label: 'Em breve', cls: 'bg-blue-soft text-blue border-blue/20' },
 }
 
@@ -790,9 +790,9 @@ function IntegrationCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[14px] font-semibold text-gunmetal leading-tight">{title}</p>
+              <p className="text-[14px] font-semibold text-ink-12 leading-tight">{title}</p>
               {subtitle && (
-                <p className="text-[11px] text-mute mt-0.5">{subtitle}</p>
+                <p className="text-[11px] text-ink-7 mt-0.5">{subtitle}</p>
               )}
             </div>
             <span
@@ -801,7 +801,7 @@ function IntegrationCard({
               {STATUS_STYLES[status].label}
             </span>
           </div>
-          <p className="text-[12px] text-body mt-2 leading-relaxed">{description}</p>
+          <p className="text-[12px] text-ink-9 mt-2 leading-relaxed">{description}</p>
           {detail && <div className="mt-3">{detail}</div>}
           {children && (
             <div className="mt-3 pt-3 border-t border-line-soft flex items-center gap-2 flex-wrap">
@@ -843,7 +843,7 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-gunmetal text-[12px] font-medium rounded-md hover:border-gunmetal transition-colors"
+        className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-ink-12 text-[12px] font-medium rounded-md hover:border-ink-12 transition-colors"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M22 2 11 13" />
@@ -856,7 +856,7 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
 
   return (
     <div className="w-full bg-surface-2 border border-line rounded-lg p-3 space-y-2.5">
-      <p className="text-[11px] font-semibold text-mute uppercase tracking-widest">Enviar teste</p>
+      <p className="text-[11px] font-semibold text-ink-7 uppercase tracking-widest">Enviar teste</p>
       <div className="flex gap-2">
         <input
           type="tel"
@@ -868,23 +868,23 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
         <button
           onClick={send}
           disabled={sending}
-          className="h-[38px] px-4 bg-gunmetal text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50 shrink-0"
+          className="h-[38px] px-4 bg-ink-12 text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50 shrink-0"
         >
           {sending ? 'Enviando…' : 'Enviar'}
         </button>
         <button
           onClick={() => { setOpen(false); setResult(null) }}
-          className="h-[38px] px-3 border border-line bg-surface text-mute text-[12px] rounded-md hover:border-gunmetal hover:text-gunmetal transition-colors shrink-0"
+          className="h-[38px] px-3 border border-line bg-surface text-ink-7 text-[12px] rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors shrink-0"
         >
           Fechar
         </button>
       </div>
       {result && (
-        <p className={`text-[12px] ${result.ok ? 'text-green' : 'text-red-500'}`}>
+        <p className={`text-[12px] ${result.ok ? 'text-green' : 'text-red'}`}>
           {result.ok ? '✓' : '⚠'} {result.msg}
         </p>
       )}
-      <p className="text-[11px] text-faint">
+      <p className="text-[11px] text-ink-6">
         Use o número com código do país. No sandbox do Twilio o destinatário precisa ter
         respondido <code className="font-mono">join &lt;code&gt;</code> previamente.
       </p>
@@ -927,7 +927,7 @@ function TestNFSePanel({ disabled }: { disabled: boolean }) {
         onClick={send}
         disabled={disabled || sending}
         title={disabled ? 'Configure FOCUS_NFE_TOKEN e os dados fiscais primeiro' : ''}
-        className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-gunmetal text-[12px] font-medium rounded-md hover:border-gunmetal transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-ink-12 text-[12px] font-medium rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="20 6 9 17 4 12" />
@@ -937,7 +937,7 @@ function TestNFSePanel({ disabled }: { disabled: boolean }) {
       {result && (
         <div
           className={`mt-2 p-2.5 rounded text-[12px] ${
-            result.ok ? 'bg-green-soft text-green' : 'bg-red-50 text-red border border-red-200'
+            result.ok ? 'bg-green-soft text-green' : 'bg-red-soft text-red border border-red-deep/20'
           }`}
         >
           <p className="font-medium">{result.ok ? '✓' : '⚠'} {result.msg}</p>
@@ -1014,12 +1014,12 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
           detail={
             status?.whatsapp.from_number && (
               <div className="flex items-center gap-2 text-[12px]">
-                <span className="text-mute">Remetente:</span>
-                <code className="font-mono text-gunmetal bg-surface-2 px-2 py-0.5 rounded">
+                <span className="text-ink-7">Remetente:</span>
+                <code className="font-mono text-ink-12 bg-surface-2 px-2 py-0.5 rounded">
                   {status.whatsapp.from_number}
                 </code>
                 {wppMode === 'sandbox' && (
-                  <span className="text-[11px] text-amber-700">Aprove para produção no Twilio Console</span>
+                  <span className="text-[11px] text-accent-deep">Aprove para produção no Twilio Console</span>
                 )}
               </div>
             )
@@ -1056,16 +1056,16 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
             <div className="space-y-1.5 text-[12px]">
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-mute">Modo:</span>
+                  <span className="text-ink-7">Modo:</span>
                   <span
                     className={`font-medium capitalize px-1.5 py-0.5 rounded text-[11px] ${
                       nfseMode === 'production'
                         ? 'bg-green-soft text-green'
                         : nfseMode === 'sandbox'
-                        ? 'bg-amber-soft text-[#8A6F1A]'
+                        ? 'bg-accent-soft text-accent-deep'
                         : nfseMode === 'ready'
                         ? 'bg-blue-soft text-blue'
-                        : 'bg-surface-2 text-mute'
+                        : 'bg-surface-2 text-ink-7'
                     }`}
                   >
                     {nfseMode === 'production'
@@ -1079,20 +1079,20 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
                 </div>
                 {status?.nfse.cnpj && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-mute">CNPJ:</span>
-                    <code className="font-mono text-gunmetal">{status.nfse.cnpj}</code>
+                    <span className="text-ink-7">CNPJ:</span>
+                    <code className="font-mono text-ink-12">{status.nfse.cnpj}</code>
                   </div>
                 )}
                 {status?.nfse.inscricao_municipal && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-mute">IM:</span>
-                    <code className="font-mono text-gunmetal">{status.nfse.inscricao_municipal}</code>
+                    <span className="text-ink-7">IM:</span>
+                    <code className="font-mono text-ink-12">{status.nfse.inscricao_municipal}</code>
                   </div>
                 )}
                 {status?.nfse.municipio_codigo_ibge && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-mute">IBGE:</span>
-                    <code className="font-mono text-gunmetal">{status.nfse.municipio_codigo_ibge}</code>
+                    <span className="text-ink-7">IBGE:</span>
+                    <code className="font-mono text-ink-12">{status.nfse.municipio_codigo_ibge}</code>
                   </div>
                 )}
               </div>
@@ -1102,7 +1102,7 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
           <TestNFSePanel disabled={nfseMode === 'pending' || nfseMode === 'ready'} />
           <button
             onClick={onGoToFiscal}
-            className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-gunmetal text-[12px] font-medium rounded-md hover:border-gunmetal transition-colors"
+            className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-ink-12 text-[12px] font-medium rounded-md hover:border-ink-12 transition-colors"
           >
             Configurar →
           </button>
@@ -1125,19 +1125,19 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
           detail={
             status?.pix.connected && status.pix.key ? (
               <div className="flex items-center gap-2 text-[12px]">
-                <span className="text-mute">Chave:</span>
-                <code className="font-mono text-gunmetal bg-surface-2 px-2 py-0.5 rounded truncate max-w-[280px]">
+                <span className="text-ink-7">Chave:</span>
+                <code className="font-mono text-ink-12 bg-surface-2 px-2 py-0.5 rounded truncate max-w-[280px]">
                   {status.pix.key}
                 </code>
               </div>
             ) : (
-              <p className="text-[12px] text-mute">Cadastre sua chave Pix para começar a receber pagamentos.</p>
+              <p className="text-[12px] text-ink-7">Cadastre sua chave Pix para começar a receber pagamentos.</p>
             )
           }
         >
           <button
             onClick={onGoToFiscal}
-            className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-gunmetal text-[12px] font-medium rounded-md hover:border-gunmetal transition-colors"
+            className="flex items-center gap-1.5 h-8 px-3 border border-line bg-surface text-ink-12 text-[12px] font-medium rounded-md hover:border-ink-12 transition-colors"
           >
             Configurar →
           </button>
@@ -1145,7 +1145,7 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
       </div>
 
       <div className="pt-2">
-        <p className="text-[11px] font-semibold text-mute uppercase tracking-widest mb-3">Em breve</p>
+        <p className="text-[11px] font-semibold text-ink-7 uppercase tracking-widest mb-3">Em breve</p>
         <div className="space-y-3">
           <IntegrationCard
             icon={
@@ -1323,7 +1323,7 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
 
   if (!isAdmin) {
     return (
-      <div className="text-[13px] text-mute">
+      <div className="text-[13px] text-ink-7">
         Apenas administradores podem gerenciar usuários.
       </div>
     )
@@ -1393,23 +1393,23 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
             setCreatedKey(null)
             setError(null)
           }}
-          className="h-9 px-3 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black"
+          className="h-9 px-3 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black"
         >
           {showInvite ? 'Cancelar' : 'Convidar usuário'}
         </button>
       </div>
 
       {createdKey && (
-        <div className="bg-amber-50 border border-amber-200 rounded-md p-3 text-[12px]">
-          <div className="font-semibold text-amber-900 mb-1">
+        <div className="bg-accent-soft border border-accent/30 rounded-md p-3 text-[12px]">
+          <div className="font-semibold text-accent-deep mb-1">
             Chave gerada — anote agora, não será exibida novamente:
           </div>
-          <code className="block text-[11px] font-mono break-all bg-white border border-amber-300 rounded p-2 text-amber-900">
+          <code className="block text-[11px] font-mono break-all bg-white border border-accent/40 rounded p-2 text-accent-deep">
             {createdKey}
           </code>
           <button
             onClick={() => setCreatedKey(null)}
-            className="mt-2 text-amber-900 underline"
+            className="mt-2 text-accent-deep underline"
           >
             Já anotei, ocultar
           </button>
@@ -1467,12 +1467,12 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
               </select>
             </div>
           </div>
-          {error && <div className="text-[12px] text-red-500">{error}</div>}
+          {error && <div className="text-[12px] text-red">{error}</div>}
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={busy}
-              className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black disabled:opacity-50"
+              className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black disabled:opacity-50"
             >
               {busy ? 'Criando…' : 'Criar usuário'}
             </button>
@@ -1483,11 +1483,11 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
       {loading ? (
         <Spinner />
       ) : users.length === 0 ? (
-        <div className="text-[13px] text-mute">Nenhum usuário ainda.</div>
+        <div className="text-[13px] text-ink-7">Nenhum usuário ainda.</div>
       ) : (
         <div className="border border-line rounded-md overflow-hidden">
           <table className="w-full text-[13px]">
-            <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-mute">
+            <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-7">
               <tr>
                 <th className="text-left px-3 py-2 font-semibold">Nome</th>
                 <th className="text-left px-3 py-2 font-semibold">Email</th>
@@ -1499,8 +1499,8 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
             <tbody>
               {users.map((u) => (
                 <tr key={u.id} className="border-t border-line-soft">
-                  <td className="px-3 py-2 font-medium text-gunmetal">{u.nome}</td>
-                  <td className="px-3 py-2 text-body">{u.email}</td>
+                  <td className="px-3 py-2 font-medium text-ink-12">{u.nome}</td>
+                  <td className="px-3 py-2 text-ink-9">{u.email}</td>
                   <td className="px-3 py-2">
                     <select
                       className="h-7 px-2 bg-surface border border-line rounded text-[12px]"
@@ -1520,8 +1520,8 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
                       className={
                         'text-[11px] px-2 py-0.5 rounded-full ' +
                         (u.ativo
-                          ? 'bg-green-50 text-green-700 border border-green-200'
-                          : 'bg-gray-100 text-gray-600 border border-gray-300')
+                          ? 'bg-green-soft text-green-deep border border-green/30'
+                          : 'bg-ink-2 text-ink-7 border border-line')
                       }
                     >
                       {u.ativo ? 'Ativo' : 'Inativo'}
@@ -1544,7 +1544,7 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
                     </button>
                     <button
                       onClick={() => remove(u)}
-                      className="h-7 px-2 text-[11px] border border-line rounded text-red-500 hover:bg-red-50"
+                      className="h-7 px-2 text-[11px] border border-line rounded text-red hover:bg-red-soft"
                     >
                       Excluir
                     </button>
@@ -1606,7 +1606,7 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
 
   if (!isAdmin) {
     return (
-      <div className="text-[13px] text-mute">
+      <div className="text-[13px] text-ink-7">
         Apenas administradores podem visualizar a atividade da oficina.
       </div>
     )
@@ -1633,8 +1633,8 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
             className={
               'h-7 px-3 text-[12px] rounded-full border transition-colors ' +
               (filter === k
-                ? 'bg-gunmetal text-white border-gunmetal'
-                : 'bg-surface text-body border-line hover:bg-surface-2')
+                ? 'bg-ink-12 text-white border-ink-12'
+                : 'bg-surface text-ink-9 border-line hover:bg-surface-2')
             }
           >
             {l}
@@ -1645,13 +1645,13 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
       {loading ? (
         <Spinner />
       ) : entries.length === 0 ? (
-        <div className="text-[13px] text-mute py-6 text-center">
+        <div className="text-[13px] text-ink-7 py-6 text-center">
           Nenhuma ação registrada ainda.
         </div>
       ) : (
         <div className="border border-line rounded-md overflow-hidden">
           <table className="w-full text-[13px]">
-            <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-mute">
+            <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-7">
               <tr>
                 <th className="text-left px-3 py-2 font-semibold">Quando</th>
                 <th className="text-left px-3 py-2 font-semibold">Ator</th>
@@ -1670,16 +1670,16 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
                     ''
                 return (
                   <tr key={e.id} className="border-t border-line-soft">
-                    <td className="px-3 py-2 text-mute whitespace-nowrap">
+                    <td className="px-3 py-2 text-ink-7 whitespace-nowrap">
                       {fmtRelative(e.criado_em)}
                     </td>
-                    <td className="px-3 py-2 text-body">
-                      {e.user_email ?? <span className="text-faint">—</span>}
+                    <td className="px-3 py-2 text-ink-9">
+                      {e.user_email ?? <span className="text-ink-6">—</span>}
                     </td>
-                    <td className="px-3 py-2 font-medium text-gunmetal whitespace-nowrap">
+                    <td className="px-3 py-2 font-medium text-ink-12 whitespace-nowrap">
                       {ACTION_LABELS[e.action] ?? e.action}
                     </td>
-                    <td className="px-3 py-2 text-body">{detalhe}</td>
+                    <td className="px-3 py-2 text-ink-9">{detalhe}</td>
                   </tr>
                 )
               })}
@@ -1708,8 +1708,8 @@ export default function ConfiguracoesPage() {
   return (
     <div className="p-4 md:p-7 max-w-4xl">
       <div className="mb-6">
-        <h1 className="text-[22px] font-bold text-gunmetal tracking-tight">Configurações</h1>
-        <p className="text-[13px] text-mute mt-1">Dados da oficina, equipe e integrações</p>
+        <h1 className="text-[22px] font-bold text-ink-12 tracking-tight">Configurações</h1>
+        <p className="text-[13px] text-ink-7 mt-1">Dados da oficina, equipe e integrações</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6">
@@ -1720,8 +1720,8 @@ export default function ConfiguracoesPage() {
               onClick={() => setSection(k)}
               className={`flex-shrink-0 md:flex-shrink text-left px-2.5 py-2 text-[13px] rounded-md transition-colors ${
                 section === k
-                  ? 'bg-surface-2 text-gunmetal font-semibold'
-                  : 'text-body hover:bg-surface-2 hover:text-gunmetal font-medium'
+                  ? 'bg-surface-2 text-ink-12 font-semibold'
+                  : 'text-ink-9 hover:bg-surface-2 hover:text-ink-12 font-medium'
               }`}
             >
               {l}

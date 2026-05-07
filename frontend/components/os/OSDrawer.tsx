@@ -6,7 +6,7 @@ import { getOS } from '@/lib/api'
 import {
   Avatar,
   Icon,
-  StatusBadgeNew,
+  StatusBadge,
   fmtBR,
 } from '@/components/primitives/Design'
 import { formatPlaca, timeSinceLong as timeSince } from '@/lib/os-format'
@@ -108,7 +108,7 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
               {data.descricao_estruturada || 'Sem descrição'}
             </div>
           </div>
-          <StatusBadgeNew status={data.status} />
+          <StatusBadge status={data.status} />
           <button className="icon-btn" title="Mais">
             {Icon.more(13)}
           </button>

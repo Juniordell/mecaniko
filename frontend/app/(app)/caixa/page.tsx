@@ -97,7 +97,7 @@ export default function CaixaPage() {
         </div>
       </div>
 
-      {error && <p className="text-[13px] text-red-500 mb-4">Erro: {error}</p>}
+      {error && <p className="text-[13px] text-red mb-4">Erro: {error}</p>}
 
       {showForm && (
         <NewDespesaForm
@@ -162,7 +162,7 @@ export default function CaixaPage() {
                   onClick={() => handleDelete(d.id)}
                   disabled={busyId === d.id}
                   aria-label="Apagar"
-                  className="h-7 w-7 text-mute rounded-md hover:bg-red-50 hover:text-red border border-transparent hover:border-red-200 transition-all flex items-center justify-center ml-auto disabled:opacity-50"
+                  className="h-7 w-7 text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center ml-auto disabled:opacity-50"
                 >
                   ×
                 </button>
@@ -216,14 +216,14 @@ function NewDespesaForm({
       onSubmit={submit}
       className="bg-surface border border-line rounded-lg p-4 mb-4 space-y-3"
     >
-      <p className="text-[11px] font-semibold text-mute uppercase tracking-widest">Nova despesa</p>
+      <p className="text-[11px] font-semibold text-ink-7 uppercase tracking-widest">Nova despesa</p>
       <div className="grid grid-cols-1 md:grid-cols-[2fr_140px_160px] gap-3">
         <input
           autoFocus
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           placeholder="Ex: Pastilha de freio (Bosch)"
-          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
           required
         />
         <input
@@ -233,13 +233,13 @@ function NewDespesaForm({
           min="0"
           step="0.01"
           placeholder="0,00"
-          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
           required
         />
         <select
           value={categoria}
           onChange={(e) => setCategoria(e.target.value as DespesaCategoria | '')}
-          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
         >
           <option value="">Sem categoria</option>
           {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
@@ -247,19 +247,19 @@ function NewDespesaForm({
           ))}
         </select>
       </div>
-      {error && <p className="text-[12px] text-red-500">{error}</p>}
+      {error && <p className="text-[12px] text-red">{error}</p>}
       <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={onCancel}
-          className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors"
+          className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
         >
           {saving ? 'Salvando…' : 'Salvar'}
         </button>

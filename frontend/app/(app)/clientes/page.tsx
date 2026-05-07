@@ -350,54 +350,54 @@ function NewClienteModal({
         onClick={(e) => e.stopPropagation()}
         className="bg-surface border border-line rounded-xl max-w-md w-full p-5 space-y-3"
       >
-        <h2 className="text-[15px] font-semibold text-gunmetal">Novo cliente</h2>
-        <p className="text-[12px] text-mute">Cadastre um cliente sem precisar criar uma OS.</p>
+        <h2 className="text-[15px] font-semibold text-ink-12">Novo cliente</h2>
+        <p className="text-[12px] text-ink-7">Cadastre um cliente sem precisar criar uma OS.</p>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-gunmetal">Nome</label>
+          <label className="text-xs font-semibold text-ink-12">Nome</label>
           <input
             value={nome}
             onChange={(e) => setNome(e.target.value)}
             placeholder="João da Silva"
-            className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal w-full"
+            className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 w-full"
             autoFocus
             required
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-gunmetal">WhatsApp</label>
+          <label className="text-xs font-semibold text-ink-12">WhatsApp</label>
           <input
             value={telefone}
             onChange={(e) => setTelefone(e.target.value)}
             placeholder="+5551999999999"
             type="tel"
-            className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal w-full"
+            className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 w-full"
             required
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-gunmetal">Email <span className="text-faint font-normal">(opcional)</span></label>
+          <label className="text-xs font-semibold text-ink-12">Email <span className="text-ink-6 font-normal">(opcional)</span></label>
           <input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="cliente@email.com"
             type="email"
-            className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal w-full"
+            className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 w-full"
           />
         </div>
-        {error && <p className="text-[12px] text-red-500">{error}</p>}
+        {error && <p className="text-[12px] text-red">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors"
+            className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+            className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
           >
             {saving ? 'Criando…' : 'Criar cliente'}
           </button>

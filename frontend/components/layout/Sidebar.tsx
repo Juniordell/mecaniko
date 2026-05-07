@@ -315,7 +315,7 @@ export function Sidebar({
       {/* Search button (visual only — desktop topbar has the real one) */}
       <button
         type="button"
-        className="mx-3 my-2.5 flex items-center gap-2 h-8 px-2.5 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-md text-[var(--sidebar-mute)] text-[12.5px] hover:border-[#353A44] hover:text-[var(--sidebar-text)] transition-all"
+        className="mx-3 my-2.5 flex items-center gap-2 h-8 px-2.5 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-md text-[var(--sidebar-mute)] text-[12.5px] hover:border-ink-9 hover:text-[var(--sidebar-text)] transition-all"
       >
         <SearchIcon />
         <span>Buscar</span>

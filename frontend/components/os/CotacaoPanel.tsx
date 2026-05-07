@@ -54,7 +54,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="text-[13px] font-medium text-[#2A6FB7] hover:text-blue-700 transition-colors flex items-center gap-1.5"
+        className="text-[13px] font-medium text-blue hover:text-blue-deep transition-colors flex items-center gap-1.5"
       >
         + Cotar peça em fornecedor
       </button>
@@ -64,10 +64,10 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-[13px] text-mute">Busca em sites brasileiros via IA. Demora 5-15s.</p>
+        <p className="text-[13px] text-ink-7">Busca em sites brasileiros via IA. Demora 5-15s.</p>
         <button
           onClick={() => { setOpen(false); setResults([]); setQuery(''); setError(null) }}
-          className="text-[12px] text-mute hover:text-gunmetal transition-colors"
+          className="text-[12px] text-ink-7 hover:text-ink-12 transition-colors"
         >
           Fechar
         </button>
@@ -76,7 +76,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
       <div className="flex gap-2">
         <input
           type="text"
-          className="flex-1 h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all"
+          className="flex-1 h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all"
           placeholder="Ex: filtro de óleo, pastilha de freio dianteira"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -85,13 +85,13 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
         <button
           onClick={handleSearch}
           disabled={loading}
-          className="h-[38px] px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-[38px] px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
         >
           {loading ? <Spinner size="sm" /> : 'Cotar'}
         </button>
       </div>
 
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-red">{error}</p>}
 
       {results.length > 0 && (
         <ul className="space-y-2">
@@ -106,10 +106,10 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-gunmetal font-medium truncate">{result.part_description}</p>
-                    <p className="text-mute text-[12px]">{result.supplier_name}</p>
+                    <p className="text-ink-12 font-medium truncate">{result.part_description}</p>
+                    <p className="text-ink-7 text-[12px]">{result.supplier_name}</p>
                   </div>
-                  <p className="font-mono font-semibold text-gunmetal shrink-0">
+                  <p className="font-mono font-semibold text-ink-12 shrink-0">
                     {fmtBRL(result.price)}
                   </p>
                 </div>
@@ -127,13 +127,13 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
                           valor_unitario: result.price,
                         })
                       }
-                      className="text-xs rounded-md border border-line bg-surface px-3 py-1.5 text-gunmetal hover:border-gunmetal transition-colors"
+                      className="text-xs rounded-md border border-line bg-surface px-3 py-1.5 text-ink-12 hover:border-ink-12 transition-colors"
                     >
                       Adicionar ao orçamento
                     </button>
                     <button
                       onClick={() => setPedidoTarget(result)}
-                      className="text-xs rounded-md bg-gunmetal text-white px-3 py-1.5 hover:bg-black transition-colors"
+                      className="text-xs rounded-md bg-ink-12 text-white px-3 py-1.5 hover:bg-black transition-colors"
                     >
                       Pedir
                     </button>
@@ -185,7 +185,7 @@ function PedidoStatusRow({ status }: { status: PedirPecaResponse }) {
       </a>
     )
   }
-  return <p className="text-[12px] text-mute pt-1">Pedido registrado. Envie pro fornecedor manualmente.</p>
+  return <p className="text-[12px] text-ink-7 pt-1">Pedido registrado. Envie pro fornecedor manualmente.</p>
 }
 
 function PedirModal({
@@ -240,21 +240,21 @@ function PedirModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div>
-          <h2 className="text-[15px] font-semibold text-gunmetal">Pedir peça</h2>
-          <p className="text-[12px] text-mute mt-0.5">{target.supplier_name} · {fmtBRL(target.price)}</p>
+          <h2 className="text-[15px] font-semibold text-ink-12">Pedir peça</h2>
+          <p className="text-[12px] text-ink-7 mt-0.5">{target.supplier_name} · {fmtBRL(target.price)}</p>
         </div>
 
-        <div className="bg-surface-2 rounded-lg p-3 text-[13px] text-body">
+        <div className="bg-surface-2 rounded-lg p-3 text-[13px] text-ink-9">
           {target.part_description}
         </div>
 
         <div className="space-y-3">
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-gunmetal uppercase tracking-wide">Quantidade</label>
+            <label className="text-[11px] font-semibold text-ink-12 uppercase tracking-wide">Quantidade</label>
             <input
               type="number"
               min="1"
-              className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal w-24"
+              className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12 w-24"
               value={quantidade}
               onChange={(e) => setQuantidade(e.target.value)}
             />
@@ -262,9 +262,9 @@ function PedirModal({
 
           {fornecedores.length > 0 && (
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold text-gunmetal uppercase tracking-wide">Fornecedor cadastrado</label>
+              <label className="text-[11px] font-semibold text-ink-12 uppercase tracking-wide">Fornecedor cadastrado</label>
               <select
-                className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+                className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
                 value={fornecedorId ?? ''}
                 onChange={(e) => {
                   const id = e.target.value || null
@@ -287,22 +287,22 @@ function PedirModal({
           )}
 
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-gunmetal uppercase tracking-wide">WhatsApp do fornecedor</label>
+            <label className="text-[11px] font-semibold text-ink-12 uppercase tracking-wide">WhatsApp do fornecedor</label>
             <input
               type="tel"
               placeholder="+5511999999999"
-              className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal focus:outline-none focus:border-gunmetal"
+              className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               disabled={!!fornecedorId}
             />
             {!whatsapp && (
-              <p className="text-[11px] text-faint">Sem WhatsApp, o pedido só fica registrado.</p>
+              <p className="text-[11px] text-ink-6">Sem WhatsApp, o pedido só fica registrado.</p>
             )}
           </div>
 
           {!fornecedorId && whatsapp && (
-            <label className="flex items-center gap-2 text-[12px] text-body cursor-pointer">
+            <label className="flex items-center gap-2 text-[12px] text-ink-9 cursor-pointer">
               <input
                 type="checkbox"
                 checked={salvar}
@@ -314,20 +314,20 @@ function PedirModal({
           )}
         </div>
 
-        {error && <p className="text-[12px] text-red-500">{error}</p>}
+        {error && <p className="text-[12px] text-red">{error}</p>}
 
         <div className="flex justify-end gap-2 pt-2">
           <button
             onClick={onClose}
             disabled={sending}
-            className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors disabled:opacity-50"
+            className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             onClick={submit}
             disabled={sending}
-            className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+            className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
           >
             {sending ? 'Enviando…' : 'Enviar pedido'}
           </button>

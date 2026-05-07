@@ -45,13 +45,13 @@ export default function NovaOSPage() {
     }
   }
 
-  const inputCls = 'h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all w-full'
+  const inputCls = 'h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
 
   return (
     <div className="p-4 md:p-7 max-w-2xl">
       <button
         onClick={() => router.back()}
-        className="flex items-center gap-1.5 h-8 px-2.5 text-xs text-body border border-line bg-surface rounded-md hover:border-gunmetal hover:text-gunmetal transition-colors mb-5"
+        className="flex items-center gap-1.5 h-8 px-2.5 text-xs text-ink-9 border border-line bg-surface rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors mb-5"
       >
         <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
           <path d="M9 3l-4 4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
@@ -60,24 +60,24 @@ export default function NovaOSPage() {
       </button>
 
       <div className="mb-6">
-        <h1 className="text-[22px] font-bold text-gunmetal tracking-tight">Nova Ordem de Serviço</h1>
-        <p className="text-[13px] text-mute mt-1">Preencha os dados do cliente e do veículo. Você adiciona itens depois.</p>
+        <h1 className="text-[22px] font-bold text-ink-12 tracking-tight">Nova Ordem de Serviço</h1>
+        <p className="text-[13px] text-ink-7 mt-1">Preencha os dados do cliente e do veículo. Você adiciona itens depois.</p>
       </div>
 
       <form onSubmit={submit}>
         <div className="bg-surface border border-line rounded-lg p-6 md:p-7 space-y-4">
 
           {/* Cliente */}
-          <div className="text-[11px] font-semibold text-mute uppercase tracking-wider mb-1">Cliente</div>
+          <div className="text-[11px] font-semibold text-ink-7 uppercase tracking-wider mb-1">Cliente</div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-gunmetal">
-                Nome <span className="text-faint font-normal">(opcional)</span>
+              <label className="text-xs font-semibold text-ink-12">
+                Nome <span className="text-ink-6 font-normal">(opcional)</span>
               </label>
               <input className={inputCls} placeholder="João da Silva" value={form.nome_cliente} onChange={set('nome_cliente')} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-gunmetal">WhatsApp</label>
+              <label className="text-xs font-semibold text-ink-12">WhatsApp</label>
               <input className={inputCls} placeholder="+55 51 99999-9999" value={form.telefone_cliente} onChange={set('telefone_cliente')} required />
             </div>
           </div>
@@ -85,9 +85,9 @@ export default function NovaOSPage() {
           <hr className="border-line-soft" />
 
           {/* Veículo */}
-          <div className="text-[11px] font-semibold text-mute uppercase tracking-wider mb-1 mt-1">Veículo</div>
+          <div className="text-[11px] font-semibold text-ink-7 uppercase tracking-wider mb-1 mt-1">Veículo</div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-gunmetal">Placa</label>
+            <label className="text-xs font-semibold text-ink-12">Placa</label>
             <input
               className={`${inputCls} max-w-[220px] font-mono uppercase tracking-wider`}
               placeholder="ABC-1234 ou ABC1D23"
@@ -95,23 +95,23 @@ export default function NovaOSPage() {
               onChange={set('placa')}
               required
             />
-            <span className="text-[11px] text-mute">Mercosul ou padrão antigo. A marca/modelo é preenchida automaticamente.</span>
+            <span className="text-[11px] text-ink-7">Mercosul ou padrão antigo. A marca/modelo é preenchida automaticamente.</span>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-gunmetal">Marca</label>
+              <label className="text-xs font-semibold text-ink-12">Marca</label>
               <input className={inputCls} placeholder="Fiat" value={form.marca} onChange={set('marca')} required />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-gunmetal">Modelo</label>
+              <label className="text-xs font-semibold text-ink-12">Modelo</label>
               <input className={inputCls} placeholder="Uno" value={form.modelo} onChange={set('modelo')} required />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-gunmetal">Ano</label>
+              <label className="text-xs font-semibold text-ink-12">Ano</label>
               <select className={inputCls} value={form.ano} onChange={set('ano')}>
                 {Array.from({ length: 8 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
                   <option key={y} value={y}>{y}</option>
@@ -119,11 +119,11 @@ export default function NovaOSPage() {
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-gunmetal">Cor <span className="text-faint font-normal">(opcional)</span></label>
+              <label className="text-xs font-semibold text-ink-12">Cor <span className="text-ink-6 font-normal">(opcional)</span></label>
               <input className={inputCls} placeholder="Prata" value={form.cor} onChange={set('cor')} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-gunmetal">Quilometragem <span className="text-faint font-normal">(opcional)</span></label>
+              <label className="text-xs font-semibold text-ink-12">Quilometragem <span className="text-ink-6 font-normal">(opcional)</span></label>
               <input
                 className={inputCls}
                 type="number"
@@ -139,24 +139,24 @@ export default function NovaOSPage() {
           <hr className="border-line-soft" />
 
           {/* Diagnóstico inicial */}
-          <div className="text-[11px] font-semibold text-mute uppercase tracking-wider mb-1 mt-1">Diagnóstico inicial</div>
+          <div className="text-[11px] font-semibold text-ink-7 uppercase tracking-wider mb-1 mt-1">Diagnóstico inicial</div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-gunmetal">Descrição do que o cliente relatou</label>
+            <label className="text-xs font-semibold text-ink-12">Descrição do que o cliente relatou</label>
             <textarea
-              className="px-3 py-2.5 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all w-full resize-vertical min-h-[80px]"
+              className="px-3 py-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full resize-vertical min-h-[80px]"
               placeholder="Cliente relatou barulho ao frear pela manhã…"
               value={form.descricao}
               onChange={set('descricao')}
             />
           </div>
 
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {error && <p className="text-xs text-red">{error}</p>}
 
           <div className="flex items-center gap-2 justify-end pt-2 border-t border-line-soft">
-            <button type="button" onClick={() => router.back()} className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-gunmetal rounded-md hover:border-gunmetal transition-colors">
+            <button type="button" onClick={() => router.back()} className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors">
               Cancelar
             </button>
-            <button type="submit" disabled={loading} className="h-9 px-4 bg-gunmetal text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
+            <button type="submit" disabled={loading} className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
               {loading ? 'Criando…' : 'Criar OS →'}
             </button>
           </div>
