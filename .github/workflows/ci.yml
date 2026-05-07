@@ -47,3 +47,8 @@ jobs:
         if: ${{ hashFiles('frontend/package.json') != '' }}
         run: npm ci && npm run test -- --run
         working-directory: frontend
+
+      - name: Frontend design-system lint
+        if: ${{ hashFiles('frontend/scripts/lint-design.sh') != '' }}
+        run: bash scripts/lint-design.sh
+        working-directory: frontend

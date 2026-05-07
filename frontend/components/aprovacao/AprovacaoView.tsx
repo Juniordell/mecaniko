@@ -62,7 +62,7 @@ export function AprovacaoView({ token, data }: Props) {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="bg-white rounded-2xl shadow-sm border border-line-soft p-5">
+      <div className="bg-white rounded-mk-md shadow-sm border border-line-soft p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-ink-7 uppercase tracking-widest">
@@ -90,7 +90,7 @@ export function AprovacaoView({ token, data }: Props) {
 
       {/* Items */}
       {data.itens.length > 0 ? (
-        <div className="bg-white rounded-2xl shadow-sm border border-line-soft overflow-hidden">
+        <div className="bg-white rounded-mk-md shadow-sm border border-line-soft overflow-hidden">
           <p className="px-5 pt-4 pb-2 text-xs font-semibold text-ink-7 uppercase tracking-widest">
             Itens do orçamento
           </p>
@@ -124,14 +124,14 @@ export function AprovacaoView({ token, data }: Props) {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl shadow-sm border border-line-soft p-5 flex items-center justify-between">
+        <div className="bg-white rounded-mk-md shadow-sm border border-line-soft p-5 flex items-center justify-between">
           <span className="text-sm text-ink-7">Total do orçamento</span>
           <span className="text-lg font-bold text-ink-12">{fmtBRL(data.total)}</span>
         </div>
       )}
 
       {/* Signature + Submit */}
-      <div className="bg-white rounded-2xl shadow-sm border border-line-soft p-5 space-y-4">
+      <div className="bg-white rounded-mk-md shadow-sm border border-line-soft p-5 space-y-4">
         <div>
           <label className="block text-sm font-semibold text-ink-10 mb-1">
             Seu nome completo

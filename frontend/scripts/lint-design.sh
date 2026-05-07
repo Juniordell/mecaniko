@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+#
+# Design-system lint. Blocks regressions on the audit's locked tokens.
+# Runs in CI; also runnable locally:
+#
+#   cd frontend && bash scripts/lint-design.sh
+#
+# When you legitimately need to bypass a rule, open a PR explaining why
+# and either extend the scale OR move the file to the allow-list below.
+
+set -e
+cd "$(dirname "$0")/.."
+
+DIRS="app components hooks lib"
+EXIT=0
+
+# Files that are allowed to break the rules. Keep tight.
+# - landing/* has its own scoped palette in landing.css (var(--gunmetal) etc.)
+#   and is intentionally separate from the app design system.
+ALLOW='__tests__|node_modules|\.next|components/landing/'
+
+check() {
+  local pattern="$1"
+  local label="$2"
+  local hits
+  hits=$(grep -rEn "$pattern" $DIRS --include="*.tsx" --include="*.ts" 2>/dev/null \
+    | grep -vE "$ALLOW" || true)
+  if [ -n "$hits" ]; then
+    echo ""
+    echo "✗ $label"
+    echo "$hits" | head -10
+    local count
+    count=$(echo "$hits" | wc -l | tr -d ' ')
+    if [ "$count" -gt 10 ]; then echo "  … and $((count - 10)) more"; fi
+    EXIT=1
+  else
+    echo "✓ $label"
+  fi
+}
+
+echo "Design-system lint"
+echo "=================="
+
+# Typography escape hatches
+check 'text-\[[0-9]+(\.[0-9]+)?px\]' 'text-[Npx] arbitrary (use text-meta/micro/caption/body/section/lead/h3/h2/h1)'
+
+# Height escape hatches.
+# - `min-h-[Npx]` is allowed (textarea constraints)
+# - `max-h-[Npx]` is allowed (modal/drawer caps)
+# - bare `h-[Npx]` IS forbidden — control heights only.
+check '(^|[^a-z-])h-\[[0-9]+px\]' 'h-[Npx] arbitrary (use h-control-sm/control/control-lg/control-touch)'
+
+# Width arbitraries.
+# - `min-w-[Npx]` and `max-w-[Npx]` are allowed (layout constraints)
+# - bare `w-[Npx]` IS forbidden — control widths only.
+check '(^|[^a-z-])w-\[[0-9]+px\]' 'w-[Npx] arbitrary (use w-control-* or w-N tailwind defaults)'
+
+# Legacy color aliases (Sprint 1 deleted these from tailwind.config but
+# the words might re-enter via copy-paste from old code)
+# NOTE: `text-body` is the typography token (13px), not the legacy color
+# alias — that's why it's not in the regex. Same for `text-section`/`text-lead`.
+check '\b(gunmetal|text-mute|text-faint|bg-offwhite|text-yellow-deep|bg-yellow-deep|hover:text-mute|hover:text-faint)\b' 'legacy color aliases (use ink-12/ink-7/ink-6/ink-9/surface-2/accent/accent-bright)'
+
+# Tailwind defaults that have warm-palette equivalents
+check 'text-(red-500|amber-[0-9]+|gray-[0-9]+|blue-[0-9]00|green-[0-9]00)' 'tailwind default colors (use red/accent-deep/ink-N/blue-deep/green-deep tokens)'
+check 'bg-(red-50|amber-50|gray-[0-9]+)' 'tailwind default backgrounds (use red-soft/accent-soft/ink-N)'
+check 'border-(red-200|amber-200|amber-300|gray-[0-9]+)' 'tailwind default borders (use red-deep/N + accent/N + line tokens)'
+
+# Out-of-scale border radii
+check 'rounded-(2xl|3xl)' 'rounded-2xl/3xl (use rounded-mk-md/mk-lg)'
+check 'rounded-\[[0-9]+px\]' 'rounded-[Npx] arbitrary (use rounded-mk-sm/mk-md/mk-lg/mk-pill)'
+
+# Hex literals in className escapes
+check 'text-\[#[0-9A-Fa-f]{6}\]|bg-\[#[0-9A-Fa-f]{6}\]|border-\[#[0-9A-Fa-f]{6}\]' 'hex literal in className (use a token)'
+
+# Lying UI hints — black hover with warm app
+check 'hover:bg-black\b' 'hover:bg-black (warm app uses hover:bg-ink-12)'
+
+# Re-fork detection: the dead StatusBadge under /os/ should never come back
+if [ -f components/os/StatusBadge.tsx ]; then
+  echo ""
+  echo "✗ components/os/StatusBadge.tsx exists — use the canonical StatusBadge from components/primitives/Design.tsx"
+  EXIT=1
+else
+  echo "✓ no fork of StatusBadge"
+fi
+
+echo ""
+if [ $EXIT -eq 0 ]; then
+  echo "Design lint OK"
+else
+  echo "Design lint failed — see hits above"
+fi
+exit $EXIT

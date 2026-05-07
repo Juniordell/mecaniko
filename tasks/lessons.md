@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-05-07 — Design system fork is the highest-leverage debt to repay
+
+- **What went wrong:** The frontend ran two parallel design systems for months. System A used semantic CSS classes from `globals.css` (`.btn`, `.input`, `.kpi`); System B reimplemented every primitive with Tailwind utilities + legacy aliases (`gunmetal`, `mute`, `faint`). Same OS would render with two different StatusBadges depending on which page rendered it. ~290 occurrences of `text-[Npx]` arbitrary values, ~43 of `h-[Npx]`. New features (estoque, agenda, configurações usuários) all reinvented forms instead of using `.input/.field`. Mobile fitness was broken on /estoque (6-col grid that doesn't fit) and /agenda (single-day cards 54px wide, 5 chars of title visible).
+- **Rule:** A "two-system" fork is invisible to users in any single screen but compounds. Audit the design system every quarter. Specifically: count `text-[`, `h-[`, hex literals in className, and counts of duplicate primitives (e.g. two `<StatusBadge>` files). If any number is non-trivial, schedule a hygiene sprint *before* shipping the next big feature.
+- **Rule:** Codemod-able fixes (legacy aliases → tokens, hex literals → tokens, default Tailwind colors → semantic tokens) should be done in one sweep. Repaying drift incrementally produces no visual delta and keeps the cognitive load high. One commit "feat(design): hygiene pass" hits 30+ files mechanically and is bisectable.
+- **Rule:** After consolidating tokens, ship a CI lint that bans the escape hatches (`text-[Npx]`, `h-[Npx]`, legacy aliases, `rounded-2xl`, `text-red-500`). Without it, the next contributor (or AI agent) reaches for the escape hatch and the fork starts again.
+- **Rule:** Decide warm vs cool palette once, write it down. Mecaniko picked warm (#FAF9F5 paper bg, #1C1F23 ink-12) to match landing's aesthetic and to differentiate from cool-cinza competitors (Linear/Pipedrive/Attio). The accent yellow was always warm-leaning; cool ink scale was fighting it.
+
+---
+
+## 2026-05-07 — Mobile fitness is a feature decision, not a polish item
+
+- **What went wrong:** /estoque list rendered 6-column grid (560px fixed) on iPhone — buttons overlapped, can't tap "Apagar". /agenda calendar gave each day 54px on mobile — agendamento title cut to 5 chars. Both shipped to "improve estoque/agenda" without asking how a mecânico holds the phone.
+- **Rule:** New pages must render correctly on iPhone 12 (375px) before merge. Specifically: no horizontal scroll, every interactive control reachable, primary content readable without truncation. CI doesn't catch this — manually open Chrome DevTools at 375px when reviewing.
+- **Rule:** Tables work on desktop, fail on phones. For lists with > 4 columns, render two: `<DataTable>` ≥md, stacked cards <md. Same data, two layouts, viewport-controlled. The +/− adjust buttons in /estoque became 44×44px on mobile (HIG/Material standard) — worth doubling the size when the user is in a greasy shop.
+- **Rule:** Calendar grids fall apart in single-day-per-column layouts on phones. Switch to single-day with horizontal day picker below 768px. The data fetch can cover a wider window so swipe is instant.
+
+---
+
 ## 2026-05-07 — Multi-user pivot must keep legacy oficina-as-user tokens alive
 
 - **What went wrong:** Initial draft of multi-user roles wanted to ditch the `oficinas.api_key` lookup entirely and treat `usuarios.api_key` as the only valid Bearer source. Would have killed every running session, every seed fixture, and every test using `pilot-secret-key` the moment 015 deployed.

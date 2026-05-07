@@ -1,0 +1,137 @@
+# Primitives
+
+Use these. Don't reinvent them.
+
+The audit (Sprints 1–5, May 2026) consolidated the design system from "two parallel forks + inline styles" into one set of primitives. Anything you build that isn't already a primitive should ask "does one of these already do this?" first.
+
+## Available primitives
+
+| Primitive | Use for | Banned alternatives |
+|---|---|---|
+| `<Button variant size>` | Every CTA | `<button className="bg-ink-12 text-white h-control...">` |
+| `<Modal open onClose>` | Confirmation, edit, create flows | `<div className="fixed inset-0 z-50 bg-black/40">` |
+| `<FormField label>` | Every form field with a label | `<div className="flex flex-col gap-1.5"><label>...` |
+| `<StatusBadge status>` | OS status pills | hand-rolled `<span className="bg-blue-soft text-blue-deep">` |
+| `<Avatar name size>` | Cliente/mecânico avatars | hand-rolled `<div className="w-8 h-8 rounded-full">` |
+| `<Spinner size>` | Inline loading | hand-rolled `border-2 border-t-accent animate-spin` |
+| `<SkeletonList rows cols>` | Page-level loading | hand-rolled shimmer divs |
+
+## Design tokens
+
+All visual properties live in `app/globals.css :root` and are mirrored in `tailwind.config.ts`. Never hardcode hex literals or pixel sizes.
+
+### Colors
+
+```css
+/* Ink scale (warm, paper-tinted) */
+--ink-12 #1C1F23 → primary text
+--ink-9  #4A5159 → body text
+--ink-7  #6B7280 → secondary text (AA-compliant 4.59:1)
+--ink-6  #9AA0A6 → borders, dots only (FAILS AA for text)
+--ink-3  #E1DFD9 → strong dividers
+--ink-1  #F4F2EC → subtle bg
+
+/* Surfaces */
+--bg         #FAF9F5 → app body
+--surface    #FFFFFF → cards
+--surface-2  #F4F2EC → secondary surface
+--line       #E6E4DE → borders
+--line-soft  #EFEDE7 → subtle dividers
+
+/* Brand */
+--accent       #E5B935 → reserved: active state, current location
+--accent-bright #F2C94C → hover
+--accent-soft  #FBF1D6 → tag/alert bg
+--accent-deep  #8A6F1A → tag/alert text on accent-soft
+
+/* Semantic */
+--green / --green-soft / --green-deep
+--blue / --blue-soft / --blue-deep
+--red / --red-soft / --red-deep
+--orange / --orange-soft
+--violet / --violet-soft
+
+/* Sidebar (warm dark) */
+--sidebar-bg    #1C1F23
+--sidebar-bg-2  #2A2E34
+--sidebar-line  #353A40
+```
+
+**Forbidden:** `text-[#XXXXXX]`, `bg-gray-N`, `text-red-500`, `text-amber-700`, legacy aliases (`gunmetal`, `mute`, `faint`, `body`, `offwhite`).
+
+### Border radii
+
+```css
+--r-sm: 4px    → chip, tag, badge, kbd, pill
+--r-md: 6px    → button, input, segmented, icon-btn
+--r-lg: 8px    → card, modal, list, KPI, kanban card
+--r-pill: 999px → avatar, fully rounded
+```
+
+Tailwind: `rounded-mk-sm/mk-md/mk-lg/mk-pill`. **Forbidden:** `rounded-2xl`, `rounded-3xl`, `rounded-[Npx]`.
+
+### Typography
+
+```ts
+text-meta      10px (footnotes, kbd)
+text-micro     11px (helper text, counts)
+text-caption   12px (table cells, dense info)
+text-body      13px (default body)
+text-section   14px (section/card titles)
+text-lead      15px (emphasized lead text)
+text-h3        17px (subheadings)
+text-h2        20px (section heads)
+text-h1        22px (page titles, display)
+```
+
+**Forbidden:** `text-[Npx]` arbitrary.
+
+### Heights / widths
+
+```ts
+h-control-sm    26px → btn--sm
+h-control       32px → btn (default), input
+h-control-lg    38px → btn--lg, modal form input
+h-control-touch 44px → mobile/touch CTA, icon-btn mobile
+```
+
+Same scale exists for `w-control-*` for square icon buttons.
+
+**Forbidden:** `h-[Npx]`, `w-[Npx]` arbitrary.
+
+## When to break the rules
+
+- **Inline `style={{ ... }}`** for one-off layout (grid template columns, dynamic colors via `var(--…)`). Acceptable.
+- **`min-h-[Npx]`** for a textarea constraint, not a control height. Acceptable.
+- **Custom `text-[Npx]`** if you've actually exhausted the scale. Open a PR explaining why and consider extending the scale.
+
+## CI lint
+
+`frontend/scripts/lint-design.sh` runs in CI and blocks regressions on:
+- `text-[Npx]` arbitrary
+- `h-[Npx]` arbitrary
+- `gunmetal/mute/faint/body/offwhite` (legacy aliases)
+- `rounded-2xl/3xl` (out-of-scale radii)
+
+Run locally before pushing:
+
+```bash
+cd frontend && bash scripts/lint-design.sh
+```
+
+## Adding a new primitive
+
+1. Justify in a 1-paragraph PR description: what pattern does it consolidate? Search for the duplicates first.
+2. Place in `components/primitives/`.
+3. Document here.
+4. If it requires CSS, add to `app/globals.css` under an appropriately commented section.
+5. Update `lint-design.sh` if it banishes a previous escape hatch.
+
+## History
+
+- **2026-05-07 Sprint 1**: killed legacy color aliases + dedupe `amber-soft` + StatusBadge unified.
+- **2026-05-07 Sprint 2**: warm temperature migration, 3 radii, type/height scales locked.
+- **2026-05-07 Sprint 3**: `<Button>` `<Modal>` `<FormField>` shipped, agenda modal migrated.
+- **2026-05-07 Sprint 4**: BottomNav role-aware, /estoque mobile cards, /agenda single-day mobile.
+- **2026-05-07 Sprint 5**: 4 ghost buttons removed, a11y `text-ink-6 → text-ink-7`, "1 oficina" honest.
+- **2026-05-07 Sprint 6**: this README + CI lint.

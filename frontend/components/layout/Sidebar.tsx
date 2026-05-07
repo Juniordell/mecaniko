@@ -180,7 +180,7 @@ function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
         onClick={() => setOpen((o) => !o)}
         className="w-full px-3 py-3 flex items-center gap-2.5 border-b border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
       >
-        <div className="w-[30px] h-control rounded-[7px] bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(229,185,53,0.4)]">
+        <div className="w-control h-control rounded-mk-md bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(229,185,53,0.4)]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="12" r="9" stroke="#2A2E34" strokeWidth="1.8" />
             <rect x="9" y="5" width="6" height="6" rx="1.5" fill="#2A2E34" />
