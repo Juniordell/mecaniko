@@ -180,19 +180,19 @@ function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
         onClick={() => setOpen((o) => !o)}
         className="w-full px-3 py-3 flex items-center gap-2.5 border-b border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
       >
-        <div className="w-[30px] h-[30px] rounded-[7px] bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(229,185,53,0.4)]">
+        <div className="w-[30px] h-control rounded-[7px] bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(229,185,53,0.4)]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="9" stroke="#1A1D23" strokeWidth="1.8" />
-            <rect x="9" y="5" width="6" height="6" rx="1.5" fill="#1A1D23" />
-            <rect x="11" y="11" width="2" height="7" fill="#1A1D23" />
-            <rect x="13" y="14" width="2" height="1.5" fill="#1A1D23" />
+            <circle cx="12" cy="12" r="9" stroke="#2A2E34" strokeWidth="1.8" />
+            <rect x="9" y="5" width="6" height="6" rx="1.5" fill="#2A2E34" />
+            <rect x="11" y="11" width="2" height="7" fill="#2A2E34" />
+            <rect x="13" y="14" width="2" height="1.5" fill="#2A2E34" />
           </svg>
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-semibold text-white tracking-[-0.005em] truncate">
+          <div className="text-body font-semibold text-white tracking-[-0.005em] truncate">
             {activeName}
           </div>
-          <div className="text-[10.5px] text-[var(--sidebar-mute)] uppercase tracking-wider">
+          <div className="text-meta text-[var(--sidebar-mute)] uppercase tracking-wider">
             {showSwitcher ? `${list.length} oficinas` : 'Pro · 1 box'}
           </div>
         </div>
@@ -211,7 +211,7 @@ function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
 
       {open && showSwitcher && (
         <div className="absolute left-2 right-2 top-[58px] z-50 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-md shadow-xl py-1">
-          <div className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-[var(--sidebar-mute)]">
+          <div className="px-3 py-1.5 text-meta uppercase tracking-wider text-[var(--sidebar-mute)]">
             Oficinas
           </div>
           {list.map((w) => {
@@ -224,12 +224,12 @@ function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
                   switchTo(w.is_default && !activeId ? null : w.oficina_id)
                 }
                 className={
-                  'w-full text-left px-3 py-2 flex items-center gap-2 text-[12.5px] hover:bg-[var(--sidebar-bg)] transition-colors ' +
+                  'w-full text-left px-3 py-2 flex items-center gap-2 text-caption hover:bg-[var(--sidebar-bg)] transition-colors ' +
                   (isActive ? 'text-white' : 'text-[var(--sidebar-text)]')
                 }
               >
                 <div className="flex-1 min-w-0 truncate">{w.nome}</div>
-                <span className="text-[10px] text-[var(--sidebar-mute)] uppercase">
+                <span className="text-meta text-[var(--sidebar-mute)] uppercase">
                   {w.role}
                 </span>
                 {isActive && (
@@ -315,11 +315,11 @@ export function Sidebar({
       {/* Search button (visual only — desktop topbar has the real one) */}
       <button
         type="button"
-        className="mx-3 my-2.5 flex items-center gap-2 h-8 px-2.5 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-md text-[var(--sidebar-mute)] text-[12.5px] hover:border-ink-9 hover:text-[var(--sidebar-text)] transition-all"
+        className="mx-3 my-2.5 flex items-center gap-2 h-8 px-2.5 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-md text-[var(--sidebar-mute)] text-caption hover:border-ink-9 hover:text-[var(--sidebar-text)] transition-all"
       >
         <SearchIcon />
         <span>Buscar</span>
-        <span className="ml-auto text-[10px] text-[var(--sidebar-faint)] px-1.5 py-px border border-[var(--sidebar-line)] rounded font-mono bg-black/20">
+        <span className="ml-auto text-meta text-[var(--sidebar-faint)] px-1.5 py-px border border-[var(--sidebar-line)] rounded font-mono bg-black/20">
           ⌘K
         </span>
       </button>
@@ -394,8 +394,8 @@ export function Sidebar({
           {initials(workshopName)}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[12.5px] font-semibold text-white truncate">{workshopName}</div>
-          <div className="text-[10.5px] text-[var(--sidebar-mute)]">Sair</div>
+          <div className="text-caption font-semibold text-white truncate">{workshopName}</div>
+          <div className="text-meta text-[var(--sidebar-mute)]">Sair</div>
         </div>
         <span className="text-[var(--sidebar-mute)] opacity-55">
           <svg width="11" height="11" viewBox="0 0 12 12" fill="none">

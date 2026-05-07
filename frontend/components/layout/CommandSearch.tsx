@@ -101,16 +101,16 @@ export function CommandSearch() {
           className="absolute top-full mt-1.5 left-0 w-80 bg-surface border border-line rounded-xl shadow-lg overflow-hidden z-50"
         >
           {loading ? (
-            <div className="px-4 py-3 text-[12px] text-ink-7">Carregando…</div>
+            <div className="px-4 py-3 text-caption text-ink-7">Carregando…</div>
           ) : !hasResults ? (
-            <div className="px-4 py-3 text-[12px] text-ink-7">
+            <div className="px-4 py-3 text-caption text-ink-7">
               Nenhum resultado para &ldquo;{query}&rdquo;
             </div>
           ) : (
             <>
               {filteredOS.length > 0 && (
                 <div>
-                  <p className="px-3 pt-3 pb-1 text-[10px] font-semibold text-ink-6 uppercase tracking-widest">
+                  <p className="px-3 pt-3 pb-1 text-meta font-semibold text-ink-6 uppercase tracking-widest">
                     Ordens de Serviço
                   </p>
                   {filteredOS.map((o) => (
@@ -119,12 +119,12 @@ export function CommandSearch() {
                       onClick={() => handleSelect(`/os/${o.id}`)}
                       className="w-full text-left px-3 py-2.5 hover:bg-surface-2 transition-colors flex items-center gap-3"
                     >
-                      <span className="font-mono text-[11px] text-ink-6 shrink-0 w-16">{o.numero}</span>
+                      <span className="font-mono text-micro text-ink-6 shrink-0 w-16">{o.numero}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] text-ink-12 font-medium truncate">
+                        <p className="text-body text-ink-12 font-medium truncate">
                           {o.cliente_nome ?? 'Cliente desconhecido'}
                         </p>
-                        <p className="text-[11px] text-ink-6">
+                        <p className="text-micro text-ink-6">
                           {o.veiculo_placa ?? '—'} · {STATUS_LABEL[o.status] ?? o.status}
                         </p>
                       </div>
@@ -134,7 +134,7 @@ export function CommandSearch() {
               )}
               {filteredClientes.length > 0 && (
                 <div className={filteredOS.length > 0 ? 'border-t border-line-soft' : ''}>
-                  <p className="px-3 pt-3 pb-1 text-[10px] font-semibold text-ink-6 uppercase tracking-widest">
+                  <p className="px-3 pt-3 pb-1 text-meta font-semibold text-ink-6 uppercase tracking-widest">
                     Clientes
                   </p>
                   {filteredClientes.map((c) => {
@@ -145,12 +145,12 @@ export function CommandSearch() {
                         onClick={() => handleSelect(`/clientes/${c.id}`)}
                         className="w-full text-left px-3 py-2.5 hover:bg-surface-2 transition-colors flex items-center gap-3"
                       >
-                        <div className="w-7 h-7 rounded-full bg-ink-12 text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                        <div className="w-7 h-7 rounded-full bg-ink-12 text-white flex items-center justify-center text-meta font-bold shrink-0">
                           {initials}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[13px] text-ink-12 font-medium truncate">{c.nome}</p>
-                          <p className="text-[11px] text-ink-6 font-mono">{fmtPhone(c.telefone)}</p>
+                          <p className="text-body text-ink-12 font-medium truncate">{c.nome}</p>
+                          <p className="text-micro text-ink-6 font-mono">{fmtPhone(c.telefone)}</p>
                         </div>
                       </button>
                     )

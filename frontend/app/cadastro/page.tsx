@@ -87,7 +87,7 @@ export default function CadastroPage() {
             </button>
           </form>
 
-          <p className="text-[13px] text-ink-7 mt-6 text-center">
+          <p className="text-body text-ink-7 mt-6 text-center">
             Já tem conta?{' '}
             <Link href="/login" className="text-ink-12 font-semibold hover:underline">
               Entrar

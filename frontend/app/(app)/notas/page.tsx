@@ -52,7 +52,7 @@ export default function NotasPage() {
         </div>
       </div>
 
-      {finalError && <p className="text-[13px] text-red mb-4">Erro: {finalError}</p>}
+      {finalError && <p className="text-body text-red mb-4">Erro: {finalError}</p>}
 
       {loading && <SkeletonList rows={5} cols={6} />}
 
@@ -124,7 +124,7 @@ export default function NotasPage() {
                   <button
                     onClick={() => baixarRecibo(o)}
                     disabled={busyId === o.id}
-                    className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
+                    className="h-7 px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
                   >
                     {busyId === o.id ? 'Gerando…' : 'Recibo (PDF)'}
                   </button>
@@ -133,7 +133,7 @@ export default function NotasPage() {
                       href={o.nfse_pdf_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-7 px-2.5 text-[11px] font-medium rounded-md bg-ink-12 text-white hover:bg-black transition-colors inline-flex items-center"
+                      className="h-7 px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-black transition-colors inline-flex items-center"
                     >
                       NFS-e
                     </a>
@@ -148,17 +148,17 @@ export default function NotasPage() {
             {pagas.map((o) => (
               <div key={o.id} className="card" style={{ padding: 14 }}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-mono text-[12.5px] font-semibold text-ink-12">
+                  <span className="font-mono text-caption font-semibold text-ink-12">
                     {o.numero}
                   </span>
-                  <span className="num font-semibold text-ink-12 text-[13px]">
+                  <span className="num font-semibold text-ink-12 text-body">
                     {fmtBR(Number(o.total))}
                   </span>
                 </div>
-                <div className="text-[12.5px] text-ink-12 font-medium truncate">
+                <div className="text-caption text-ink-12 font-medium truncate">
                   {o.cliente_nome ?? '—'}
                 </div>
-                <div className="text-[11px] text-ink-7 mt-0.5">
+                <div className="text-micro text-ink-7 mt-0.5">
                   {fmtDate(o.criado_em)}
                   {o.nfse_numero && (
                     <>
@@ -170,7 +170,7 @@ export default function NotasPage() {
                   <button
                     onClick={() => baixarRecibo(o)}
                     disabled={busyId === o.id}
-                    className="flex-1 h-8 text-[11.5px] font-medium rounded-md border border-line bg-surface text-ink-12 disabled:opacity-50"
+                    className="flex-1 h-8 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 disabled:opacity-50"
                   >
                     {busyId === o.id ? 'Gerando…' : 'Recibo (PDF)'}
                   </button>
@@ -179,7 +179,7 @@ export default function NotasPage() {
                       href={o.nfse_pdf_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 h-8 text-[11.5px] font-medium rounded-md bg-ink-12 text-white inline-flex items-center justify-center"
+                      className="flex-1 h-8 text-micro font-medium rounded-md bg-ink-12 text-white inline-flex items-center justify-center"
                     >
                       NFS-e
                     </a>

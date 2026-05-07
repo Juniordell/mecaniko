@@ -67,7 +67,7 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
               onClick={() => handleDelete(url)}
               disabled={removing === url}
               aria-label="Remover foto"
-              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 hover:bg-red-600 text-white flex items-center justify-center text-[12px] leading-none opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all disabled:opacity-50"
+              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 hover:bg-red-600 text-white flex items-center justify-center text-caption leading-none opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all disabled:opacity-50"
             >
               {removing === url ? (
                 <svg width="10" height="10" viewBox="0 0 24 24" className="animate-spin" fill="none" stroke="currentColor" strokeWidth="3">
@@ -92,14 +92,14 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
           className="w-20 h-20 rounded-lg border-2 border-dashed border-line hover:border-ink-12 transition-colors flex flex-col items-center justify-center gap-1 text-ink-6 hover:text-ink-7 disabled:opacity-50 shrink-0"
         >
           {uploading ? (
-            <span className="text-[10px] text-center px-1">Enviando…</span>
+            <span className="text-meta text-center px-1">Enviando…</span>
           ) : (
             <>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
-              <span className="text-[10px] font-medium">Foto</span>
+              <span className="text-meta font-medium">Foto</span>
             </>
           )}
         </button>

@@ -35,7 +35,7 @@ const fmtBRL = (v: number | string) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v))
 
 const inputCls =
-  'h-[38px] px-3 bg-surface border border-line rounded-lg text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
+  'h-control-lg px-3 bg-surface border border-line rounded-lg text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
 
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
@@ -48,7 +48,7 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 function CardHeader({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
     <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
-      <h2 className="text-[10px] font-semibold text-ink-7 uppercase tracking-widest">{title}</h2>
+      <h2 className="text-meta font-semibold text-ink-7 uppercase tracking-widest">{title}</h2>
       {right}
     </div>
   )
@@ -211,7 +211,7 @@ export default function OSDetailPage() {
     <div className="px-4 py-5 max-w-2xl space-y-4 pb-10">
 
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-[13px]">
+      <div className="flex items-center gap-2 text-body">
         <button
           onClick={() => router.back()}
           className="text-ink-7 hover:text-ink-12 transition-colors flex items-center gap-1.5"
@@ -232,15 +232,15 @@ export default function OSDetailPage() {
           <div className="flex items-start gap-3 justify-between">
             <div className="min-w-0">
               {vehicleLabel ? (
-                <p className="font-semibold text-[15px] text-ink-12 leading-snug">{vehicleLabel}</p>
+                <p className="font-semibold text-lead text-ink-12 leading-snug">{vehicleLabel}</p>
               ) : null}
               {os.veiculo_placa && (
-                <p className="font-mono text-[12px] font-medium text-ink-7 mt-0.5 tracking-widest">
+                <p className="font-mono text-caption font-medium text-ink-7 mt-0.5 tracking-widest">
                   {os.veiculo_placa.replace(/(.{3})(.{4})/, '$1-$2')}
                 </p>
               )}
               {(os.veiculo_cor || os.quilometragem !== null) && (
-                <p className="text-[12px] text-ink-7 mt-0.5">
+                <p className="text-caption text-ink-7 mt-0.5">
                   {os.veiculo_cor && <span>{os.veiculo_cor}</span>}
                   {os.veiculo_cor && os.quilometragem !== null && <span> · </span>}
                   {os.quilometragem !== null && os.quilometragem !== undefined && (
@@ -249,7 +249,7 @@ export default function OSDetailPage() {
                 </p>
               )}
               {os.cliente_nome && (
-                <p className="text-[13px] text-ink-9 mt-1.5">{os.cliente_nome}</p>
+                <p className="text-body text-ink-9 mt-1.5">{os.cliente_nome}</p>
               )}
             </div>
             <div className="shrink-0">
@@ -262,7 +262,7 @@ export default function OSDetailPage() {
             </div>
           </div>
           {os.descricao_estruturada && (
-            <p className="text-[13px] text-ink-9 mt-3 pt-3 border-t border-line-soft leading-relaxed">
+            <p className="text-body text-ink-9 mt-3 pt-3 border-t border-line-soft leading-relaxed">
               {os.descricao_estruturada}
             </p>
           )}
@@ -277,8 +277,8 @@ export default function OSDetailPage() {
           { label: 'Total', value: fmtBRL(Number(os.total)), bold: true },
         ].map(({ label, value, bold }) => (
           <div key={label} className="bg-surface border border-line rounded-xl p-3.5 text-center">
-            <p className="text-[9px] font-semibold text-ink-6 uppercase tracking-widest mb-1.5">{label}</p>
-            <p className={`font-mono text-ink-12 leading-tight ${bold ? 'font-bold text-[15px]' : 'font-semibold text-[13px]'}`}>
+            <p className="text-meta font-semibold text-ink-6 uppercase tracking-widest mb-1.5">{label}</p>
+            <p className={`font-mono text-ink-12 leading-tight ${bold ? 'font-bold text-lead' : 'font-semibold text-body'}`}>
               {value}
             </p>
           </div>
@@ -295,7 +295,7 @@ export default function OSDetailPage() {
       )}
       {!editable && Number(os.desconto) > 0 && (
         <div className="bg-surface border border-line rounded-xl p-3.5 flex items-center justify-between">
-          <span className="text-[12px] text-ink-7 uppercase tracking-widest font-semibold">Desconto</span>
+          <span className="text-caption text-ink-7 uppercase tracking-widest font-semibold">Desconto</span>
           <span className="font-mono font-semibold text-orange">− {fmtBRL(Number(os.desconto))}</span>
         </div>
       )}
@@ -305,7 +305,7 @@ export default function OSDetailPage() {
         <CardHeader
           title="Itens do orçamento"
           right={
-            <span className="text-[11px] text-ink-6">
+            <span className="text-micro text-ink-6">
               {os.itens.length} {os.itens.length === 1 ? 'item' : 'itens'}
             </span>
           }
@@ -327,9 +327,9 @@ export default function OSDetailPage() {
           ))}
           {os.itens.length === 0 && !showAddForm && !editingItem && (
             <div className="px-4 py-8 text-center">
-              <p className="text-[13px] text-ink-6">Nenhum item adicionado.</p>
+              <p className="text-body text-ink-6">Nenhum item adicionado.</p>
               {editable && (
-                <p className="text-[12px] text-ink-6 mt-1">
+                <p className="text-caption text-ink-6 mt-1">
                   Clique em + Adicionar item para começar.
                 </p>
               )}
@@ -340,7 +340,7 @@ export default function OSDetailPage() {
         {/* Add item form */}
         {editable && showAddForm && !editingItem && (
           <div className="border-t border-line-soft p-4 bg-surface-2 space-y-3">
-            <p className="text-[10px] font-semibold text-ink-7 uppercase tracking-widest">Nova linha</p>
+            <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest">Nova linha</p>
             <input
               className={inputCls}
               placeholder="Descrição (ex: Troca de pastilha dianteira)"
@@ -378,7 +378,7 @@ export default function OSDetailPage() {
             </div>
             {newItem.tipo === 'peca' && (
               <div className="flex items-center gap-2">
-                <label className="text-[12px] text-ink-7">Garantia</label>
+                <label className="text-caption text-ink-7">Garantia</label>
                 <input
                   type="number"
                   min="0"
@@ -388,20 +388,20 @@ export default function OSDetailPage() {
                   value={newItem.garantia_meses}
                   onChange={(e) => setNewItem({ ...newItem, garantia_meses: e.target.value })}
                 />
-                <span className="text-[12px] text-ink-7">meses</span>
+                <span className="text-caption text-ink-7">meses</span>
               </div>
             )}
             {itemError && <p className="text-xs text-red">{itemError}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button
                 onClick={() => { setShowAddForm(false); setItemError(null) }}
-                className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-lg hover:border-ink-12 transition-colors"
+                className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-lg hover:border-ink-12 transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleAddItem}
-                className="h-9 px-5 bg-ink-12 text-white text-[13px] font-semibold rounded-lg hover:bg-black transition-colors"
+                className="h-9 px-5 bg-ink-12 text-white text-body font-semibold rounded-lg hover:bg-black transition-colors"
               >
                 Salvar
               </button>
@@ -412,7 +412,7 @@ export default function OSDetailPage() {
         {/* Edit item form */}
         {editingItem && (
           <div className="border-t border-line-soft p-4 bg-surface-2 space-y-3">
-            <p className="text-[10px] font-semibold text-ink-7 uppercase tracking-widest">Editar item</p>
+            <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest">Editar item</p>
             <input
               className={inputCls}
               value={editingItem.descricao}
@@ -446,7 +446,7 @@ export default function OSDetailPage() {
             </div>
             {editingItem.tipo === 'peca' && (
               <div className="flex items-center gap-2">
-                <label className="text-[12px] text-ink-7">Garantia</label>
+                <label className="text-caption text-ink-7">Garantia</label>
                 <input
                   type="number"
                   min="0"
@@ -461,20 +461,20 @@ export default function OSDetailPage() {
                     })
                   }
                 />
-                <span className="text-[12px] text-ink-7">meses</span>
+                <span className="text-caption text-ink-7">meses</span>
               </div>
             )}
             {itemError && <p className="text-xs text-red">{itemError}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button
                 onClick={() => { setEditingItem(null); setItemError(null) }}
-                className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-lg hover:border-ink-12 transition-colors"
+                className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-lg hover:border-ink-12 transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleUpdateItem}
-                className="h-9 px-5 bg-ink-12 text-white text-[13px] font-semibold rounded-lg hover:bg-black transition-colors"
+                className="h-9 px-5 bg-ink-12 text-white text-body font-semibold rounded-lg hover:bg-black transition-colors"
               >
                 Salvar
               </button>
@@ -487,7 +487,7 @@ export default function OSDetailPage() {
           <div className="px-4 py-3 border-t border-line-soft">
             <button
               onClick={() => setShowAddForm(true)}
-              className="text-[13px] font-medium text-blue hover:text-blue-deep transition-colors"
+              className="text-body font-medium text-blue hover:text-blue-deep transition-colors"
             >
               + Adicionar item
             </button>
@@ -520,11 +520,11 @@ export default function OSDetailPage() {
         <CardHeader title="Fotos e mídia" />
         <div className="p-4 space-y-4">
           <div>
-            <p className="text-[10px] font-semibold text-ink-7 uppercase tracking-widest mb-2.5">Fotos</p>
+            <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest mb-2.5">Fotos</p>
             <FotoUpload osId={id} fotos={os.fotos} onUploaded={fetchOS} />
           </div>
           <div className="pt-3 border-t border-line-soft">
-            <p className="text-[10px] font-semibold text-ink-7 uppercase tracking-widest mb-2.5">Áudio de voz</p>
+            <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest mb-2.5">Áudio de voz</p>
             <VozUpload osId={id} onProcessing={fetchOS} />
           </div>
         </div>
@@ -551,18 +551,18 @@ export default function OSDetailPage() {
         <div className="p-4 space-y-3">
           {sendSuccess && (
             <div className="rounded-xl bg-green-soft border border-green/20 p-3.5">
-              <p className="text-[13px] font-medium text-green">{sendSuccess}</p>
+              <p className="text-body font-medium text-green">{sendSuccess}</p>
             </div>
           )}
           {(sendError || actionError) && (
-            <p className="text-[13px] text-red">{sendError || actionError}</p>
+            <p className="text-body text-red">{sendError || actionError}</p>
           )}
 
           {os.status === 'rascunho' && (
             <button
               onClick={handleSendAprovacao}
               disabled={sending}
-              className="w-full h-11 bg-ink-12 text-white text-[14px] font-semibold rounded-xl hover:bg-black transition-colors disabled:opacity-50"
+              className="w-full h-11 bg-ink-12 text-white text-section font-semibold rounded-xl hover:bg-black transition-colors disabled:opacity-50"
             >
               {sending ? 'Enviando…' : 'Enviar para aprovação'}
             </button>
@@ -570,7 +570,7 @@ export default function OSDetailPage() {
           {os.status === 'aprovada' && (
             <button
               onClick={() => handleAction(() => iniciarOS(id), 'iniciar OS')}
-              className="w-full h-11 bg-blue text-white text-[14px] font-semibold rounded-xl hover:bg-blue-700 transition-colors"
+              className="w-full h-11 bg-blue text-white text-section font-semibold rounded-xl hover:bg-blue-700 transition-colors"
             >
               Iniciar OS
             </button>
@@ -578,7 +578,7 @@ export default function OSDetailPage() {
           {os.status === 'em_andamento' && (
             <button
               onClick={() => handleAction(() => concluirOS(id), 'concluir OS')}
-              className="w-full h-11 bg-green text-white text-[14px] font-semibold rounded-xl hover:bg-green-700 transition-colors"
+              className="w-full h-11 bg-green text-white text-section font-semibold rounded-xl hover:bg-green-700 transition-colors"
             >
               Concluir OS
             </button>
@@ -587,7 +587,7 @@ export default function OSDetailPage() {
             <div className="flex gap-2">
               <button
                 onClick={() => handleAction(() => pagarOS(id), 'registrar pagamento')}
-                className="flex-1 h-11 bg-ink-12 text-white text-[13px] font-semibold rounded-xl hover:bg-black transition-colors"
+                className="flex-1 h-11 bg-ink-12 text-white text-body font-semibold rounded-xl hover:bg-black transition-colors"
               >
                 Registrar pagamento
               </button>
@@ -601,7 +601,7 @@ export default function OSDetailPage() {
                     setActionError('Erro ao gerar Pix. Verifique a chave Pix nas configurações.')
                   }
                 }}
-                className="flex-1 h-11 border border-line bg-surface text-ink-12 text-[13px] font-medium rounded-xl hover:border-ink-12 transition-colors"
+                className="flex-1 h-11 border border-line bg-surface text-ink-12 text-body font-medium rounded-xl hover:border-ink-12 transition-colors"
               >
                 Gerar Pix
               </button>
@@ -613,20 +613,20 @@ export default function OSDetailPage() {
                 ✓
               </div>
               <div>
-                <p className="text-[14px] font-semibold text-green">Pagamento confirmado</p>
+                <p className="text-section font-semibold text-green">Pagamento confirmado</p>
                 {os.nfse_numero && (
-                  <p className="text-[12px] text-ink-9 mt-0.5">NFS-e: {os.nfse_numero}</p>
+                  <p className="text-caption text-ink-9 mt-0.5">NFS-e: {os.nfse_numero}</p>
                 )}
               </div>
             </div>
           )}
           {os.status === 'aguardando_aprovacao' && (
             <div className="rounded-xl bg-accent-soft border border-accent/30 p-4">
-              <p className="text-[13px] font-semibold text-accent-deep">
+              <p className="text-body font-semibold text-accent-deep">
                 Aguardando aprovação do cliente
               </p>
               {os.token_expira_em && (
-                <p className="text-[12px] text-accent-deep/80 mt-1">
+                <p className="text-caption text-accent-deep/80 mt-1">
                   Link expira em {new Date(os.token_expira_em).toLocaleDateString('pt-BR')}
                 </p>
               )}
@@ -645,7 +645,7 @@ export default function OSDetailPage() {
                   setActionError(`Falha ao cancelar OS: ${String(err)}`)
                 }
               }}
-              className="w-full h-9 text-[12px] font-medium text-ink-7 hover:text-red border border-line bg-surface rounded-lg hover:border-red transition-colors"
+              className="w-full h-9 text-caption font-medium text-ink-7 hover:text-red border border-line bg-surface rounded-lg hover:border-red transition-colors"
             >
               Cancelar OS
             </button>
@@ -653,7 +653,7 @@ export default function OSDetailPage() {
 
           {os.status === 'cancelada' && (
             <div className="rounded-xl bg-surface-2 border border-line p-4 text-center">
-              <p className="text-[13px] font-semibold text-ink-7">OS cancelada</p>
+              <p className="text-body font-semibold text-ink-7">OS cancelada</p>
             </div>
           )}
 
@@ -686,13 +686,13 @@ function DocumentosRow({ os }: { os: OrdemServico }) {
 
   return (
     <div className="pt-3 border-t border-line-soft space-y-2">
-      <p className="text-[10px] font-semibold text-ink-7 uppercase tracking-widest">Documentos</p>
+      <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest">Documentos</p>
       <div className="flex gap-2 flex-wrap">
         <button
           onClick={() => dl('orc')}
           disabled={!hasItems || busy !== null}
           title={!hasItems ? 'Adicione pelo menos um item para gerar o orçamento' : ''}
-          className="h-9 px-3.5 text-[12px] font-medium border border-line bg-surface text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+          className="h-9 px-3.5 text-caption font-medium border border-line bg-surface text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -704,7 +704,7 @@ function DocumentosRow({ os }: { os: OrdemServico }) {
           <button
             onClick={() => dl('rec')}
             disabled={busy !== null}
-            className="h-9 px-3.5 text-[12px] font-medium border border-line bg-surface text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="h-9 px-3.5 text-caption font-medium border border-line bg-surface text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
@@ -713,7 +713,7 @@ function DocumentosRow({ os }: { os: OrdemServico }) {
           </button>
         )}
       </div>
-      {error && <p className="text-[12px] text-red">{error}</p>}
+      {error && <p className="text-caption text-red">{error}</p>}
     </div>
   )
 }
@@ -755,7 +755,7 @@ function DescontoCard({
     return (
       <button
         onClick={() => setEditing(true)}
-        className="text-[13px] font-medium text-blue hover:text-blue-deep transition-colors"
+        className="text-body font-medium text-blue hover:text-blue-deep transition-colors"
       >
         + Aplicar desconto
       </button>
@@ -765,12 +765,12 @@ function DescontoCard({
   if (!editing) {
     return (
       <div className="bg-surface border border-line rounded-xl p-3.5 flex items-center justify-between">
-        <span className="text-[12px] text-ink-7 uppercase tracking-widest font-semibold">Desconto</span>
+        <span className="text-caption text-ink-7 uppercase tracking-widest font-semibold">Desconto</span>
         <div className="flex items-center gap-3">
           <span className="font-mono font-semibold text-orange">− R$ {desconto.toFixed(2).replace('.', ',')}</span>
           <button
             onClick={() => setEditing(true)}
-            className="text-[12px] text-ink-7 hover:text-ink-12 transition-colors"
+            className="text-caption text-ink-7 hover:text-ink-12 transition-colors"
           >
             Editar
           </button>
@@ -781,7 +781,7 @@ function DescontoCard({
 
   return (
     <div className="bg-surface-2 border border-line rounded-xl p-4 space-y-2">
-      <p className="text-[10px] font-semibold text-ink-7 uppercase tracking-widest">Desconto</p>
+      <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest">Desconto</p>
       <div className="flex gap-2">
         <input
           type="number"
@@ -789,7 +789,7 @@ function DescontoCard({
           step="0.01"
           autoFocus
           placeholder="0,00"
-          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12 w-32"
+          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12 w-32"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && save()}
@@ -797,18 +797,18 @@ function DescontoCard({
         <button
           onClick={save}
           disabled={saving}
-          className="h-[38px] px-4 bg-ink-12 text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-control-lg px-4 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
         >
           {saving ? 'Salvando…' : 'Salvar'}
         </button>
         <button
           onClick={() => { setEditing(false); setValue(desconto > 0 ? desconto.toFixed(2) : ''); setError(null) }}
-          className="h-[38px] px-3 text-[12px] text-ink-7 hover:text-ink-12"
+          className="h-control-lg px-3 text-caption text-ink-7 hover:text-ink-12"
         >
           Cancelar
         </button>
       </div>
-      {error && <p className="text-[12px] text-red">{error}</p>}
+      {error && <p className="text-caption text-red">{error}</p>}
     </div>
   )
 }

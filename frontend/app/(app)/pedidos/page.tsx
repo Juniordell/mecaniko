@@ -143,12 +143,12 @@ export default function PedidosPage() {
         ))}
       </div>
 
-      {error && <p className="text-[13px] text-red mb-4">{error}</p>}
+      {error && <p className="text-body text-red mb-4">{error}</p>}
 
       {!initialized && loading && <SkeletonList rows={5} cols={3} />}
 
       {initialized && pedidos.length === 0 && (
-        <div className="text-center py-16 text-[13px] text-ink-7">
+        <div className="text-center py-16 text-body text-ink-7">
           {tab === 'abertos' ? 'Nenhum pedido aberto.' : 'Nenhum pedido no histórico.'}
         </div>
       )}
@@ -176,10 +176,10 @@ export default function PedidosPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-3 mb-1">
                     <div className="min-w-0">
-                      <p className="text-[14px] font-semibold text-ink-12 leading-tight truncate">
+                      <p className="text-section font-semibold text-ink-12 leading-tight truncate">
                         {p.peca_descricao}
                       </p>
-                      <p className="text-[12px] text-ink-7 mt-0.5">
+                      <p className="text-caption text-ink-7 mt-0.5">
                         {p.fornecedor_nome}
                         {p.fornecedor_whatsapp && (
                           <span className="font-mono"> · {p.fornecedor_whatsapp}</span>
@@ -187,13 +187,13 @@ export default function PedidosPage() {
                       </p>
                     </div>
                     <span
-                      className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badge.cls}`}
+                      className={`shrink-0 text-micro font-semibold px-2 py-0.5 rounded-full border ${badge.cls}`}
                     >
                       {badge.label}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 mt-2 text-[12px] text-ink-7 flex-wrap">
+                  <div className="flex items-center gap-3 mt-2 text-caption text-ink-7 flex-wrap">
                     {p.os_numero && (
                       <Link
                         href={`/os/${p.os_id}`}
@@ -212,14 +212,14 @@ export default function PedidosPage() {
                   </div>
 
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-line-soft flex-wrap">
-                    <span className="text-[11px] text-ink-6 mr-auto">há {timeSince(p.criado_em)}</span>
+                    <span className="text-micro text-ink-6 mr-auto">há {timeSince(p.criado_em)}</span>
 
                     {p.status === 'aguardando_envio_manual' && p.wa_link && (
                       <a
                         href={p.wa_link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
+                        className="h-7 px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
                       >
                         Abrir WhatsApp
                       </a>
@@ -229,7 +229,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'enviado_whatsapp')}
                         disabled={busy}
-                        className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
+                        className="h-7 px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50"
                       >
                         Marcar enviado
                       </button>
@@ -239,7 +239,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'concluido')}
                         disabled={busy}
-                        className="h-7 px-2.5 text-[11px] font-medium rounded-md bg-ink-12 text-white hover:bg-black transition-colors disabled:opacity-50"
+                        className="h-7 px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-black transition-colors disabled:opacity-50"
                       >
                         Marcar recebido
                       </button>
@@ -249,7 +249,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePatch(p.id, 'cancelado')}
                         disabled={busy}
-                        className="h-7 px-2.5 text-[11px] text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors disabled:opacity-50"
+                        className="h-7 px-2.5 text-micro text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors disabled:opacity-50"
                       >
                         Cancelar
                       </button>
@@ -257,7 +257,7 @@ export default function PedidosPage() {
 
                     <button
                       onClick={() => handleImprimir(p.id)}
-                      className="h-7 px-2.5 text-[11px] font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
+                      className="h-7 px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors"
                     >
                       Imprimir
                     </button>

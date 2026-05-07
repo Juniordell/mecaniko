@@ -54,7 +54,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="text-[13px] font-medium text-blue hover:text-blue-deep transition-colors flex items-center gap-1.5"
+        className="text-body font-medium text-blue hover:text-blue-deep transition-colors flex items-center gap-1.5"
       >
         + Cotar peça em fornecedor
       </button>
@@ -64,10 +64,10 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-[13px] text-ink-7">Busca em sites brasileiros via IA. Demora 5-15s.</p>
+        <p className="text-body text-ink-7">Busca em sites brasileiros via IA. Demora 5-15s.</p>
         <button
           onClick={() => { setOpen(false); setResults([]); setQuery(''); setError(null) }}
-          className="text-[12px] text-ink-7 hover:text-ink-12 transition-colors"
+          className="text-caption text-ink-7 hover:text-ink-12 transition-colors"
         >
           Fechar
         </button>
@@ -76,7 +76,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
       <div className="flex gap-2">
         <input
           type="text"
-          className="flex-1 h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all"
+          className="flex-1 h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all"
           placeholder="Ex: filtro de óleo, pastilha de freio dianteira"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -85,7 +85,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
         <button
           onClick={handleSearch}
           disabled={loading}
-          className="h-[38px] px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
         >
           {loading ? <Spinner size="sm" /> : 'Cotar'}
         </button>
@@ -107,7 +107,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-ink-12 font-medium truncate">{result.part_description}</p>
-                    <p className="text-ink-7 text-[12px]">{result.supplier_name}</p>
+                    <p className="text-ink-7 text-caption">{result.supplier_name}</p>
                   </div>
                   <p className="font-mono font-semibold text-ink-12 shrink-0">
                     {fmtBRL(result.price)}
@@ -165,7 +165,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
 function PedidoStatusRow({ status }: { status: PedirPecaResponse }) {
   if (status.status === 'enviado_whatsapp') {
     return (
-      <p className="text-[12px] text-green flex items-center gap-1.5 pt-1">
+      <p className="text-caption text-green flex items-center gap-1.5 pt-1">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="20 6 9 17 4 12" />
         </svg>
@@ -179,13 +179,13 @@ function PedidoStatusRow({ status }: { status: PedirPecaResponse }) {
         href={status.wa_link}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-[12px] text-blue underline pt-1 inline-flex items-center gap-1.5"
+        className="text-caption text-blue underline pt-1 inline-flex items-center gap-1.5"
       >
         Abrir WhatsApp pra enviar manualmente →
       </a>
     )
   }
-  return <p className="text-[12px] text-ink-7 pt-1">Pedido registrado. Envie pro fornecedor manualmente.</p>
+  return <p className="text-caption text-ink-7 pt-1">Pedido registrado. Envie pro fornecedor manualmente.</p>
 }
 
 function PedirModal({
@@ -240,21 +240,21 @@ function PedirModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div>
-          <h2 className="text-[15px] font-semibold text-ink-12">Pedir peça</h2>
-          <p className="text-[12px] text-ink-7 mt-0.5">{target.supplier_name} · {fmtBRL(target.price)}</p>
+          <h2 className="text-lead font-semibold text-ink-12">Pedir peça</h2>
+          <p className="text-caption text-ink-7 mt-0.5">{target.supplier_name} · {fmtBRL(target.price)}</p>
         </div>
 
-        <div className="bg-surface-2 rounded-lg p-3 text-[13px] text-ink-9">
+        <div className="bg-surface-2 rounded-lg p-3 text-body text-ink-9">
           {target.part_description}
         </div>
 
         <div className="space-y-3">
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-ink-12 uppercase tracking-wide">Quantidade</label>
+            <label className="text-micro font-semibold text-ink-12 uppercase tracking-wide">Quantidade</label>
             <input
               type="number"
               min="1"
-              className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12 w-24"
+              className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12 w-24"
               value={quantidade}
               onChange={(e) => setQuantidade(e.target.value)}
             />
@@ -262,9 +262,9 @@ function PedirModal({
 
           {fornecedores.length > 0 && (
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold text-ink-12 uppercase tracking-wide">Fornecedor cadastrado</label>
+              <label className="text-micro font-semibold text-ink-12 uppercase tracking-wide">Fornecedor cadastrado</label>
               <select
-                className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+                className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
                 value={fornecedorId ?? ''}
                 onChange={(e) => {
                   const id = e.target.value || null
@@ -287,22 +287,22 @@ function PedirModal({
           )}
 
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-ink-12 uppercase tracking-wide">WhatsApp do fornecedor</label>
+            <label className="text-micro font-semibold text-ink-12 uppercase tracking-wide">WhatsApp do fornecedor</label>
             <input
               type="tel"
               placeholder="+5511999999999"
-              className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+              className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               disabled={!!fornecedorId}
             />
             {!whatsapp && (
-              <p className="text-[11px] text-ink-6">Sem WhatsApp, o pedido só fica registrado.</p>
+              <p className="text-micro text-ink-6">Sem WhatsApp, o pedido só fica registrado.</p>
             )}
           </div>
 
           {!fornecedorId && whatsapp && (
-            <label className="flex items-center gap-2 text-[12px] text-ink-9 cursor-pointer">
+            <label className="flex items-center gap-2 text-caption text-ink-9 cursor-pointer">
               <input
                 type="checkbox"
                 checked={salvar}
@@ -314,20 +314,20 @@ function PedirModal({
           )}
         </div>
 
-        {error && <p className="text-[12px] text-red">{error}</p>}
+        {error && <p className="text-caption text-red">{error}</p>}
 
         <div className="flex justify-end gap-2 pt-2">
           <button
             onClick={onClose}
             disabled={sending}
-            className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50"
+            className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             onClick={submit}
             disabled={sending}
-            className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+            className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
           >
             {sending ? 'Enviando…' : 'Enviar pedido'}
           </button>

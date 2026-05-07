@@ -45,7 +45,7 @@ export default function NovaOSPage() {
     }
   }
 
-  const inputCls = 'h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
+  const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
 
   return (
     <div className="p-4 md:p-7 max-w-2xl">
@@ -60,15 +60,15 @@ export default function NovaOSPage() {
       </button>
 
       <div className="mb-6">
-        <h1 className="text-[22px] font-bold text-ink-12 tracking-tight">Nova Ordem de Serviço</h1>
-        <p className="text-[13px] text-ink-7 mt-1">Preencha os dados do cliente e do veículo. Você adiciona itens depois.</p>
+        <h1 className="text-h1 font-bold text-ink-12 tracking-tight">Nova Ordem de Serviço</h1>
+        <p className="text-body text-ink-7 mt-1">Preencha os dados do cliente e do veículo. Você adiciona itens depois.</p>
       </div>
 
       <form onSubmit={submit}>
         <div className="bg-surface border border-line rounded-lg p-6 md:p-7 space-y-4">
 
           {/* Cliente */}
-          <div className="text-[11px] font-semibold text-ink-7 uppercase tracking-wider mb-1">Cliente</div>
+          <div className="text-micro font-semibold text-ink-7 uppercase tracking-wider mb-1">Cliente</div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-semibold text-ink-12">
@@ -85,7 +85,7 @@ export default function NovaOSPage() {
           <hr className="border-line-soft" />
 
           {/* Veículo */}
-          <div className="text-[11px] font-semibold text-ink-7 uppercase tracking-wider mb-1 mt-1">Veículo</div>
+          <div className="text-micro font-semibold text-ink-7 uppercase tracking-wider mb-1 mt-1">Veículo</div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-ink-12">Placa</label>
             <input
@@ -95,7 +95,7 @@ export default function NovaOSPage() {
               onChange={set('placa')}
               required
             />
-            <span className="text-[11px] text-ink-7">Mercosul ou padrão antigo. A marca/modelo é preenchida automaticamente.</span>
+            <span className="text-micro text-ink-7">Mercosul ou padrão antigo. A marca/modelo é preenchida automaticamente.</span>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -139,7 +139,7 @@ export default function NovaOSPage() {
           <hr className="border-line-soft" />
 
           {/* Diagnóstico inicial */}
-          <div className="text-[11px] font-semibold text-ink-7 uppercase tracking-wider mb-1 mt-1">Diagnóstico inicial</div>
+          <div className="text-micro font-semibold text-ink-7 uppercase tracking-wider mb-1 mt-1">Diagnóstico inicial</div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-ink-12">Descrição do que o cliente relatou</label>
             <textarea
@@ -153,10 +153,10 @@ export default function NovaOSPage() {
           {error && <p className="text-xs text-red">{error}</p>}
 
           <div className="flex items-center gap-2 justify-end pt-2 border-t border-line-soft">
-            <button type="button" onClick={() => router.back()} className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors">
+            <button type="button" onClick={() => router.back()} className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors">
               Cancelar
             </button>
-            <button type="submit" disabled={loading} className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
+            <button type="submit" disabled={loading} className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50">
               {loading ? 'Criando…' : 'Criar OS →'}
             </button>
           </div>

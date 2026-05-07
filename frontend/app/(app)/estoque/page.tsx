@@ -121,7 +121,7 @@ export default function EstoquePage() {
         </select>
       </div>
 
-      {error && <p className="text-[13px] text-red mb-4">Erro: {error}</p>}
+      {error && <p className="text-body text-red mb-4">Erro: {error}</p>}
 
       {showForm && (
         <PecaForm
@@ -219,7 +219,7 @@ export default function EstoquePage() {
                 <button
                   onClick={() => adjust(p, -1)}
                   disabled={busyId === p.id || p.quantidade === 0}
-                  className="h-7 w-7 text-[12px] font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
+                  className="h-7 w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
                   title="Diminuir"
                 >
                   −
@@ -227,14 +227,14 @@ export default function EstoquePage() {
                 <button
                   onClick={() => adjust(p, 1)}
                   disabled={busyId === p.id}
-                  className="h-7 w-7 text-[12px] font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
+                  className="h-7 w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
                   title="Adicionar"
                 >
                   +
                 </button>
                 <button
                   onClick={() => { setEditing(p); setShowForm(true) }}
-                  className="h-7 px-2 text-[11px] text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
+                  className="h-7 px-2 text-micro text-ink-7 rounded-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
                 >
                   Editar
                 </button>
@@ -319,7 +319,7 @@ function PecaForm({
       onSubmit={submit}
       className="bg-surface border border-line rounded-lg p-4 mb-4 space-y-3"
     >
-      <p className="text-[11px] font-semibold text-ink-7 uppercase tracking-widest">
+      <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">
         {isEdit ? 'Editar peça' : 'Nova peça'}
       </p>
       <div className="grid grid-cols-1 md:grid-cols-[2fr_120px_140px_120px] gap-3">
@@ -328,25 +328,25 @@ function PecaForm({
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           placeholder="Descrição (ex: Filtro de óleo)"
-          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
           required
         />
         <input
           value={sku}
           onChange={(e) => setSku(e.target.value)}
           placeholder="SKU"
-          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 font-mono uppercase focus:outline-none focus:border-ink-12"
+          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 font-mono uppercase focus:outline-none focus:border-ink-12"
         />
         <input
           value={marca}
           onChange={(e) => setMarca(e.target.value)}
           placeholder="Marca (Bosch, MANN…)"
-          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
         />
         <select
           value={categoria}
           onChange={(e) => setCategoria(e.target.value as PecaCategoria | '')}
-          className="h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
         >
           <option value="">Categoria</option>
           {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
@@ -357,28 +357,28 @@ function PecaForm({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {!isEdit && (
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] text-ink-7">Estoque inicial</label>
+            <label className="text-micro text-ink-7">Estoque inicial</label>
             <input
               type="number"
               min="0"
               value={quantidade}
               onChange={(e) => setQuantidade(e.target.value)}
-              className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+              className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
             />
           </div>
         )}
         <div className="flex flex-col gap-1">
-          <label className="text-[11px] text-ink-7">Mínimo (alerta)</label>
+          <label className="text-micro text-ink-7">Mínimo (alerta)</label>
           <input
             type="number"
             min="0"
             value={quantidadeMinima}
             onChange={(e) => setQuantidadeMinima(e.target.value)}
-            className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+            className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-[11px] text-ink-7">Valor de compra (R$)</label>
+          <label className="text-micro text-ink-7">Valor de compra (R$)</label>
           <input
             type="number"
             min="0"
@@ -386,11 +386,11 @@ function PecaForm({
             value={valorCompra ?? ''}
             onChange={(e) => setValorCompra(e.target.value)}
             placeholder="0,00"
-            className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+            className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-[11px] text-ink-7">Valor de venda (R$)</label>
+          <label className="text-micro text-ink-7">Valor de venda (R$)</label>
           <input
             type="number"
             min="0"
@@ -398,23 +398,23 @@ function PecaForm({
             value={valorVenda ?? ''}
             onChange={(e) => setValorVenda(e.target.value)}
             placeholder="0,00"
-            className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+            className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
           />
         </div>
       </div>
-      {error && <p className="text-[12px] text-red">{error}</p>}
+      {error && <p className="text-caption text-red">{error}</p>}
       <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={onCancel}
-          className="h-9 px-4 border border-line bg-surface text-[13px] font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
+          className="h-9 px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="h-9 px-4 bg-ink-12 text-white text-[13px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-9 px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
         >
           {saving ? 'Salvando…' : isEdit ? 'Salvar' : 'Adicionar'}
         </button>

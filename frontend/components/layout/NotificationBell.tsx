@@ -62,27 +62,27 @@ export function NotificationBell() {
           className="absolute top-full mt-1.5 right-0 w-72 bg-surface border border-line rounded-xl shadow-lg overflow-hidden z-50"
         >
           <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
-            <p className="text-[13px] font-semibold text-ink-12">Próximos retornos</p>
+            <p className="text-body font-semibold text-ink-12">Próximos retornos</p>
             {urgentCount > 0 && (
-              <span className="text-[11px] text-accent-deep font-medium">{urgentCount} em breve</span>
+              <span className="text-micro text-accent-deep font-medium">{urgentCount} em breve</span>
             )}
           </div>
 
           {loading ? (
-            <div className="px-4 py-4 text-[12px] text-ink-7">Carregando…</div>
+            <div className="px-4 py-4 text-caption text-ink-7">Carregando…</div>
           ) : deduped.length === 0 ? (
             <div className="px-4 py-5 text-center">
-              <p className="text-[12px] text-ink-7">Nenhum retorno agendado</p>
+              <p className="text-caption text-ink-7">Nenhum retorno agendado</p>
             </div>
           ) : (
             <div className="divide-y divide-line-soft max-h-64 overflow-y-auto">
               {deduped.map((r, i) => (
                 <div key={i} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[13px] text-ink-12 font-medium truncate">{r.cliente_nome}</p>
-                    <p className="text-[11px] text-ink-6 truncate">{r.veiculo_descricao}</p>
+                    <p className="text-body text-ink-12 font-medium truncate">{r.cliente_nome}</p>
+                    <p className="text-micro text-ink-6 truncate">{r.veiculo_descricao}</p>
                   </div>
-                  <span className={`shrink-0 text-[12px] font-mono font-semibold ${urgencyClass(r.dias_restantes)}`}>
+                  <span className={`shrink-0 text-caption font-mono font-semibold ${urgencyClass(r.dias_restantes)}`}>
                     {r.dias_restantes}d
                   </span>
                 </div>

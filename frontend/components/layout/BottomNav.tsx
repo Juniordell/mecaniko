@@ -138,7 +138,7 @@ export function BottomNav() {
               )}
               <Icon active={active} />
               <span
-                className={`text-[10px] font-medium leading-tight ${
+                className={`text-meta font-medium leading-tight ${
                   active ? 'text-ink-12' : 'text-ink-7'
                 }`}
               >

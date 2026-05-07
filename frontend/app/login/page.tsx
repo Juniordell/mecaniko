@@ -73,7 +73,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="text-[13px] text-ink-7 mt-6 text-center">
+          <p className="text-body text-ink-7 mt-6 text-center">
             Não tem conta?{' '}
             <Link href="/cadastro" className="text-ink-12 font-semibold hover:underline">
               Criar conta

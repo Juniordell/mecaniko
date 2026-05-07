@@ -9,7 +9,7 @@ import { Spinner } from '@/components/primitives/Spinner'
 import { fmtPhone, fmtBRshort } from '@/components/primitives/Design'
 import type { ClienteDetalhe, OrdemServico } from '@/lib/types'
 
-const inputCls = 'h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
+const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-6 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
 
 export default function ClienteDetailPage() {
   const params = useParams()
@@ -40,18 +40,18 @@ export default function ClienteDetailPage() {
     <div className="p-4 md:p-7 max-w-2xl space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <div className="w-12 h-12 rounded-full bg-ink-12 text-white flex items-center justify-center text-[15px] font-semibold flex-shrink-0">
+        <div className="w-12 h-12 rounded-full bg-ink-12 text-white flex items-center justify-center text-lead font-semibold flex-shrink-0">
           {initials}
         </div>
         <div>
-          <h1 className="text-[22px] font-bold text-ink-12 tracking-tight">{cliente.nome}</h1>
-          <p className="text-[13px] text-ink-7 font-mono">{fmtPhone(cliente.telefone)}</p>
+          <h1 className="text-h1 font-bold text-ink-12 tracking-tight">{cliente.nome}</h1>
+          <p className="text-body text-ink-7 font-mono">{fmtPhone(cliente.telefone)}</p>
         </div>
       </div>
 
       {/* Dados */}
       <div className="bg-surface border border-line rounded-lg p-6">
-        <div className="text-[14px] font-semibold text-ink-12 mb-4">Dados do cliente</div>
+        <div className="text-section font-semibold text-ink-12 mb-4">Dados do cliente</div>
         <div className="space-y-4">
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-ink-12">Nome</label>
@@ -100,11 +100,11 @@ function VeiculosCard({
   return (
     <div className="bg-surface border border-line rounded-lg p-6">
       <div className="flex items-center justify-between mb-4">
-        <div className="text-[14px] font-semibold text-ink-12">Veículos</div>
+        <div className="text-section font-semibold text-ink-12">Veículos</div>
         {!showForm && (
           <button
             onClick={() => setShowForm(true)}
-            className="text-[12px] font-medium text-blue hover:text-blue-deep"
+            className="text-caption font-medium text-blue hover:text-blue-deep"
           >
             + Veículo
           </button>
@@ -124,9 +124,9 @@ function VeiculosCard({
                 className="w-full p-4 text-left hover:bg-surface transition-colors"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[13px] font-semibold text-ink-12 tracking-wider">{v.placa}</span>
+                  <span className="font-mono text-body font-semibold text-ink-12 tracking-wider">{v.placa}</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-[12px] text-ink-7">{v.total_os} OS</span>
+                    <span className="text-caption text-ink-7">{v.total_os} OS</span>
                     <svg
                       width="11"
                       height="11"
@@ -141,20 +141,20 @@ function VeiculosCard({
                     </svg>
                   </div>
                 </div>
-                <p className="text-[13px] text-ink-9">{v.marca} {v.modelo} · {v.ano}</p>
-                <p className="text-[12px] text-ink-7 mt-1">Última visita: {v.ultima_visita ?? 'Nunca'}</p>
+                <p className="text-body text-ink-9">{v.marca} {v.modelo} · {v.ano}</p>
+                <p className="text-caption text-ink-7 mt-1">Última visita: {v.ultima_visita ?? 'Nunca'}</p>
               </button>
               {isOpen && veiculoOs.length > 0 && (
                 <VeiculoHistorico osList={veiculoOs.slice(0, 5)} />
               )}
               {isOpen && veiculoOs.length === 0 && (
-                <div className="px-4 pb-4 text-[12px] text-ink-7">Nenhuma OS para este veículo ainda.</div>
+                <div className="px-4 pb-4 text-caption text-ink-7">Nenhuma OS para este veículo ainda.</div>
               )}
             </div>
           )
         })}
         {cliente.veiculos.length === 0 && !showForm && (
-          <p className="text-[13px] text-ink-7 text-center py-4">Nenhum veículo.</p>
+          <p className="text-body text-ink-7 text-center py-4">Nenhum veículo.</p>
         )}
 
         {showForm && (
@@ -204,19 +204,19 @@ function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
     <div className="px-4 pb-4 pt-1 space-y-3">
       {warrantyActive.length > 0 && (
         <div className="rounded-md bg-green-soft border border-green/20 px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-green-deep mb-1.5">
+          <p className="text-meta font-semibold uppercase tracking-widest text-green-deep mb-1.5">
             Garantia ativa
           </p>
           <div className="space-y-1">
             {warrantyActive.map((w, i) => (
-              <p key={i} className="text-[12px] text-green-deep">
+              <p key={i} className="text-caption text-green-deep">
                 {w.descricao} (OS {w.os}) — até {w.validUntil.toLocaleDateString('pt-BR')}
               </p>
             ))}
           </div>
         </div>
       )}
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-7">Histórico</p>
+      <p className="text-meta font-semibold uppercase tracking-widest text-ink-7">Histórico</p>
       <div className="space-y-2">
         {osList.map((o) => (
           <Link
@@ -225,15 +225,15 @@ function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
             className="block bg-surface border border-line-soft rounded-md p-3 hover:border-line transition-colors"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11.5px] font-semibold text-ink-9">{o.numero}</span>
-              <span className="text-[11px] text-ink-7">{fmtDate(o.criado_em)}</span>
+              <span className="font-mono text-micro font-semibold text-ink-9">{o.numero}</span>
+              <span className="text-micro text-ink-7">{fmtDate(o.criado_em)}</span>
             </div>
-            <p className="text-[12.5px] text-ink-12 mt-1 truncate">
+            <p className="text-caption text-ink-12 mt-1 truncate">
               {o.descricao_estruturada ?? <span className="italic text-ink-6">Sem descrição</span>}
             </p>
             <div className="flex items-center justify-between mt-1.5">
-              <span className="text-[11px] text-ink-7">{STATUS_LABEL[o.status] ?? o.status}</span>
-              <span className="font-mono text-[12px] font-semibold text-ink-12">
+              <span className="text-micro text-ink-7">{STATUS_LABEL[o.status] ?? o.status}</span>
+              <span className="font-mono text-caption font-semibold text-ink-12">
                 {fmtBRshort(Number(o.total))}
               </span>
             </div>
@@ -287,13 +287,13 @@ function NewVeiculoForm({
       onSubmit={submit}
       className="bg-surface-2 border border-line rounded-md p-4 space-y-3"
     >
-      <p className="text-[11px] font-semibold text-ink-7 uppercase tracking-widest">Novo veículo</p>
+      <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">Novo veículo</p>
       <div className="grid grid-cols-2 gap-2">
         <input
           value={placa}
           onChange={(e) => setPlaca(e.target.value)}
           placeholder="ABC-1234"
-          className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 font-mono uppercase tracking-wider"
+          className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 font-mono uppercase tracking-wider"
           required
         />
         <input
@@ -303,43 +303,43 @@ function NewVeiculoForm({
           min="1950"
           max="2030"
           placeholder="Ano"
-          className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
+          className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
           required
         />
         <input
           value={marca}
           onChange={(e) => setMarca(e.target.value)}
           placeholder="Marca"
-          className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
+          className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
           required
         />
         <input
           value={modelo}
           onChange={(e) => setModelo(e.target.value)}
           placeholder="Modelo"
-          className="h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
+          className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
           required
         />
         <input
           value={cor}
           onChange={(e) => setCor(e.target.value)}
           placeholder="Cor (opcional)"
-          className="col-span-2 h-[36px] px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
+          className="col-span-2 h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
         />
       </div>
-      {error && <p className="text-[12px] text-red">{error}</p>}
+      {error && <p className="text-caption text-red">{error}</p>}
       <div className="flex gap-2 justify-end">
         <button
           type="button"
           onClick={onCancel}
-          className="h-8 px-3 text-[12px] text-ink-7 hover:text-ink-12"
+          className="h-8 px-3 text-caption text-ink-7 hover:text-ink-12"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="h-8 px-3 bg-ink-12 text-white text-[12px] font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
+          className="h-8 px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-black transition-colors disabled:opacity-50"
         >
           {saving ? 'Salvando…' : 'Salvar'}
         </button>
