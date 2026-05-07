@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { getCliente, updateCliente, criarVeiculo, getOSList } from '@/lib/api'
+import { updateCliente, criarVeiculo } from '@/lib/api'
+import { useCliente, useOSList, mutateOSList } from '@/lib/cache'
 import { Spinner } from '@/components/primitives/Spinner'
 import { fmtPhone, fmtBRshort } from '@/components/primitives/Design'
 import type { ClienteDetalhe, OrdemServico } from '@/lib/types'
@@ -15,29 +16,17 @@ export default function ClienteDetailPage() {
   const router = useRouter()
   const id = params.id as string
 
-  const [cliente, setCliente] = useState<ClienteDetalhe | null>(null)
-  const [allOs, setAllOs] = useState<OrdemServico[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    Promise.all([
-      getCliente(id),
-      getOSList().catch(() => [] as OrdemServico[]),
-    ])
-      .then(([c, os]) => {
-        setCliente(c)
-        setAllOs(os)
-      })
-      .catch((e) => setError(String(e)))
-      .finally(() => setLoading(false))
-  }, [id])
+  const { data: cliente, isLoading, error: loadError, mutate: mutateThis } = useCliente(id)
+  const { data: allOs = [] } = useOSList()
+  const loading = isLoading
+  const error = loadError ? String(loadError) : null
 
   const handleBlur = async (field: 'nome' | 'telefone' | 'email', value: string) => {
     if (!cliente) return
     try {
-      const updated = await updateCliente(id, { [field]: value })
-      setCliente(updated)
+      await updateCliente(id, { [field]: value })
+      // Refresh the cliente cache so the form picks up the canonical value
+      void mutateThis()
     } catch { /* silent */ }
   }
 
@@ -84,7 +73,13 @@ export default function ClienteDetailPage() {
         cliente={cliente}
         allOs={allOs}
         onAdded={(v) =>
-          setCliente({ ...cliente, veiculos: [...cliente.veiculos, { ...v, total_os: 0, ultima_visita: null }] })
+          // Optimistic update + revalidate from server. mutateOSList ensures
+          // any other page watching the OS list refreshes too.
+          void mutateThis({
+            ...cliente,
+            veiculos: [...cliente.veiculos, { ...v, total_os: 0, ultima_visita: null }],
+          }, { revalidate: true })
+          void mutateOSList()
         }
       />
     </div>

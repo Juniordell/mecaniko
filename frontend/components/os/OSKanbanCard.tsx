@@ -2,22 +2,12 @@
 
 import type { OrdemServico } from '@/lib/types'
 import { Avatar, Icon, fmtBRshort } from '@/components/primitives/Design'
-
-const formatPlaca = (placa: string | null) => {
-  if (!placa) return ''
-  const clean = placa.replace(/[-\s]/g, '')
-  if (clean.length === 7) return `${clean.slice(0, 3)}-${clean.slice(3)}`
-  return clean
-}
-
-const timeSince = (date: string) => {
-  const diff = Date.now() - new Date(date).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 60) return `${mins}min`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h`
-  return `${Math.floor(hours / 24)}d`
-}
+import {
+  formatPlaca,
+  timeSince,
+  priorityFor,
+  tipoServicoColor,
+} from '@/lib/os-format'
 
 interface Props {
   os: OrdemServico
@@ -36,30 +26,14 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
   const showProgress = os.status === 'em_andamento'
   const progressPct = 60
 
-  // Priority heuristic: aguardando_aprovacao=hi, em_andamento=md, else=lo
-  const priority =
-    os.status === 'aguardando_aprovacao'
-      ? 'hi'
-      : os.status === 'em_andamento'
-      ? 'md'
-      : 'lo'
+  const priority = priorityFor(os.status)
 
   let alert: { text: string; tone: 'amber' | 'red' } | null = null
   if (os.status === 'rascunho') alert = { text: 'Aguardando aprovação', tone: 'amber' }
   else if (os.status === 'aguardando_aprovacao')
     alert = { text: 'Aguardando aprovação', tone: 'amber' }
 
-  // Map tipo_servico to a tag color
-  const tagColor: Record<string, string> = {
-    motor: 'orange',
-    freios: 'red',
-    suspensao: 'violet',
-    eletrica: 'amber',
-    revisao: 'blue',
-    manutencao_preventiva: 'green',
-    manutencao_corretiva: 'orange',
-  }
-  const serviceTag = os.tipo_servico ? tagColor[os.tipo_servico] ?? 'mute' : null
+  const serviceTag = os.tipo_servico ? tipoServicoColor(os.tipo_servico) : null
 
   return (
     <div

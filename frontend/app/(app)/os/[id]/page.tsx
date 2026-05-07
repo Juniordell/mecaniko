@@ -19,6 +19,7 @@ import {
   getLembretes,
   cancelLembrete,
 } from '@/lib/api'
+import { mutateOSList, mutateDashboard } from '@/lib/cache'
 import { StatusBadge } from '@/components/os/StatusBadge'
 import { FotoUpload } from '@/components/os/FotoUpload'
 import { VozUpload } from '@/components/os/VozUpload'
@@ -82,6 +83,11 @@ export default function OSDetailPage() {
   const fetchOS = async () => {
     try {
       setOS(await getOS(id))
+      // Any state change here also affects the cached OS list (status,
+      // totals, items) — invalidate so /os, sidebar counts, /notas pick up.
+      // Dashboard pipeline R$ changes too when an OS moves between buckets.
+      void mutateOSList()
+      void mutateDashboard()
     } catch (err) {
       setError(String(err))
     }

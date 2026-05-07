@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { getDashboard, getOSList } from '@/lib/api'
+import { useDashboard, useOSList } from '@/lib/cache'
 import { Spinner } from '@/components/primitives/Spinner'
 import { SkeletonKpiGrid } from '@/components/primitives/Skeleton'
 import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort } from '@/components/primitives/Design'
@@ -88,20 +87,11 @@ function buildActivity(orders: OrdemServico[]): ActivityEvent[] {
 }
 
 export default function DashboardPage() {
-  const [data, setData] = useState<DashboardResponse | null>(null)
-  const [orders, setOrders] = useState<OrdemServico[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    Promise.all([getDashboard(), getOSList()])
-      .then(([d, os]) => {
-        setData(d)
-        setOrders(os)
-      })
-      .catch((e) => setError(String(e)))
-      .finally(() => setLoading(false))
-  }, [])
+  const { data, error: dashError, isLoading: dashLoading } = useDashboard()
+  const { data: orderData } = useOSList()
+  const orders = orderData ?? []
+  const loading = dashLoading
+  const error = dashError ? String(dashError) : null
 
   if (loading)
     return (

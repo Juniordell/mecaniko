@@ -1,19 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { CommandSearch } from '@/components/layout/CommandSearch'
 import { NotificationBell } from '@/components/layout/NotificationBell'
-import {
-  getMe,
-  getOSList,
-  getClientes,
-  getAllPedidos,
-  type OficinaMeResponse,
-} from '@/lib/api'
+import { useMe, useOSList, useClientes, usePedidos } from '@/lib/cache'
 import { useHealth, type HealthState } from '@/hooks/useHealth'
 
 const PAGE_LABELS: Record<string, string> = {
@@ -63,37 +57,34 @@ function DesktopCrumb({
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
-  const [me, setMe] = useState<OficinaMeResponse | null>(null)
-  const [counts, setCounts] = useState<{ os?: number; pedidos?: number; clientes?: number }>({})
   const { state: healthState } = useHealth()
 
+  // Auth gate before any hook does its first fetch
   useEffect(() => {
     if (typeof window === 'undefined') return
     if (!localStorage.getItem('mecaniko_api_key')) {
       router.push('/login')
-      return
     }
-    getMe()
-      .then(setMe)
-      .catch(() => { /* keep placeholder */ })
-
-    Promise.all([
-      getOSList().catch(() => []),
-      getClientes().catch(() => []),
-      getAllPedidos(true).catch(() => []),
-    ]).then(([os, clientes, pedidos]) => {
-      const openOs = os.filter((o) =>
-        o.status === 'rascunho' ||
-        o.status === 'em_andamento' ||
-        o.status === 'aguardando_aprovacao' ||
-        o.status === 'aprovada',
-      ).length
-      const openPedidos = pedidos.filter((p) =>
-        p.status === 'aguardando_envio_manual' || p.status === 'enviado_whatsapp',
-      ).length
-      setCounts({ os: openOs, pedidos: openPedidos, clientes: clientes.length })
-    })
   }, [router])
+
+  // Shared cached fetches — every page component reuses these via SWR keys
+  const { data: me } = useMe()
+  const { data: os } = useOSList()
+  const { data: clientes } = useClientes()
+  const { data: pedidos } = usePedidos(true)
+
+  const counts = {
+    os: (os ?? []).filter((o) =>
+      o.status === 'rascunho' ||
+      o.status === 'em_andamento' ||
+      o.status === 'aguardando_aprovacao' ||
+      o.status === 'aprovada',
+    ).length,
+    pedidos: (pedidos ?? []).filter((p) =>
+      p.status === 'aguardando_envio_manual' || p.status === 'enviado_whatsapp',
+    ).length,
+    clientes: (clientes ?? []).length,
+  }
 
   function handleLogout() {
     localStorage.removeItem('mecaniko_api_key')

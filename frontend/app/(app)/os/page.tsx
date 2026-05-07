@@ -3,21 +3,22 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { OrdemServico, OSStatus } from '@/lib/types'
-import { getOSList } from '@/lib/api'
+import { useOSList } from '@/lib/cache'
 import { OSCard } from '@/components/os/OSCard'
 import { Spinner } from '@/components/primitives/Spinner'
 import { SkeletonBoard, SkeletonList } from '@/components/primitives/Skeleton'
 import { KanbanBoard } from '@/components/os/KanbanBoard'
 import { OSDrawer } from '@/components/os/OSDrawer'
 import { Icon, StatusBadgeNew, fmtBR, fmtBRshort } from '@/components/primitives/Design'
+import { priorityFor, priorityColor } from '@/lib/os-format'
 
 const VIEW_KEY = 'mecaniko_os_view'
 type View = 'board' | 'list'
 
 export default function OSListPage() {
-  const [orders, setOrders] = useState<OrdemServico[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data: orders = [], isLoading, error: loadError } = useOSList()
+  const loading = isLoading
+  const error = loadError ? String(loadError) : null
   const [view, setView] = useState<View>('board')
   const [search, setSearch] = useState('')
   const [drawerOS, setDrawerOS] = useState<OrdemServico | null>(null)
@@ -39,13 +40,6 @@ export default function OSListPage() {
       localStorage.setItem(VIEW_KEY, view)
     }
   }, [view])
-
-  useEffect(() => {
-    getOSList()
-      .then(setOrders)
-      .catch((e) => setError(String(e)))
-      .finally(() => setLoading(false))
-  }, [])
 
   const matchesSearch = (o: OrdemServico) => {
     if (!search.trim()) return true
@@ -254,18 +248,8 @@ export default function OSListPage() {
                   <span style={{ textAlign: 'right' }}>Valor</span>
                 </div>
                 {filtered.map((o) => {
-                  const priority =
-                    o.status === 'aguardando_aprovacao'
-                      ? 'hi'
-                      : o.status === 'em_andamento'
-                      ? 'md'
-                      : 'lo'
-                  const priorityColor =
-                    priority === 'hi'
-                      ? 'var(--red)'
-                      : priority === 'md'
-                      ? 'var(--accent)'
-                      : 'var(--ink-4)'
+                  const priority = priorityFor(o.status)
+                  const colorVar = priorityColor(priority)
                   return (
                     <Link
                       key={o.id}
@@ -325,7 +309,7 @@ export default function OSListPage() {
                             width: 8,
                             height: 8,
                             borderRadius: '50%',
-                            background: priorityColor,
+                            background: colorVar,
                           }}
                         />
                       </span>

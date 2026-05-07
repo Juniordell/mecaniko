@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
-import { getOSList, downloadReciboPdf } from '@/lib/api'
+import { downloadReciboPdf } from '@/lib/api'
+import { useOSList } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { fmtBR } from '@/components/primitives/Design'
 import type { OrdemServico } from '@/lib/types'
@@ -17,17 +18,11 @@ const fmtDate = (iso: string | null) => {
 }
 
 export default function NotasPage() {
-  const [orders, setOrders] = useState<OrdemServico[]>([])
-  const [loading, setLoading] = useState(true)
+  const { data: orders = [], isLoading, error: loadError } = useOSList()
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
-
-  useEffect(() => {
-    getOSList()
-      .then(setOrders)
-      .catch((e) => setError(String(e)))
-      .finally(() => setLoading(false))
-  }, [])
+  const loading = isLoading
+  const finalError = error ?? (loadError ? String(loadError) : null)
 
   const pagas = orders.filter((o) => o.status === 'pago')
   const totalArrecadado = pagas.reduce((s, o) => s + Number(o.total), 0)
@@ -57,7 +52,7 @@ export default function NotasPage() {
         </div>
       </div>
 
-      {error && <p className="text-[13px] text-red-500 mb-4">Erro: {error}</p>}
+      {finalError && <p className="text-[13px] text-red-500 mb-4">Erro: {finalError}</p>}
 
       {loading && <SkeletonList rows={5} cols={6} />}
 

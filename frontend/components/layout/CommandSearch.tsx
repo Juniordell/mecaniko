@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { getOSList, getClientes } from '@/lib/api'
-import type { OrdemServico, ClienteListItem } from '@/lib/types'
+import { useOSList, useClientes } from '@/lib/cache'
 import { fmtPhone } from '@/components/primitives/Design'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -20,23 +19,13 @@ export function CommandSearch() {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const [os, setOs] = useState<OrdemServico[]>([])
-  const [clientes, setClientes] = useState<ClienteListItem[]>([])
-  const [loading, setLoading] = useState(false)
+  // Cached fetches — AppLayout already populates these on mount, so the
+  // command palette is instantly searchable on focus.
+  const { data: os = [], isLoading: osLoading } = useOSList()
+  const { data: clientes = [], isLoading: cliLoading } = useClientes()
+  const loading = osLoading || cliLoading
   const inputRef = useRef<HTMLInputElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-
-  const loadData = async () => {
-    if (os.length > 0 || loading) return
-    setLoading(true)
-    try {
-      const [osList, clientesList] = await Promise.all([getOSList(), getClientes()])
-      setOs(osList)
-      setClientes(clientesList)
-    } catch { /* silent */ } finally {
-      setLoading(false)
-    }
-  }
 
   const q = query.toLowerCase().trim()
 
@@ -90,7 +79,7 @@ export function CommandSearch() {
           placeholder="Buscar OS, cliente, placa, peça…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => { setOpen(true); loadData() }}
+          onFocus={() => setOpen(true)}
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
         />
         {query ? (

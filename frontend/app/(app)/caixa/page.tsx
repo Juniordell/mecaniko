@@ -1,15 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import {
-  listarDespesas,
-  criarDespesa,
-  deletarDespesa,
-  getDashboard,
-} from '@/lib/api'
+import { useState } from 'react'
+import { criarDespesa, deletarDespesa } from '@/lib/api'
+import { useDashboard, useDespesas, mutateDespesas } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { fmtBR, fmtBRshort, Icon } from '@/components/primitives/Design'
-import type { Despesa, DespesaCategoria, DashboardResponse } from '@/lib/types'
+import type { DespesaCategoria } from '@/lib/types'
 
 const CATEGORIA_LABELS: Record<DespesaCategoria, string> = {
   fornecedor: 'Fornecedor',
@@ -31,26 +27,12 @@ const fmtDate = (iso: string) =>
   })
 
 export default function CaixaPage() {
-  const [despesas, setDespesas] = useState<Despesa[]>([])
-  const [dash, setDash] = useState<DashboardResponse | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: despesas = [], isLoading } = useDespesas(31)
+  const { data: dash } = useDashboard()
   const [error, setError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
-
-  const fetchData = () => {
-    Promise.all([
-      listarDespesas(31).catch(() => [] as Despesa[]),
-      getDashboard().catch(() => null),
-    ]).then(([d, dr]) => {
-      setDespesas(d)
-      setDash(dr)
-    }).finally(() => setLoading(false))
-  }
-
-  useEffect(() => {
-    fetchData()
-  }, [])
+  const loading = isLoading
 
   const totalDespesas = despesas.reduce((s, d) => s + Number(d.valor), 0)
   const entradas = dash ? Number(dash.faturamento_mes) : 0
@@ -61,7 +43,7 @@ export default function CaixaPage() {
     setBusyId(id)
     try {
       await deletarDespesa(id)
-      setDespesas((prev) => prev.filter((x) => x.id !== id))
+      await mutateDespesas()
     } catch (err) {
       setError(String(err).replace(/^.*:\s*/, ''))
     } finally {
@@ -120,8 +102,8 @@ export default function CaixaPage() {
       {showForm && (
         <NewDespesaForm
           onCancel={() => setShowForm(false)}
-          onSaved={(d) => {
-            setDespesas((prev) => [d, ...prev])
+          onSaved={() => {
+            void mutateDespesas()
             setShowForm(false)
           }}
         />
@@ -198,7 +180,7 @@ function NewDespesaForm({
   onSaved,
 }: {
   onCancel: () => void
-  onSaved: (d: Despesa) => void
+  onSaved: () => void
 }) {
   const [descricao, setDescricao] = useState('')
   const [valor, setValor] = useState('')
@@ -216,12 +198,12 @@ function NewDespesaForm({
     setSaving(true)
     setError(null)
     try {
-      const d = await criarDespesa({
+      await criarDespesa({
         descricao: descricao.trim(),
         valor: n,
         categoria: categoria || null,
       })
-      onSaved(d)
+      onSaved()
     } catch (err) {
       setError(String(err).replace(/^.*:\s*/, ''))
     } finally {

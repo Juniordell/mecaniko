@@ -1,13 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { getDashboard } from '@/lib/api'
-
-interface Retorno {
-  cliente_nome: string
-  veiculo_descricao: string
-  dias_restantes: number
-}
+import { useDashboard } from '@/lib/cache'
 
 function urgencyClass(dias: number) {
   if (dias <= 7) return 'text-red-500'
@@ -17,12 +11,12 @@ function urgencyClass(dias: number) {
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
-  const [retornos, setRetornos] = useState<Retorno[]>([])
-  const [loading, setLoading] = useState(false)
+  const { data: dashData, isLoading: loading } = useDashboard()
   const panelRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
-  const deduped = retornos.reduce<Retorno[]>((acc, r) => {
+  const retornos = dashData?.proximos_retornos ?? []
+  const deduped = retornos.reduce<typeof retornos>((acc, r) => {
     const key = `${r.cliente_nome}|${r.veiculo_descricao}`
     if (!acc.find((a) => `${a.cliente_nome}|${a.veiculo_descricao}` === key)) acc.push(r)
     return acc
@@ -30,22 +24,7 @@ export function NotificationBell() {
 
   const urgentCount = deduped.filter((r) => r.dias_restantes <= 30).length
 
-  const loadData = async () => {
-    if (retornos.length > 0) return
-    setLoading(true)
-    try {
-      const data = await getDashboard()
-      setRetornos(data.proximos_retornos)
-    } catch { /* silent */ } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleToggle = () => {
-    const next = !open
-    setOpen(next)
-    if (next) loadData()
-  }
+  const handleToggle = () => setOpen((v) => !v)
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {

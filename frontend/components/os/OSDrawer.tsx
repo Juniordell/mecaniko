@@ -9,14 +9,8 @@ import {
   StatusBadgeNew,
   fmtBR,
 } from '@/components/primitives/Design'
+import { formatPlaca, timeSinceLong as timeSince } from '@/lib/os-format'
 import type { OrdemServico } from '@/lib/types'
-
-const formatPlaca = (placa: string | null) => {
-  if (!placa) return ''
-  const clean = placa.replace(/[-\s]/g, '')
-  if (clean.length === 7) return `${clean.slice(0, 3)}-${clean.slice(3)}`
-  return clean
-}
 
 const fmtDate = (iso: string | null) => {
   if (!iso) return ''
@@ -26,17 +20,6 @@ const fmtDate = (iso: string | null) => {
     hour: '2-digit',
     minute: '2-digit',
   })
-}
-
-const timeSince = (iso: string) => {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 60) return `há ${mins} min`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `há ${hours}h`
-  const days = Math.floor(hours / 24)
-  if (days === 1) return 'ontem'
-  return `há ${days} dias`
 }
 
 interface OSDrawerProps {
@@ -248,6 +231,11 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
                     <span>
                       {item.tipo === 'peca' ? 'Peça — ' : 'M.O. — '}
                       {item.descricao}
+                      {item.garantia_meses ? (
+                        <span style={{ color: 'var(--ink-7)', fontSize: 11, marginLeft: 4 }}>
+                          · garantia {item.garantia_meses}m
+                        </span>
+                      ) : null}
                     </span>
                     <span
                       className="line-item__qty"
