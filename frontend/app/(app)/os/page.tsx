@@ -239,64 +239,110 @@ export default function OSListPage() {
             <div className="empty">Nenhuma OS encontrada.</div>
           ) : (
             <>
-              {/* Desktop list */}
+              {/* Desktop list — matches design ListView (cliente, serviço+tags, status, equipe, prioridade, valor) */}
               <div className="list hidden md:block">
                 <div
                   className="list__row list__row--head"
-                  style={{ gridTemplateColumns: '90px 1.4fr 1.6fr 130px 100px' }}
+                  style={{ gridTemplateColumns: '90px 1.4fr 1.6fr 130px 90px 70px 100px' }}
                 >
                   <span>OS</span>
                   <span>Cliente · veículo</span>
                   <span>Serviço</span>
                   <span>Status</span>
+                  <span>Mecânico</span>
+                  <span style={{ textAlign: 'center' }}>Prioridade</span>
                   <span style={{ textAlign: 'right' }}>Valor</span>
                 </div>
-                {filtered.map((o) => (
-                  <Link
-                    key={o.id}
-                    href={`/os/${o.id}`}
-                    className="list__row"
-                    style={{
-                      gridTemplateColumns: '90px 1.4fr 1.6fr 130px 100px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span
-                      className="num"
-                      style={{ fontSize: 12.5, color: 'var(--ink-9)', fontWeight: 600 }}
-                    >
-                      {o.numero}
-                    </span>
-                    <span>
-                      <div style={{ fontSize: 13, color: 'var(--ink-12)', fontWeight: 600 }}>
-                        {o.cliente_nome ?? '—'}
-                      </div>
-                      <div style={{ fontSize: 11.5, color: 'var(--ink-7)' }}>
-                        {[o.veiculo_marca, o.veiculo_modelo, o.veiculo_ano]
-                          .filter(Boolean)
-                          .join(' ')}{' '}
-                        · <span className="num">{o.veiculo_placa ?? ''}</span>
-                      </div>
-                    </span>
-                    <span style={{ fontSize: 12.5, color: 'var(--ink-10)' }}>
-                      {o.descricao_estruturada ?? '—'}
-                    </span>
-                    <span>
-                      <StatusBadgeNew status={o.status} />
-                    </span>
-                    <span
-                      className="num"
+                {filtered.map((o) => {
+                  const priority =
+                    o.status === 'aguardando_aprovacao'
+                      ? 'hi'
+                      : o.status === 'em_andamento'
+                      ? 'md'
+                      : 'lo'
+                  const priorityColor =
+                    priority === 'hi'
+                      ? 'var(--red)'
+                      : priority === 'md'
+                      ? 'var(--accent)'
+                      : 'var(--ink-4)'
+                  return (
+                    <Link
+                      key={o.id}
+                      href={`/os/${o.id}`}
+                      className="list__row"
                       style={{
-                        fontSize: 13,
-                        color: 'var(--ink-12)',
-                        fontWeight: 600,
-                        textAlign: 'right',
+                        gridTemplateColumns: '90px 1.4fr 1.6fr 130px 90px 70px 100px',
+                        cursor: 'pointer',
                       }}
                     >
-                      {fmtBR(Number(o.total))}
-                    </span>
-                  </Link>
-                ))}
+                      <span
+                        className="num"
+                        style={{ fontSize: 12.5, color: 'var(--ink-9)', fontWeight: 600 }}
+                      >
+                        {o.numero}
+                      </span>
+                      <span>
+                        <div style={{ fontSize: 13, color: 'var(--ink-12)', fontWeight: 600 }}>
+                          {o.cliente_nome ?? '—'}
+                        </div>
+                        <div style={{ fontSize: 11.5, color: 'var(--ink-7)' }}>
+                          {[o.veiculo_marca, o.veiculo_modelo, o.veiculo_ano]
+                            .filter(Boolean)
+                            .join(' ')}{' '}
+                          · <span className="num">{o.veiculo_placa ?? ''}</span>
+                        </div>
+                      </span>
+                      <span style={{ fontSize: 12.5, color: 'var(--ink-10)' }}>
+                        <div style={{ fontWeight: 500 }}>{o.descricao_estruturada ?? '—'}</div>
+                        {o.tipo_servico && (
+                          <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
+                            <span className="tag tag--mute">
+                              {o.tipo_servico.replace(/_/g, ' ')}
+                            </span>
+                          </div>
+                        )}
+                      </span>
+                      <span>
+                        <StatusBadgeNew status={o.status} />
+                      </span>
+                      <span style={{ fontSize: 12, color: 'var(--ink-9)' }}>
+                        {o.mecanico_nome ? (
+                          <div className="avatar-stack">
+                            <div className={'avatar avatar--xs ' + (o.mecanico_nome ? 't-' + ((o.mecanico_nome.length + o.mecanico_nome.charCodeAt(0)) % 7 + 1) : 't-1')}>
+                              {o.mecanico_nome.split(' ').map((p) => p[0]).slice(0, 2).join('')}
+                            </div>
+                          </div>
+                        ) : (
+                          <span style={{ color: 'var(--ink-6)' }}>—</span>
+                        )}
+                      </span>
+                      <span style={{ textAlign: 'center' }}>
+                        <span
+                          aria-label={`Prioridade ${priority}`}
+                          style={{
+                            display: 'inline-block',
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            background: priorityColor,
+                          }}
+                        />
+                      </span>
+                      <span
+                        className="num"
+                        style={{
+                          fontSize: 13,
+                          color: 'var(--ink-12)',
+                          fontWeight: 600,
+                          textAlign: 'right',
+                        }}
+                      >
+                        {fmtBR(Number(o.total))}
+                      </span>
+                    </Link>
+                  )
+                })}
               </div>
 
               {/* Mobile cards */}
