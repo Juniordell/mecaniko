@@ -160,6 +160,13 @@ export function CommandSearch() {
               )}
             </>
           )}
+          <div className="px-4 py-2 text-meta text-ink-7 border-t border-line-soft bg-surface-2 flex items-center justify-between gap-2">
+            <span>Esc fecha</span>
+            <span className="flex items-center gap-1">
+              <kbd className="font-mono text-[10px] px-1 py-0.5 bg-surface border border-line rounded-mk-sm">?</kbd>
+              <span>atalhos</span>
+            </span>
+          </div>
         </div>
       )}
     </div>

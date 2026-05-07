@@ -248,7 +248,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="kpi-grid" style={{ marginBottom: 16 }}>
+      <div className="kpi-grid mb-4">
         {kpis.map((k, i) => (
           <div key={i} className="kpi">
             <div className="kpi__label">{k.label}</div>
@@ -310,73 +310,27 @@ export default function DashboardPage() {
             {pipeline.map((s, i) => (
               <div
                 key={i}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '8px 0',
-                  borderBottom:
-                    i < pipeline.length - 1 ? '1px solid var(--line-soft)' : 'none',
-                }}
+                className={
+                  'flex items-center gap-3 py-2 ' +
+                  (i < pipeline.length - 1 ? 'border-b border-line-soft' : '')
+                }
               >
                 <span
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    background: s.c,
-                    flexShrink: 0,
-                  }}
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ background: s.c }}
+                  aria-hidden
                 />
-                <span
-                  style={{
-                    fontSize: 12.5,
-                    color: 'var(--ink-10)',
-                    fontWeight: 500,
-                    width: 120,
-                  }}
-                >
+                <span className="text-caption font-medium text-ink-10 w-[120px]">
                   {s.l}
                 </span>
-                <div
-                  style={{
-                    flex: 1,
-                    height: 4,
-                    background: 'var(--ink-2)',
-                    borderRadius: 2,
-                    overflow: 'hidden',
-                    minWidth: 40,
-                  }}
-                >
+                <div className="flex-1 min-w-[40px] h-1 bg-ink-2 rounded-sm overflow-hidden">
                   <div
-                    style={{
-                      width: (s.n / maxPipe) * 100 + '%',
-                      height: '100%',
-                      background: s.c,
-                    }}
+                    className="h-full"
+                    style={{ width: (s.n / maxPipe) * 100 + '%', background: s.c }}
                   />
                 </div>
-                <span
-                  className="num"
-                  style={{
-                    fontSize: 11.5,
-                    color: 'var(--ink-7)',
-                    width: 22,
-                    textAlign: 'right',
-                  }}
-                >
-                  {s.n}
-                </span>
-                <span
-                  className="num"
-                  style={{
-                    fontSize: 12,
-                    color: 'var(--ink-11)',
-                    fontWeight: 600,
-                    width: 70,
-                    textAlign: 'right',
-                  }}
-                >
+                <span className="num text-micro text-ink-7 w-6 text-right">{s.n}</span>
+                <span className="num text-caption font-semibold text-ink-11 w-[70px] text-right">
                   {fmtBRshort(s.v)}
                 </span>
               </div>
@@ -394,9 +348,9 @@ export default function DashboardPage() {
               Ver clientes {Icon.chev(10, 'right')}
             </Link>
           </div>
-          <div className="card__body" style={{ padding: 0 }}>
+          <div className="card__body p-0">
             {dedupedRetornos.length === 0 ? (
-              <div style={{ padding: '8px 18px 18px' }}>
+              <div className="px-[18px] pt-2 pb-[18px]">
                 <EmptyState
                   inline
                   icon={EmptyIcon.calendar}
@@ -408,45 +362,25 @@ export default function DashboardPage() {
               dedupedRetornos.map((r, i) => (
                 <div
                   key={i}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: '10px 18px',
-                    borderBottom:
-                      i < dedupedRetornos.length - 1
-                        ? '1px solid var(--line-soft)'
-                        : 'none',
-                  }}
+                  className={
+                    'flex items-center gap-3 px-[18px] py-2.5 ' +
+                    (i < dedupedRetornos.length - 1 ? 'border-b border-line-soft' : '')
+                  }
                 >
                   <Avatar name={r.cliente_nome} size="sm" />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: 12.5,
-                        fontWeight: 600,
-                        color: 'var(--ink-12)',
-                      }}
-                    >
+                  <div className="flex-1 min-w-0">
+                    <div className="text-caption font-semibold text-ink-12 truncate">
                       {r.cliente_nome}
                     </div>
-                    <div
-                      style={{
-                        fontSize: 11.5,
-                        color: 'var(--ink-7)',
-                      }}
-                    >
+                    <div className="text-micro text-ink-7 truncate">
                       {r.veiculo_descricao}
                     </div>
                   </div>
                   <span
-                    className="num"
-                    style={{
-                      fontSize: 11.5,
-                      color:
-                        r.dias_restantes <= 30 ? 'var(--orange)' : 'var(--ink-7)',
-                      fontWeight: 600,
-                    }}
+                    className={
+                      'num text-micro font-semibold shrink-0 ' +
+                      (r.dias_restantes <= 30 ? 'text-orange' : 'text-ink-7')
+                    }
                   >
                     em {r.dias_restantes}d
                   </span>
@@ -522,58 +456,28 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
-          <div className="card__body" style={{ padding: 0 }}>
+          <div className="card__body p-0">
             {data.comissoes_mes.map((c, i) => (
               <div
                 key={c.mecanico_id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '10px 18px',
-                  borderBottom:
-                    i < data.comissoes_mes.length - 1
-                      ? '1px solid var(--line-soft)'
-                      : 'none',
-                }}
+                className={
+                  'flex items-center gap-3 px-[18px] py-2.5 ' +
+                  (i < data.comissoes_mes.length - 1 ? 'border-b border-line-soft' : '')
+                }
               >
                 <Avatar name={c.mecanico_nome} size="sm" />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: 13,
-                      fontWeight: 600,
-                      color: 'var(--ink-12)',
-                    }}
-                  >
+                <div className="flex-1 min-w-0">
+                  <div className="text-body font-semibold text-ink-12 truncate">
                     {c.mecanico_nome}
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--ink-7)' }}>
+                  <div className="text-micro text-ink-7 truncate">
                     {c.total_os} OS · M.O. {fmtBRshort(Number(c.total_mao_obra))}
                   </div>
                 </div>
-                <span
-                  className="num"
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--ink-7)',
-                    fontWeight: 600,
-                    width: 50,
-                    textAlign: 'right',
-                  }}
-                >
+                <span className="num text-micro font-semibold text-ink-7 w-[50px] text-right shrink-0">
                   {Number(c.comissao_pct).toFixed(0)}%
                 </span>
-                <span
-                  className="num"
-                  style={{
-                    fontSize: 13,
-                    color: 'var(--ink-12)',
-                    fontWeight: 700,
-                    minWidth: 90,
-                    textAlign: 'right',
-                  }}
-                >
+                <span className="num text-body font-bold text-ink-12 min-w-[90px] text-right shrink-0">
                   {fmtBR(Number(c.comissao_valor))}
                 </span>
               </div>

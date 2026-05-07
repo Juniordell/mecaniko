@@ -1114,6 +1114,96 @@ button, a, [role="button"], input, select, textarea, label[for] {
   padding: 32px 20px; border-style: solid;
 }
 
+/* PRINT — strip chrome, force B&W-friendly, paginate sensibly.
+   Triggers on Cmd/Ctrl-P from any page. The .print-only class shows
+   in print, the .no-print class hides; together they let pages opt
+   into a tailored print view (orçamento/recibo/OS detail).
+   Background colors are flattened so badges still read on paper. */
+@media print {
+  @page { size: A4; margin: 18mm 16mm; }
+
+  html, body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 11pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Hide application chrome by default */
+  .no-print,
+  nav, aside,
+  .topbar__cmd,
+  .icon-btn,
+  .seg,
+  .tabs,
+  .chip,
+  .btn,
+  .drawer,
+  .drawer-bg,
+  .modal,
+  .modal-bg,
+  .mk-toast-viewport,
+  [class*="Sidebar"],
+  [class*="BottomNav"],
+  [class*="NotificationBell"] {
+    display: none !important;
+  }
+
+  .print-only { display: block !important; }
+
+  /* Page chrome → flat */
+  .content { padding: 0 !important; max-width: none !important; }
+  .card,
+  .list,
+  .kpi,
+  .wf-card {
+    border: 1px solid #999 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    break-inside: avoid;
+  }
+  .card__head { border-bottom-color: #999 !important; }
+  .list__row { border-bottom-color: #ccc !important; }
+  .list__row:hover { background: transparent !important; }
+
+  /* Headings keep with their content */
+  h1, h2, h3, .page-title, .card__title { break-after: avoid; }
+  table, tr, .list__row { break-inside: avoid; }
+
+  /* Ink scale → high-contrast for paper */
+  .text-ink-7, .text-ink-8, .text-ink-9, .page-sub, .field__hint {
+    color: #444 !important;
+  }
+  .text-ink-12, .page-title, .num { color: #000 !important; }
+
+  /* Status badges keep their fill so they read on paper */
+  .badge, .tag {
+    border: 1px solid #888 !important;
+    color: #000 !important;
+  }
+
+  /* Links: print URL after the visible text for context (skip internal ones) */
+  a[href^="http"]:not([class*="btn"]):after {
+    content: " (" attr(href) ")";
+    font-size: 9pt; color: #666;
+  }
+  a { color: #000 !important; text-decoration: underline; }
+
+  /* Force kanban cards / KPI cards to stack vertically when printed */
+  .board, .kpi-grid {
+    display: block !important;
+  }
+  .board > * + *, .kpi-grid > * + * { margin-top: 12pt; }
+
+  /* Avoid tiny screenshots of charts on paper */
+  .kpi__chart, svg.sparkline { display: none !important; }
+}
+
+/* Helper: only render in print, never on screen */
+.print-only { display: none; }
+
 /* SKELETON shimmer */
 .mk-skel {
   display: block;
