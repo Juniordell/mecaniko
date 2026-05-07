@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { getCliente, updateCliente, criarVeiculo } from '@/lib/api'
+import Link from 'next/link'
+import { getCliente, updateCliente, criarVeiculo, getOSList } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
-import type { ClienteDetalhe } from '@/lib/types'
+import { fmtPhone, fmtBRshort } from '@/components/primitives/Design'
+import type { ClienteDetalhe, OrdemServico } from '@/lib/types'
 
 const inputCls = 'h-[38px] px-3 bg-surface border border-line rounded-md text-sm text-gunmetal placeholder:text-faint focus:outline-none focus:border-gunmetal focus:ring-[3px] focus:ring-gunmetal/6 transition-all w-full'
 
@@ -14,12 +16,19 @@ export default function ClienteDetailPage() {
   const id = params.id as string
 
   const [cliente, setCliente] = useState<ClienteDetalhe | null>(null)
+  const [allOs, setAllOs] = useState<OrdemServico[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    getCliente(id)
-      .then(setCliente)
+    Promise.all([
+      getCliente(id),
+      getOSList().catch(() => [] as OrdemServico[]),
+    ])
+      .then(([c, os]) => {
+        setCliente(c)
+        setAllOs(os)
+      })
       .catch((e) => setError(String(e)))
       .finally(() => setLoading(false))
   }, [id])
@@ -47,7 +56,7 @@ export default function ClienteDetailPage() {
         </div>
         <div>
           <h1 className="text-[22px] font-bold text-gunmetal tracking-tight">{cliente.nome}</h1>
-          <p className="text-[13px] text-mute font-mono">{cliente.telefone}</p>
+          <p className="text-[13px] text-mute font-mono">{fmtPhone(cliente.telefone)}</p>
         </div>
       </div>
 
@@ -73,6 +82,7 @@ export default function ClienteDetailPage() {
       {/* Veículos */}
       <VeiculosCard
         cliente={cliente}
+        allOs={allOs}
         onAdded={(v) =>
           setCliente({ ...cliente, veiculos: [...cliente.veiculos, { ...v, total_os: 0, ultima_visita: null }] })
         }
@@ -83,12 +93,15 @@ export default function ClienteDetailPage() {
 
 function VeiculosCard({
   cliente,
+  allOs,
   onAdded,
 }: {
   cliente: ClienteDetalhe
+  allOs: OrdemServico[]
   onAdded: (v: { id: string; placa: string; marca: string; modelo: string; ano: number }) => void
 }) {
   const [showForm, setShowForm] = useState(false)
+  const [openVeiculoId, setOpenVeiculoId] = useState<string | null>(null)
   return (
     <div className="bg-surface border border-line rounded-lg p-6">
       <div className="flex items-center justify-between mb-4">
@@ -103,16 +116,48 @@ function VeiculosCard({
         )}
       </div>
       <div className="space-y-2.5">
-        {cliente.veiculos.map((v) => (
-          <div key={v.id} className="bg-surface-2 border border-line-soft rounded-md p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-mono text-[13px] font-semibold text-gunmetal tracking-wider">{v.placa}</span>
-              <span className="text-[12px] text-mute">{v.total_os} OS</span>
+        {cliente.veiculos.map((v) => {
+          const isOpen = openVeiculoId === v.id
+          const veiculoOs = allOs
+            .filter((o) => o.veiculo_id === v.id)
+            .sort((a, b) => (b.criado_em > a.criado_em ? 1 : -1))
+          return (
+            <div key={v.id} className="bg-surface-2 border border-line-soft rounded-md overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setOpenVeiculoId(isOpen ? null : v.id)}
+                className="w-full p-4 text-left hover:bg-surface transition-colors"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-mono text-[13px] font-semibold text-gunmetal tracking-wider">{v.placa}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[12px] text-mute">{v.total_os} OS</span>
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                      style={{
+                        transform: isOpen ? 'rotate(180deg)' : 'none',
+                        transition: 'transform .12s',
+                      }}
+                    >
+                      <path d="M3 5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </div>
+                <p className="text-[13px] text-body">{v.marca} {v.modelo} · {v.ano}</p>
+                <p className="text-[12px] text-mute mt-1">Última visita: {v.ultima_visita ?? 'Nunca'}</p>
+              </button>
+              {isOpen && veiculoOs.length > 0 && (
+                <VeiculoHistorico osList={veiculoOs.slice(0, 5)} />
+              )}
+              {isOpen && veiculoOs.length === 0 && (
+                <div className="px-4 pb-4 text-[12px] text-mute">Nenhuma OS para este veículo ainda.</div>
+              )}
             </div>
-            <p className="text-[13px] text-body">{v.marca} {v.modelo} · {v.ano}</p>
-            <p className="text-[12px] text-mute mt-1">Última visita: {v.ultima_visita ?? 'Nunca'}</p>
-          </div>
-        ))}
+          )
+        })}
         {cliente.veiculos.length === 0 && !showForm && (
           <p className="text-[13px] text-mute text-center py-4">Nenhum veículo.</p>
         )}
@@ -127,6 +172,78 @@ function VeiculosCard({
             }}
           />
         )}
+      </div>
+    </div>
+  )
+}
+
+function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
+  const STATUS_LABEL: Record<string, string> = {
+    rascunho: 'Rascunho',
+    aguardando_aprovacao: 'Aguardando',
+    aprovada: 'Aprovada',
+    em_andamento: 'Em andamento',
+    concluida: 'Concluída',
+    pago: 'Pago',
+    cancelada: 'Cancelada',
+  }
+  const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
+
+  // Compute warranty-active items: garantia_meses set + criado_em + months > now
+  const now = Date.now()
+  const warrantyActive = osList
+    .flatMap((o) =>
+      o.itens
+        .filter((it) => it.garantia_meses)
+        .map((it) => {
+          const validUntil = new Date(o.criado_em)
+          validUntil.setMonth(validUntil.getMonth() + (it.garantia_meses ?? 0))
+          return { os: o.numero, descricao: it.descricao, validUntil }
+        }),
+    )
+    .filter((w) => w.validUntil.getTime() > now)
+    .slice(0, 3)
+
+  return (
+    <div className="px-4 pb-4 pt-1 space-y-3">
+      {warrantyActive.length > 0 && (
+        <div className="rounded-md bg-green-soft border border-green/20 px-3 py-2">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-green-deep mb-1.5">
+            Garantia ativa
+          </p>
+          <div className="space-y-1">
+            {warrantyActive.map((w, i) => (
+              <p key={i} className="text-[12px] text-green-deep">
+                {w.descricao} (OS {w.os}) — até {w.validUntil.toLocaleDateString('pt-BR')}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-mute">Histórico</p>
+      <div className="space-y-2">
+        {osList.map((o) => (
+          <Link
+            key={o.id}
+            href={`/os/${o.id}`}
+            className="block bg-surface border border-line-soft rounded-md p-3 hover:border-line transition-colors"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[11.5px] font-semibold text-ink-9">{o.numero}</span>
+              <span className="text-[11px] text-mute">{fmtDate(o.criado_em)}</span>
+            </div>
+            <p className="text-[12.5px] text-gunmetal mt-1 truncate">
+              {o.descricao_estruturada ?? <span className="italic text-faint">Sem descrição</span>}
+            </p>
+            <div className="flex items-center justify-between mt-1.5">
+              <span className="text-[11px] text-mute">{STATUS_LABEL[o.status] ?? o.status}</span>
+              <span className="font-mono text-[12px] font-semibold text-gunmetal">
+                {fmtBRshort(Number(o.total))}
+              </span>
+            </div>
+          </Link>
+        ))}
       </div>
     </div>
   )
