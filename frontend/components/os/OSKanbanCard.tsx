@@ -69,22 +69,11 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
       <div className={'wf-card__priority wf-card__priority--' + priority} />
       <div className="wf-card__head">
         <span className="wf-card__id">{os.numero}</span>
-        <div style={{ display: 'flex', gap: 2 }}>
+        <div className="wf-card__head-actions">
           <button
             type="button"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              width: 22,
-              height: 22,
-              border: 0,
-              background: 'transparent',
-              borderRadius: 4,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--ink-7)',
-              cursor: 'pointer',
-            }}
+            className="wf-card__head-btn"
             title="Ações"
           >
             {Icon.more(13)}

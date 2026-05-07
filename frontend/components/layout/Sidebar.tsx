@@ -87,15 +87,29 @@ const cadastros = [
   { href: '/clientes', label: 'Clientes', Icon: CliIcon },
 ]
 
+interface SidebarCounts {
+  os?: number
+  pedidos?: number
+  clientes?: number
+}
+
 interface SidebarProps {
   pathname: string
   onLogout: () => void
   workshopName: string
+  counts?: SidebarCounts
 }
 
-export function Sidebar({ pathname, onLogout, workshopName }: SidebarProps) {
+export function Sidebar({ pathname, onLogout, workshopName, counts }: SidebarProps) {
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + '/')
+
+  const countFor = (href: string): number | undefined => {
+    if (href === '/os') return counts?.os
+    if (href === '/pedidos') return counts?.pedidos
+    if (href === '/clientes') return counts?.clientes
+    return undefined
+  }
 
   return (
     <aside className="h-full bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] flex flex-col border-r border-[var(--sidebar-line)]">
@@ -149,49 +163,41 @@ export function Sidebar({ pathname, onLogout, workshopName }: SidebarProps) {
       <nav className="flex-1 flex flex-col px-2 py-1 gap-0.5 overflow-y-auto">
         {navLinks.map(({ href, label, Icon, kbd }) => {
           const active = isActive(href)
+          const count = countFor(href)
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] transition-colors ${
-                active
-                  ? 'bg-[var(--sidebar-bg-2)] text-white'
-                  : 'text-[var(--sidebar-text)] hover:bg-[var(--sidebar-bg-2)] hover:text-white'
-              }`}
+              className={'nav-item' + (active ? ' nav-item--active' : '')}
             >
-              <span className={active ? 'text-accent' : 'text-[var(--sidebar-mute)]'}>
-                <Icon />
-              </span>
-              <span className="flex-1 truncate font-medium">{label}</span>
-              {kbd && (
-                <span className="text-[10px] text-[var(--sidebar-faint)] px-1.5 py-px border border-[var(--sidebar-line)] rounded font-mono">
-                  {kbd}
-                </span>
+              <Icon />
+              <span className="nav-item__label">{label}</span>
+              {count !== undefined && count > 0 && (
+                <span className="nav-item__count">{count}</span>
               )}
+              {kbd && <span className="nav-item__kbd">{kbd}</span>}
             </Link>
           )
         })}
 
-        <div className="px-2.5 pt-4 pb-1.5 text-[10px] uppercase tracking-widest text-[var(--sidebar-faint)] font-semibold">
-          Cadastros
+        <div className="sb-section px-2.5 pt-4 pb-1.5">
+          <span>Cadastros</span>
         </div>
 
         {cadastros.map(({ href, label, Icon }) => {
           const active = isActive(href)
+          const count = countFor(href)
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] transition-colors ${
-                active
-                  ? 'bg-[var(--sidebar-bg-2)] text-white'
-                  : 'text-[var(--sidebar-text)] hover:bg-[var(--sidebar-bg-2)] hover:text-white'
-              }`}
+              className={'nav-item' + (active ? ' nav-item--active' : '')}
             >
-              <span className={active ? 'text-accent' : 'text-[var(--sidebar-mute)]'}>
-                <Icon />
-              </span>
-              <span className="flex-1 truncate font-medium">{label}</span>
+              <Icon />
+              <span className="nav-item__label">{label}</span>
+              {count !== undefined && count > 0 && (
+                <span className="nav-item__count">{count}</span>
+              )}
             </Link>
           )
         })}
@@ -200,18 +206,12 @@ export function Sidebar({ pathname, onLogout, workshopName }: SidebarProps) {
 
         <Link
           href="/configuracoes"
-          className={`flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] transition-colors mt-2 ${
-            isActive('/configuracoes')
-              ? 'bg-[var(--sidebar-bg-2)] text-white'
-              : 'text-[var(--sidebar-text)] hover:bg-[var(--sidebar-bg-2)] hover:text-white'
-          }`}
+          className={
+            'nav-item mt-2' + (isActive('/configuracoes') ? ' nav-item--active' : '')
+          }
         >
-          <span
-            className={isActive('/configuracoes') ? 'text-accent' : 'text-[var(--sidebar-mute)]'}
-          >
-            <CfgIcon />
-          </span>
-          <span className="flex-1 font-medium">Configurações</span>
+          <CfgIcon />
+          <span className="nav-item__label">Configurações</span>
         </Link>
       </nav>
 
