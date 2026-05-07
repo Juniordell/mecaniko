@@ -8,6 +8,8 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from mecaniko.database import get_session_factory
+from mecaniko.oficinas.db import OficinasTable
+from mecaniko.os.db import OSTable
 from mecaniko.os.repository import LembreteRepository
 from mecaniko.os.templates import TEMPLATE_LEMBRETE, build_vars
 from mecaniko.whatsapp import make_whatsapp_client
@@ -15,17 +17,41 @@ from mecaniko.whatsapp import make_whatsapp_client
 logger = logging.getLogger(__name__)
 
 _TZ_BR = ZoneInfo("America/Sao_Paulo")
-# Window of acceptable send hours (Brasília). Lembretes outside this range
-# wait until the next 5-min tick that lands inside the window.
-_LEMBRETE_HORA_INICIO = 8
-_LEMBRETE_HORA_FIM = 18  # exclusive — last send happens at 17:5x
+# Defaults applied when an oficina hasn't configured its hours yet.
+# Mon-Sat 08:00-18:00 (Brazilian convention for independent shops).
+_DEFAULT_HORA_INICIO = 8
+_DEFAULT_HORA_FIM = 18  # exclusive
+_DEFAULT_DIAS = "1,2,3,4,5,6"  # ISO Monday=1..Saturday=6
 
 
-def _within_business_hours(now: datetime) -> bool:
+def _parse_hour(hhmm: str | None, fallback: int) -> int:
+    if not hhmm:
+        return fallback
+    try:
+        return int(hhmm.split(":", 1)[0])
+    except (ValueError, IndexError):
+        return fallback
+
+
+def _within_business_hours_for(
+    oficina: OficinasTable | None,
+    now: datetime,
+) -> bool:
+    """Check whether *now* falls inside the oficina's working window
+    (Brasília time). Falls back to global defaults when oficina is None
+    or has no configured hours."""
     local = now.astimezone(_TZ_BR)
-    if local.weekday() >= 6:  # Sunday
+    inicio = _parse_hour(getattr(oficina, "horario_inicio", None), _DEFAULT_HORA_INICIO)
+    fim = _parse_hour(getattr(oficina, "horario_fim", None), _DEFAULT_HORA_FIM)
+    dias_raw = getattr(oficina, "dias_funcionamento", None) or _DEFAULT_DIAS
+    try:
+        dias_set = {int(d) for d in dias_raw.split(",") if d.strip()}
+    except ValueError:
+        dias_set = {1, 2, 3, 4, 5, 6}
+    iso_weekday = local.isoweekday()  # Mon=1..Sun=7
+    if iso_weekday not in dias_set:
         return False
-    return _LEMBRETE_HORA_INICIO <= local.hour < _LEMBRETE_HORA_FIM
+    return inicio <= local.hour < fim
 
 
 def make_scheduler(settings, engine: AsyncEngine) -> AsyncIOScheduler:
@@ -45,15 +71,13 @@ async def send_pending_lembretes(settings, engine: AsyncEngine) -> None:
     whatsapp = make_whatsapp_client(settings)
     now = datetime.now(timezone.utc)
 
-    if not _within_business_hours(now):
-        # Out of business hours (Brasília) or Sunday — skip silently. The
-        # next 5-min tick that lands inside the window will dispatch.
-        return
-
     factory = get_session_factory(engine)
     session = factory()
     try:
         pending = await repo.list_pending(session, now)
+        # Cache oficina lookups so multiple lembretes for the same shop only
+        # query once per tick.
+        oficina_cache: dict = {}
         for lembrete in pending:
             if lembrete.cancelado is True:
                 continue
@@ -64,6 +88,20 @@ async def send_pending_lembretes(settings, engine: AsyncEngine) -> None:
                     lembrete.cliente_telefone,
                 )
                 continue
+
+            # Per-oficina business-hours check. Fetch OS → oficina once per
+            # unique oficina_id; defaults to Mon-Sat 08-18 BRT when not
+            # configured.
+            os_row = await session.get(OSTable, lembrete.os_id)
+            if os_row is None:
+                continue
+            oficina_id = os_row.oficina_id
+            if oficina_id not in oficina_cache:
+                oficina_cache[oficina_id] = await session.get(OficinasTable, oficina_id)
+            if not _within_business_hours_for(oficina_cache[oficina_id], now):
+                # Outside this oficina's window — wait for next tick.
+                continue
+
             try:
                 variables = build_vars(
                     TEMPLATE_LEMBRETE,

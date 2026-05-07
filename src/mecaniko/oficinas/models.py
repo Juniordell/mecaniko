@@ -33,6 +33,9 @@ class OficinaMeResponse(BaseModel):
     cidade: str | None
     estado: str | None
     cep: str | None
+    horario_inicio: str | None
+    horario_fim: str | None
+    dias_funcionamento: str | None
     whatsapp_from: str | None
 
 
@@ -48,6 +51,21 @@ class PatchMeRequest(BaseModel):
     cidade: str | None = None
     estado: str | None = Field(None, max_length=2)
     cep: str | None = None
+    horario_inicio: str | None = Field(
+        None,
+        pattern=r"^\d{2}:\d{2}$",
+        description="HH:MM (24h), e.g. '08:00'",
+    )
+    horario_fim: str | None = Field(
+        None,
+        pattern=r"^\d{2}:\d{2}$",
+        description="HH:MM (24h), e.g. '18:00'",
+    )
+    dias_funcionamento: str | None = Field(
+        None,
+        pattern=r"^[1-7](,[1-7])*$",
+        description="Comma-separated ISO weekday numbers, Mon=1..Sun=7",
+    )
 
 
 class ChangePasswordRequest(BaseModel):

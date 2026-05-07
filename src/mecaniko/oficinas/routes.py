@@ -55,6 +55,9 @@ def _me_response(row, settings=None) -> OficinaMeResponse:
         cidade=_str_or_none(getattr(row, "cidade", None)),
         estado=_str_or_none(getattr(row, "estado", None)),
         cep=_str_or_none(getattr(row, "cep", None)),
+        horario_inicio=_str_or_none(getattr(row, "horario_inicio", None)),
+        horario_fim=_str_or_none(getattr(row, "horario_fim", None)),
+        dias_funcionamento=_str_or_none(getattr(row, "dias_funcionamento", None)),
         whatsapp_from=wpp,
     )
 
