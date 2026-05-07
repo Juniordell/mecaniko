@@ -190,7 +190,7 @@ def _build_wa_link(p: PedidoPecaTable, oficina_nome: str) -> str | None:
         },
     )
     digits = "".join(c for c in p.fornecedor_whatsapp if c.isdigit())
-    return f"https://wa.me/{digits}?text={quote(body)}"
+    return f"https://wa.me/{digits}?text={quote(body, safe='', encoding='utf-8')}"
 
 
 def _pedido_to_response(

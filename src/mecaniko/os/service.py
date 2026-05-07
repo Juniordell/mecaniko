@@ -450,7 +450,7 @@ class CotacaoService:
             from mecaniko.whatsapp import _render_body
             body = _render_body("pedido_peca_fornecedor", message_vars)
             digits = "".join(c for c in whatsapp_to if c.isdigit())
-            wa_link = f"https://wa.me/{digits}?text={quote(body)}"
+            wa_link = f"https://wa.me/{digits}?text={quote(body, safe='', encoding='utf-8')}"
 
         pedido = PedidoPecaTable(
             id=uuid4(),
