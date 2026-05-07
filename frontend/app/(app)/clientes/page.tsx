@@ -8,7 +8,7 @@ import { SkeletonList } from '@/components/primitives/Skeleton'
 import { Avatar, Icon, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import type { ClienteListItem } from '@/lib/types'
 
-type Tab = 'todos' | 'retorno'
+type Tab = 'todos' | 'novos' | 'retorno'
 
 export default function ClientesPage() {
   const [tab, setTab] = useState<Tab>('todos')
@@ -21,9 +21,16 @@ export default function ClientesPage() {
   useEffect(() => {
     setLoading(true)
     setError(null)
-    const fn = tab === 'todos' ? getClientes : getClientesRetorno
+    const fn = tab === 'retorno' ? getClientesRetorno : getClientes
     fn()
-      .then(setClientes)
+      .then((all) => {
+        if (tab === 'novos') {
+          // "Cliente novo" = total_os <= 1 (cadastrado mas com pouca interação)
+          setClientes(all.filter((c) => (c.total_os ?? 0) <= 1))
+        } else {
+          setClientes(all)
+        }
+      })
       .catch((e) => setError(String(e)))
       .finally(() => {
         setLoading(false)
@@ -88,14 +95,21 @@ export default function ClientesPage() {
           onClick={() => setTab('todos')}
         >
           Todos
-          <span className="tab__count">{tab === 'todos' ? clientes.length : ''}</span>
+          {tab === 'todos' && <span className="tab__count">{clientes.length}</span>}
+        </button>
+        <button
+          className={'tab ' + (tab === 'novos' ? 'tab--active' : '')}
+          onClick={() => setTab('novos')}
+        >
+          Novos
+          {tab === 'novos' && <span className="tab__count">{clientes.length}</span>}
         </button>
         <button
           className={'tab ' + (tab === 'retorno' ? 'tab--active' : '')}
           onClick={() => setTab('retorno')}
         >
           Para retorno
-          <span className="tab__count">{tab === 'retorno' ? clientes.length : ''}</span>
+          {tab === 'retorno' && <span className="tab__count">{clientes.length}</span>}
         </button>
       </div>
 
@@ -135,11 +149,12 @@ export default function ClientesPage() {
         >
           <div
             className="list__row list__row--head"
-            style={{ gridTemplateColumns: '40px 1.2fr 1fr 80px 1fr 110px' }}
+            style={{ gridTemplateColumns: '40px 1.2fr 1fr 70px 70px 1fr 110px' }}
           >
             <span></span>
             <span>Nome</span>
             <span>WhatsApp</span>
+            <span style={{ textAlign: 'center' }}>Veículos</span>
             <span style={{ textAlign: 'center' }}>OS</span>
             <span>Última visita</span>
             <span style={{ textAlign: 'right' }}>LTV</span>
@@ -151,7 +166,7 @@ export default function ClientesPage() {
                 href={`/clientes/${c.id}`}
                 className="list__row"
                 style={{
-                  gridTemplateColumns: '40px 1.2fr 1fr 80px 1fr 110px',
+                  gridTemplateColumns: '40px 1.2fr 1fr 70px 70px 1fr 110px',
                   cursor: 'pointer',
                 }}
               >
@@ -174,12 +189,30 @@ export default function ClientesPage() {
                       Retorno em atraso
                     </span>
                   )}
+                  {tab === 'novos' && (
+                    <span
+                      className="tag tag--green"
+                      style={{ marginTop: 4 }}
+                    >
+                      Cliente novo
+                    </span>
+                  )}
                 </span>
                 <span
                   className="num"
                   style={{ fontSize: 12, color: 'var(--ink-9)' }}
                 >
                   {c.telefone}
+                </span>
+                <span
+                  className="num"
+                  style={{
+                    fontSize: 12.5,
+                    color: 'var(--ink-9)',
+                    textAlign: 'center',
+                  }}
+                >
+                  {c.total_veiculos ?? '—'}
                 </span>
                 <span
                   className="num"

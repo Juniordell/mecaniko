@@ -89,9 +89,12 @@ export interface ClienteListItem {
   id: string
   nome: string
   telefone: string
+  email?: string | null
   ultima_visita: string | null
   total_gasto: string
   total_os: number
+  total_veiculos?: number
+  dias_desde_ultima_visita?: number | null
 }
 
 export interface ClienteDetalhe {
