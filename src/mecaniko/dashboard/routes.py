@@ -60,6 +60,7 @@ async def get_dashboard(
             for s in data.servicos_mes
         ],
         faturamento_por_dia=data.faturamento_por_dia,
+        faturamento_por_status=data.faturamento_por_status,
         proximos_retornos=[
             ProximoRetorno(
                 cliente_nome=r["cliente_nome"],

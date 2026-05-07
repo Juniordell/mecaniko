@@ -29,6 +29,7 @@ class DashboardData:
     top_clientes: list[tuple[UUID, str, Decimal, int]]
     servicos_mes: list[tuple[str | None, int, Decimal]]
     faturamento_por_dia: list[tuple[str, Decimal]]
+    faturamento_por_status: dict[str, Decimal]
     proximos_retornos: list[dict]
     periodo_inicio: datetime
     periodo_fim: datetime
@@ -82,13 +83,31 @@ class DashboardRepository:
         )
         faturamento_mes_anterior = Decimal(str(q2.scalar()))
 
-        # Q3: pipeline - all statuses
+        # Q3: pipeline - all statuses (count + sum of total per status)
         q3 = await session.execute(
-            select(OSTable.status, func.count(OSTable.id))
+            select(OSTable.status, func.count(OSTable.id), func.sum(OSTable.total))
             .where(OSTable.oficina_id == oficina_id)
             .group_by(OSTable.status)
         )
-        status_counts: dict[str, int] = {row[0]: row[1] for row in q3.all()}
+        status_rows = list(q3.all())
+        status_counts: dict[str, int] = {row[0]: row[1] for row in status_rows}
+        status_totais: dict[str, Decimal] = {
+            row[0]: Decimal(str(row[2] or 0)) for row in status_rows
+        }
+        # Aguardando bucket aggregates aguardando_aprovacao + aprovada (matches counts)
+        valor_aguardando = (
+            status_totais.get("aguardando_aprovacao", Decimal("0"))
+            + status_totais.get("aprovada", Decimal("0"))
+        )
+        faturamento_por_status: dict[str, Decimal] = {
+            "rascunho": status_totais.get("rascunho", Decimal("0")),
+            "em_andamento": status_totais.get("em_andamento", Decimal("0")),
+            "aguardando": valor_aguardando,
+            "concluida": (
+                status_totais.get("concluida", Decimal("0"))
+                + status_totais.get("pago", Decimal("0"))
+            ),
+        }
         os_abertas = sum(status_counts.get(s, 0) for s in _OPEN_STATUSES)
         os_rascunho = status_counts.get("rascunho", 0)
         os_em_andamento = status_counts.get("em_andamento", 0)
@@ -301,6 +320,7 @@ class DashboardRepository:
             top_clientes=top_clientes,
             servicos_mes=servicos_mes,
             faturamento_por_dia=faturamento_por_dia,
+            faturamento_por_status=faturamento_por_status,
             proximos_retornos=proximos_retornos,
             periodo_inicio=periodo_inicio,
             periodo_fim=periodo_fim,

@@ -183,15 +183,33 @@ export default function DashboardPage() {
     [],
   )
 
-  // Approximate revenue per pipeline column from total_pecas + total_mao_obra ratios.
-  // Real per-status faturamento isn't in the dashboard payload yet — show count-based bars
-  // for now, with concluida using mes faturamento as a proxy.
-  const fatMes = parseFloat(data.faturamento_mes) || 0
+  // Real per-status revenue from the backend SUM(total) GROUP BY status.
+  const fatStatus = data.faturamento_por_status ?? {}
   const pipeline = [
-    { l: 'Rascunho', n: data.os_rascunho, c: 'var(--ink-5)', v: 0 },
-    { l: 'Em andamento', n: data.os_em_andamento, c: 'var(--blue)', v: 0 },
-    { l: 'Aguardando peça', n: data.os_aguardando, c: 'var(--accent)', v: 0 },
-    { l: 'Concluída', n: data.os_concluidas_mes, c: 'var(--green)', v: fatMes },
+    {
+      l: 'Rascunho',
+      n: data.os_rascunho,
+      c: 'var(--ink-5)',
+      v: parseFloat(fatStatus.rascunho ?? '0') || 0,
+    },
+    {
+      l: 'Em andamento',
+      n: data.os_em_andamento,
+      c: 'var(--blue)',
+      v: parseFloat(fatStatus.em_andamento ?? '0') || 0,
+    },
+    {
+      l: 'Aguardando peça',
+      n: data.os_aguardando,
+      c: 'var(--accent)',
+      v: parseFloat(fatStatus.aguardando ?? '0') || 0,
+    },
+    {
+      l: 'Concluída',
+      n: data.os_concluidas_mes,
+      c: 'var(--green)',
+      v: parseFloat(fatStatus.concluida ?? '0') || 0,
+    },
   ]
   const maxPipe = Math.max(...pipeline.map((p) => p.n), 1)
 

@@ -45,6 +45,7 @@ class DashboardResponse(BaseModel):
     top_clientes: list[TopCliente]
     servicos_mes: list[TipoServicoItem]
     faturamento_por_dia: list[tuple[str, Decimal]]
+    faturamento_por_status: dict[str, Decimal]
     proximos_retornos: list[ProximoRetorno]
     periodo_inicio: datetime
     periodo_fim: datetime
