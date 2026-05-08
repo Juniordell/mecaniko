@@ -155,7 +155,7 @@ function HeroPergunta() {
             <span className="dot"></span>Software para oficinas mecânicas
           </div>
           <h1 className="display" style={{ marginBottom: 20 }}>
-            Pare de perder cliente em WhatsApp ignorado.
+            O sistema que sua oficina precisa para crescer.
           </h1>
           <p className="lede" style={{ marginBottom: 32, maxWidth: 480 }}>
             A oficina ganha 30 horas por mês, o cliente aprova orçamento em três
