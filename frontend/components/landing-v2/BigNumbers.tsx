@@ -5,8 +5,7 @@ import { RevealV2 } from './Reveal'
 
 interface Stat {
   target: number
-  suffix?: string
-  prefix?: string
+  unit?: string
   label: string
   sub: string
 }
@@ -14,21 +13,21 @@ interface Stat {
 const STATS: Stat[] = [
   {
     target: 30,
-    suffix: 'h',
+    unit: 'horas',
     label: 'Economizadas por mês',
-    sub: 'Tempo que ia em telefone, agora vira OS',
+    sub: 'Tempo que ia em telefone, agora vira OS.',
   },
   {
     target: 8,
-    suffix: 'min',
+    unit: 'minutos',
     label: 'Onboarding completo',
-    sub: 'O mecânico abre OS no mesmo dia',
+    sub: 'O mecânico abre OS no mesmo dia.',
   },
   {
     target: 3,
-    suffix: ' toques',
+    unit: 'toques',
     label: 'Aprovação do cliente',
-    sub: 'Item por item, no WhatsApp',
+    sub: 'Item por item, no WhatsApp.',
   },
 ]
 
@@ -71,7 +70,8 @@ function BigStat({ stat }: { stat: Stat }) {
   return (
     <div className="v2-bignum">
       <div ref={ref} className="v2-bignum__value">
-        {stat.prefix}{value}{stat.suffix}
+        <span>{value}</span>
+        {stat.unit && <span className="v2-bignum__unit">{stat.unit}</span>}
       </div>
       <div className="v2-bignum__label">{stat.label}</div>
       <div className="v2-bignum__sub">{stat.sub}</div>

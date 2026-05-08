@@ -155,8 +155,8 @@ export function HeroV2() {
                 Sistema operacional pra oficinas
               </span>
               <h1 className="v2-display">
-                O sistema que sua oficina <span className="v2-display--alt">precisa</span> para
-                crescer.
+                O sistema que sua oficina precisa para{' '}
+                <span className="v2-display--alt">crescer</span>.
               </h1>
               <p className="v2-lede v2-hero__sub">
                 OS digital, comunicação no WhatsApp, cotação automática e dashboard

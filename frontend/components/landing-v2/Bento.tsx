@@ -10,7 +10,9 @@ interface Tile {
   title: string
   desc: string
   icon: ReactNode
-  viz?: ReactNode
+  /** Optional visual mock that fills the right side (xl) or bottom (tall). */
+  inlineViz?: ReactNode
+  bottomViz?: ReactNode
 }
 
 const stroke = {
@@ -19,6 +21,65 @@ const stroke = {
   strokeWidth: 1.5,
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
+}
+
+/* ── visual mocks for tiles ─────────────────────────────────── */
+
+function OSMockMini() {
+  return (
+    <div className="v2-bento__viz-inline">
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: 'var(--v2-ink-7)' }}>
+        <span>OS-4827</span>
+        <span style={{ background: 'rgba(229,185,53,0.18)', color: 'var(--v2-accent-deep)', padding: '1px 5px', borderRadius: 3, fontSize: 8, fontWeight: 700 }}>URG</span>
+      </div>
+      <div style={{ fontFamily: 'var(--v2-sans)', fontSize: 11, fontWeight: 600, color: 'var(--v2-ink-12)', lineHeight: 1.3 }}>
+        Honda Civic · Correia
+      </div>
+      <div style={{ fontSize: 9, color: 'var(--v2-ink-7)' }}>IUR-3402 · 142.380 km</div>
+      <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {['Correia distribuição', 'Rolamento tensor', "Bomba d'água"].map((t, i) => (
+          <div key={i} style={{
+            background: '#fff',
+            border: '1px solid var(--v2-line)',
+            borderRadius: 5,
+            padding: '6px 8px',
+            fontFamily: 'var(--v2-sans)', fontSize: 10, color: 'var(--v2-ink-11)',
+          }}>{t}</div>
+        ))}
+      </div>
+      <div style={{
+        marginTop: 4, padding: '6px 8px',
+        background: 'var(--v2-ink-12)', color: '#fff',
+        borderRadius: 5, fontSize: 10, fontWeight: 600,
+        textAlign: 'center',
+      }}>
+        Total · R$ 1.220
+      </div>
+    </div>
+  )
+}
+
+function QuoteMockBottom() {
+  return (
+    <div className="v2-bento__viz">
+      {[
+        { n: 'AutoPeças BR', p: 'R$ 380', best: true },
+        { n: 'Cinoa', p: 'R$ 412' },
+        { n: 'Mecanizou', p: 'R$ 425' },
+      ].map((f, i) => (
+        <div key={i} style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          padding: '6px 10px',
+          background: f.best ? 'rgba(229,185,53,0.08)' : 'var(--v2-surface-2)',
+          border: '1px solid ' + (f.best ? 'rgba(229,185,53,0.4)' : 'var(--v2-line-soft)'),
+          borderRadius: 6, fontSize: 11,
+        }}>
+          <span style={{ color: 'var(--v2-ink-11)', fontWeight: f.best ? 600 : 500 }}>{f.n}</span>
+          <span style={{ fontFamily: 'var(--v2-mono)', fontWeight: 700, color: 'var(--v2-ink-12)' }}>{f.p}</span>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 const TILES: Tile[] = [
@@ -35,15 +96,7 @@ const TILES: Tile[] = [
         <line x1="8" y1="16" x2="11" y2="16" />
       </svg>
     ),
-    viz: (
-      <svg width="200" height="200" viewBox="0 0 200 200" fill="none" aria-hidden>
-        <rect x="20" y="40" width="120" height="14" rx="3" fill="#E6E4DE" />
-        <rect x="20" y="64" width="100" height="10" rx="3" fill="#EFEDE7" />
-        <rect x="20" y="84" width="140" height="10" rx="3" fill="#EFEDE7" />
-        <rect x="20" y="120" width="50" height="36" rx="6" fill="#1C1F23" />
-        <rect x="80" y="120" width="50" height="36" rx="6" fill="#F4F2EC" stroke="#E6E4DE" />
-      </svg>
-    ),
+    inlineViz: <OSMockMini />,
   },
   {
     size: 'md',
@@ -79,16 +132,7 @@ const TILES: Tile[] = [
         <path d="M9 9h6M12 12v2" />
       </svg>
     ),
-    viz: (
-      <svg width="180" height="180" viewBox="0 0 180 180" fill="none" aria-hidden>
-        <rect x="14" y="20" width="60" height="22" rx="4" fill="#F4F2EC" stroke="#E6E4DE" />
-        <rect x="84" y="20" width="60" height="22" rx="4" fill="#F4F2EC" stroke="#E6E4DE" />
-        <rect x="14" y="50" width="60" height="22" rx="4" fill="#1C1F23" />
-        <rect x="84" y="50" width="60" height="22" rx="4" fill="#F4F2EC" stroke="#E6E4DE" />
-        <rect x="14" y="80" width="60" height="22" rx="4" fill="#F4F2EC" stroke="#E6E4DE" />
-        <rect x="84" y="80" width="60" height="22" rx="4" fill="#F4F2EC" stroke="#E6E4DE" />
-      </svg>
-    ),
+    bottomViz: <QuoteMockBottom />,
   },
   {
     size: 'lg',
@@ -155,10 +199,13 @@ function Tile({ tile }: { tile: Tile }) {
       onMouseMove={onMouseMove}
       className={`v2-bento__tile v2-bento__tile--${tile.size}`}
     >
-      <div className="v2-bento__icon" aria-hidden>{tile.icon}</div>
-      <div className="v2-h3 v2-bento__title">{tile.title}</div>
-      <div className="v2-bento__desc">{tile.desc}</div>
-      {tile.viz && <div className="v2-bento__viz" aria-hidden>{tile.viz}</div>}
+      <div className="v2-bento__body">
+        <div className="v2-bento__icon" aria-hidden>{tile.icon}</div>
+        <div className="v2-h3 v2-bento__title">{tile.title}</div>
+        <div className="v2-bento__desc">{tile.desc}</div>
+        {tile.bottomViz}
+      </div>
+      {tile.inlineViz}
     </div>
   )
 }

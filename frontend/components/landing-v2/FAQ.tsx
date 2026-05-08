@@ -41,7 +41,11 @@ export function FAQ() {
                     <span>{it.q}</span>
                     <span className="v2-faq__icon" aria-hidden>+</span>
                   </button>
-                  {expanded && <div className="v2-faq__answer">{it.a}</div>}
+                  <div className={'v2-faq__panel' + (expanded ? ' is-open' : '')}>
+                    <div className="v2-faq__panel-inner">
+                      <div className="v2-faq__answer">{it.a}</div>
+                    </div>
+                  </div>
                 </div>
               )
             })}
