@@ -586,10 +586,12 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
   }
 }
 .v2-story__phone {
-  width: 280px; height: 560px;
+  /* Slightly trimmed from 280×560 → 260×520 so the steps column has
+     a comfortable scroll runway above the phone height. */
+  width: 260px; height: 520px;
   background: var(--v2-ink-12);
-  border-radius: 36px;
-  padding: 12px;
+  border-radius: 32px;
+  padding: 10px;
   box-shadow: var(--v2-shadow-xl);
   position: relative;
 }
@@ -614,19 +616,16 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
   transition: opacity .35s, transform .35s;
 }
 .v2-story__screen-frame.is-active { opacity: 1; transform: none; }
-/* Steps column is intentionally TALLER than the phone so position:sticky
-   has runway to do its job. Each step gets a min-height that grows the
-   total column height to ~140vh on desktop — plenty for the phone (560px)
-   to stick while you scroll past steps 01 → 04. */
-.v2-story__steps { display: flex; flex-direction: column; gap: 32px; }
-@media (min-width: 768px) {
-  .v2-story__steps { gap: 24vh; padding-bottom: 8vh; }
-}
+/* Steps stacked normally with a sane gap. Sticky needs the column to
+   be taller than the phone+offset (~580px) for any scroll runway —
+   we get there with 4 steps × ~150px + 3 × 24px gap ≈ 670px. */
+.v2-story__steps { display: flex; flex-direction: column; gap: 24px; }
 .v2-story__step {
   border: 1px solid var(--v2-line);
   background: var(--v2-surface);
-  border-radius: 14px; padding: 24px;
-  display: grid; grid-template-columns: 44px 1fr; gap: 16px;
+  border-radius: 14px;
+  padding: 24px 28px;
+  display: grid; grid-template-columns: 44px 1fr; gap: 18px;
   transition: border-color .25s, transform .25s, box-shadow .25s;
 }
 .v2-story__step.is-active {
