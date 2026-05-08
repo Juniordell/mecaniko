@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Reveal } from './Reveal'
 
 function Slider({ label, value, min, max, step, onChange, format }: {
   label: string; value: number; min: number; max: number; step: number
@@ -36,11 +37,14 @@ export function ROICalculator() {
   return (
     <section className="section" id="roi">
       <div className="container">
-        <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
-          <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Calculadora de ROI</div>
-          <h2 className="h1" style={{ marginBottom: 16 }}>Veja o impacto na sua oficina.</h2>
-          <p className="lede">Estimativa baseada em 23 oficinas reais.</p>
-        </div>
+        <Reveal>
+          <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
+            <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Calculadora de ROI</div>
+            <h2 className="h1" style={{ marginBottom: 16 }}>Veja o impacto na sua oficina.</h2>
+            <p className="lede">Estimativa conservadora baseada em benchmarks do setor automotivo brasileiro.</p>
+          </div>
+        </Reveal>
+        <Reveal delay={80}>
         <div className="card grid grid-cols-1 md:grid-cols-2" style={{ overflow: 'hidden' }}>
           <div className="border-b border-line md:border-b-0 md:border-r" style={{ padding: 24 }}>
             <div style={{ fontSize: 13, color: 'var(--mute)', marginBottom: 24 }}>Sua oficina hoje</div>
@@ -70,6 +74,7 @@ export function ROICalculator() {
             </div>
           </div>
         </div>
+        </Reveal>
       </div>
     </section>
   )
@@ -79,15 +84,17 @@ export function Security() {
   return (
     <section className="section" style={{ background: 'var(--surface-2)' }}>
       <div className="container">
-        <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
-          <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Segurança</div>
-          <h2 className="h1" style={{ marginBottom: 16 }}>Seus dados, sob controle.</h2>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+        <Reveal>
+          <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
+            <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Segurança</div>
+            <h2 className="h1" style={{ marginBottom: 16 }}>Seus dados, sob controle.</h2>
+          </div>
+        </Reveal>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-5 reveal-stagger">
           {([
-            { n: '99.95%', l: 'Uptime', s: 'AWS São Paulo · failover Rio' },
-            { n: 'LGPD', l: 'Conformidade', s: 'DPO próprio · auditoria anual' },
-            { n: 'AES-256', l: 'Criptografia', s: 'TLS 1.3 em trânsito' },
+            { n: '99,9%', l: 'Uptime alvo', s: 'Cloud com failover regional' },
+            { n: 'LGPD', l: 'Conformidade', s: 'Política e tratamento documentados' },
+            { n: 'TLS 1.3', l: 'Criptografia', s: 'Em trânsito · senhas com bcrypt' },
             { n: 'Export', l: 'Seus dados', s: 'CSV ou JSON, a qualquer hora' },
           ] as const).map((s, i) => (
             <div key={i} className="card" style={{ padding: 24 }}>
@@ -108,17 +115,20 @@ export function FAQ() {
     { q: 'Funciona no celular?', a: 'Funciona inteiro pelo celular. O mecânico abre OS, fotografa, dita por voz. O dono vê o dashboard. Computador é opcional.' },
     { q: 'Quanto tempo leva pra implantar?', a: 'Onboarding por vídeo de 8 minutos. No primeiro dia você abre OS de verdade. Em 30 dias o dashboard tem dado suficiente.' },
     { q: 'Vou perder os dados que tenho hoje?', a: 'Não. Importamos planilha, caderno digitalizado ou base de outro sistema. Cliente, veículo e histórico de OS entram na primeira semana.' },
-    { q: 'Meus mecânicos não gostam de tecnologia. Vão usar?', a: 'A interface é desenhada para mecânico, não para TI. Foto, voz e três toques. Adoção média de 92% no segundo dia em piloto.' },
+    { q: 'Meus mecânicos não gostam de tecnologia. Vão usar?', a: 'A interface é desenhada para mecânico, não para TI. Foto, voz e três toques. A maioria abre a primeira OS sozinho ainda no primeiro dia.' },
     { q: 'E se eu cancelar? Levo os dados?', a: 'Sem contrato mínimo. Cancela quando quiser. Seus dados saem em CSV ou JSON, a qualquer hora.' },
     { q: 'Quem está por trás?', a: 'Time pequeno em Porto Alegre. Fundador veio de produto, CTO de fintech. Sem capital de risco apressando — receita primeiro.' },
   ]
   return (
     <section className="section" id="faq">
       <div className="container-tight">
-        <div style={{ textAlign: 'center', marginBottom: 40 }}>
-          <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Perguntas frequentes</div>
-          <h2 className="h1">Tudo que você precisa saber.</h2>
-        </div>
+        <Reveal>
+          <div style={{ textAlign: 'center', marginBottom: 40 }}>
+            <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Perguntas frequentes</div>
+            <h2 className="h1">Tudo que você precisa saber.</h2>
+          </div>
+        </Reveal>
+        <Reveal delay={80}>
         <div className="card" style={{ overflow: 'hidden' }}>
           {items.map((it, i) => {
             const isOpen = open === i
@@ -135,6 +145,7 @@ export function FAQ() {
             )
           })}
         </div>
+        </Reveal>
       </div>
     </section>
   )
