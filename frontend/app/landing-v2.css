@@ -486,7 +486,7 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
 @media (min-width: 768px) {
   .v2-bento {
     grid-template-columns: repeat(6, 1fr);
-    grid-auto-rows: 240px;
+    grid-auto-rows: 200px;
     gap: 16px;
   }
 }
@@ -495,7 +495,7 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
   background: var(--v2-surface);
   border: 1px solid var(--v2-line);
   border-radius: 14px;
-  padding: 24px;
+  padding: 22px;
   overflow: hidden;
   transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .2s;
   display: flex; flex-direction: column;
@@ -513,8 +513,9 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
 }
 .v2-bento__tile:hover::before { opacity: 1; }
 @media (min-width: 768px) {
-  /* Wide tile: 4 cols × 1 row so it doesn't tower over short content. */
-  .v2-bento__tile--xl   { grid-column: span 4; grid-row: span 1; flex-direction: row; gap: 28px; }
+  /* Wide tile is 4 cols × 2 rows because the inline visual (OS mock)
+     takes vertical room. The body+icon fills the left half. */
+  .v2-bento__tile--xl   { grid-column: span 4; grid-row: span 2; flex-direction: row; gap: 24px; align-items: center; }
   .v2-bento__tile--lg   { grid-column: span 3; grid-row: span 1; }
   .v2-bento__tile--md   { grid-column: span 2; grid-row: span 1; }
   .v2-bento__tile--tall { grid-column: span 2; grid-row: span 2; }
@@ -526,13 +527,17 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
   color: var(--v2-ink-12);
   margin-bottom: 16px; flex-shrink: 0;
 }
-.v2-bento__body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.v2-bento__body {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+}
 .v2-bento__title { margin-bottom: 8px; }
 .v2-bento__desc { font-size: 14px; color: var(--v2-ink-9); line-height: 1.5; }
 
-/* Inline visual mock (used in xl tile) */
+/* Inline visual mock (xl tile) — sized to match body height */
 .v2-bento__viz-inline {
-  flex-shrink: 0; width: 220px; max-width: 40%;
+  flex-shrink: 0;
+  width: 240px; max-width: 45%;
   align-self: stretch;
   background: linear-gradient(180deg, var(--v2-surface-2), rgba(244,242,236,0.4));
   border: 1px solid var(--v2-line-soft);
@@ -542,16 +547,16 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
   font-family: var(--v2-mono); font-size: 10px;
   color: var(--v2-ink-9);
 }
-.v2-bento__viz-inline--mobile { display: none; }
 @media (max-width: 767px) {
-  .v2-bento__viz-inline { display: none; }
+  .v2-bento__tile--xl { flex-direction: column; }
+  .v2-bento__viz-inline { width: 100%; max-width: none; }
 }
 
-/* Visual mock at bottom (used in tall tile) */
+/* Visual mock that sits below body content (tall tile). Anchored to
+   bottom of the tile so it stays visually grounded. */
 .v2-bento__viz {
-  margin-top: auto;
+  margin-top: 16px;
   display: flex; flex-direction: column; gap: 6px;
-  padding-top: 16px;
 }
 
 /* ─── SCROLLYTELLING ─────────────────────────────── */
@@ -607,7 +612,14 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
   transition: opacity .35s, transform .35s;
 }
 .v2-story__screen-frame.is-active { opacity: 1; transform: none; }
-.v2-story__steps { display: flex; flex-direction: column; gap: 16px; }
+/* Steps column is intentionally TALLER than the phone so position:sticky
+   has runway to do its job. Each step gets a min-height that grows the
+   total column height to ~140vh on desktop — plenty for the phone (560px)
+   to stick while you scroll past steps 01 → 04. */
+.v2-story__steps { display: flex; flex-direction: column; gap: 32px; }
+@media (min-width: 768px) {
+  .v2-story__steps { gap: 24vh; padding-bottom: 8vh; }
+}
 .v2-story__step {
   border: 1px solid var(--v2-line);
   background: var(--v2-surface);
