@@ -21,7 +21,7 @@ export function Pricing() {
             <p className="lede">Sem implantação, sem contrato mínimo. Primeira mensalidade só depois de 30 dias usando.</p>
           </div>
         </Reveal>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 reveal-stagger">
+        <Reveal variant="stagger" className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {plans.map((p, i) => (
             <div key={i} className="card" style={{ padding: 32, borderColor: p.highlight ? 'var(--gunmetal)' : 'var(--line)', borderWidth: p.highlight ? 2 : 1, position: 'relative' }}>
               {p.highlight && (
@@ -49,7 +49,7 @@ export function Pricing() {
               </div>
             </div>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   )

@@ -77,7 +77,7 @@ export function OSFlow() {
           </div>
         </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 reveal-stagger">
+        <Reveal variant="stagger" className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* OS card */}
           <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid var(--line-soft)', background: 'var(--bg)' }}>
@@ -144,7 +144,7 @@ export function OSFlow() {
               ))}
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   )

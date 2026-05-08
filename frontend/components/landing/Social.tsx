@@ -1,3 +1,5 @@
+import { Reveal } from './Reveal'
+
 type IntegStatus = 'live' | 'soon'
 interface IntegItem { n: string; g: string; s: IntegStatus }
 
@@ -24,15 +26,15 @@ export function Integrations() {
   return (
     <section className="section" id="integracoes" style={{ background: 'var(--surface-2)' }}>
       <div className="container">
-        <div className="reveal" style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
+        <Reveal style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
           <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Integrações</div>
           <h2 className="h1" style={{ marginBottom: 16 }}>Conecta no que você já usa.</h2>
           <p className="lede">
             {liveCount} integrações já no ar — Pix, WhatsApp Business, Twilio.
             Adquirentes e fiscal estão na fila. Webhook aberto para o que faltar.
           </p>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 reveal-stagger">
+        </Reveal>
+        <Reveal variant="stagger" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {items.map((it, i) => (
             <div
               key={i}
@@ -65,7 +67,7 @@ export function Integrations() {
               </div>
             </div>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   )
@@ -106,11 +108,11 @@ export function Testimonials() {
   return (
     <section className="section">
       <div className="container">
-        <div className="reveal" style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
+        <Reveal style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
           <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Quem usa</div>
           <h2 className="h1">Donos falam por nós.</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 reveal-stagger">
+        </Reveal>
+        <Reveal variant="stagger" className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {items.map((it, i) => (
             <div key={i} className="card" style={{ padding: 28 }}>
               <div style={{ marginBottom: 20, paddingBottom: 20, borderBottom: '1px solid var(--line-soft)' }}>
@@ -140,7 +142,7 @@ export function Testimonials() {
               </div>
             </div>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   )

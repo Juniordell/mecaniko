@@ -243,34 +243,38 @@ a.btn--ghost:hover { border-color: var(--gunmetal); color: var(--gunmetal); }
 body[data-density="compact"] { --gap-section: 72px; }
 body[data-density="spacious"] { --gap-section: 128px; }
 
-/* Reveal-on-scroll. The .is-in class is set when the element first
-   enters the viewport (see hooks/useInView.ts).
+/* Reveal-on-scroll. SAFE-BY-DEFAULT: bare .reveal / .reveal-stagger are
+   visual no-ops. Only when paired with .is-armed (set by the <Reveal>
+   component in JS) do they hide their content and wait for .is-in. This
+   way the markup degrades gracefully when JS fails, when the
+   IntersectionObserver isn't available, or when someone applies the
+   class to a plain div without a controlling component.
    prefers-reduced-motion is handled globally in app/globals.css. */
-.reveal {
+.reveal.is-armed {
   opacity: 0;
   transform: translateY(14px);
   transition: opacity .55s cubic-bezier(.2,.8,.2,1),
               transform .55s cubic-bezier(.2,.8,.2,1);
   will-change: opacity, transform;
 }
-.reveal.is-in { opacity: 1; transform: none; }
+.reveal.is-armed.is-in { opacity: 1; transform: none; }
 
-.reveal-stagger > * {
+.reveal-stagger.is-armed > * {
   opacity: 0;
   transform: translateY(10px);
   transition: opacity .45s cubic-bezier(.2,.8,.2,1),
               transform .45s cubic-bezier(.2,.8,.2,1);
 }
-.reveal-stagger.is-in > * { opacity: 1; transform: none; }
-.reveal-stagger.is-in > *:nth-child(1)  { transition-delay:   0ms; }
-.reveal-stagger.is-in > *:nth-child(2)  { transition-delay:  60ms; }
-.reveal-stagger.is-in > *:nth-child(3)  { transition-delay: 120ms; }
-.reveal-stagger.is-in > *:nth-child(4)  { transition-delay: 180ms; }
-.reveal-stagger.is-in > *:nth-child(5)  { transition-delay: 220ms; }
-.reveal-stagger.is-in > *:nth-child(6)  { transition-delay: 260ms; }
-.reveal-stagger.is-in > *:nth-child(7)  { transition-delay: 300ms; }
-.reveal-stagger.is-in > *:nth-child(8)  { transition-delay: 340ms; }
-.reveal-stagger.is-in > *:nth-child(n+9){ transition-delay: 380ms; }
+.reveal-stagger.is-armed.is-in > * { opacity: 1; transform: none; }
+.reveal-stagger.is-armed.is-in > *:nth-child(1)  { transition-delay:   0ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(2)  { transition-delay:  60ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(3)  { transition-delay: 120ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(4)  { transition-delay: 180ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(5)  { transition-delay: 220ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(6)  { transition-delay: 260ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(7)  { transition-delay: 300ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(8)  { transition-delay: 340ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(n+9){ transition-delay: 380ms; }
 
 /* Nav: stronger backdrop after a small scroll, smoother transition */
 .nav { transition: background-color .2s ease, box-shadow .2s ease, border-color .2s ease; }

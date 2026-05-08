@@ -203,7 +203,7 @@ export function TrustStrip() {
   ]
   return (
     <div className="container">
-      <div className="trust-strip reveal-stagger">
+      <Reveal variant="stagger" className="trust-strip">
         {items.map((t, i) => (
           <div key={i} className="trust-strip__item">
             <span className="trust-strip__check" aria-hidden>
@@ -214,7 +214,7 @@ export function TrustStrip() {
             <span>{t}</span>
           </div>
         ))}
-      </div>
+      </Reveal>
     </div>
   )
 }
@@ -231,13 +231,13 @@ export function Pressure() {
             Em piloto com oficinas em <strong style={{ color: 'var(--gunmetal)' }}>Porto Alegre e região</strong>
           </div>
         </Reveal>
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-8 items-center reveal-stagger">
+        <Reveal variant="stagger" className="grid grid-cols-3 md:grid-cols-6 gap-8 items-center">
           {['Oficina Bento', 'Centro Auto Sarandi', 'Mec. do Cláudio', 'Auto-Elétrica POA', 'Garagem 24', 'Box 7 Tristeza'].map((s, i) => (
             <div key={i} style={{ fontSize: 13, color: 'var(--faint)', textAlign: 'center', fontWeight: 500, letterSpacing: '0.02em' }}>
               {s}
             </div>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   )

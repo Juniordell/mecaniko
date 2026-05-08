@@ -90,7 +90,7 @@ export function Security() {
             <h2 className="h1" style={{ marginBottom: 16 }}>Seus dados, sob controle.</h2>
           </div>
         </Reveal>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-5 reveal-stagger">
+        <Reveal variant="stagger" className="grid grid-cols-2 md:grid-cols-4 gap-5">
           {([
             { n: '99,9%', l: 'Uptime alvo', s: 'Cloud com failover regional' },
             { n: 'LGPD', l: 'Conformidade', s: 'Política e tratamento documentados' },
@@ -103,7 +103,7 @@ export function Security() {
               <div style={{ fontSize: 13, color: 'var(--body)' }}>{s.s}</div>
             </div>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   )
