@@ -44,6 +44,14 @@ class Settings(BaseSettings):
     focus_nfe_sandbox: bool = True
     cotacao_llm_enabled: bool = True
 
+    # Transactional email (password reset, future invite emails).
+    # Without these the system falls back to LoggingEmailClient — useful
+    # in dev because the reset link gets logged so you can paste it,
+    # but BLOCKS the reset-password flow in production.
+    resend_api_key: str | None = None
+    email_from: str | None = None  # e.g. noreply@mecaniko.com.br
+    email_from_name: str | None = "Mecaniko"
+
     model_config = {"env_file": ".env"}
 
 
