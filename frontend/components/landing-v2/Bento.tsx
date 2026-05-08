@@ -120,10 +120,10 @@ const TILES: Tile[] = [
     ),
   },
   {
-    size: 'tall',
+    size: 'lg',
     title: 'Cotação automática',
     desc:
-      'Cota peça em 3 a 5 fornecedores em paralelo. Histórico de preço por SKU. Você escolhe e pede com 1 clique.',
+      'Cota em 3 a 5 fornecedores em paralelo. Histórico de preço por SKU. Você escolhe e pede com 1 clique.',
     icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" {...stroke}>
         <rect x="3" y="6" width="6" height="6" rx="1" />
@@ -132,7 +132,6 @@ const TILES: Tile[] = [
         <path d="M9 9h6M12 12v2" />
       </svg>
     ),
-    bottomViz: <QuoteMockBottom />,
   },
   {
     size: 'lg',

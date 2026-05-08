@@ -513,12 +513,14 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
 }
 .v2-bento__tile:hover::before { opacity: 1; }
 @media (min-width: 768px) {
-  /* Wide tile is 4 cols × 2 rows because the inline visual (OS mock)
-     takes vertical room. The body+icon fills the left half. */
+  /* Wide tile spans 4 cols × 2 rows because the inline OS mock needs
+     vertical room. Body+viz are flex-row, vertically centered, so
+     short text + tall mock align without a gap. */
   .v2-bento__tile--xl   { grid-column: span 4; grid-row: span 2; flex-direction: row; gap: 24px; align-items: center; }
   .v2-bento__tile--lg   { grid-column: span 3; grid-row: span 1; }
   .v2-bento__tile--md   { grid-column: span 2; grid-row: span 1; }
-  .v2-bento__tile--tall { grid-column: span 2; grid-row: span 2; }
+  /* Tall tile is now same height as the others — no row span, no gap. */
+  .v2-bento__tile--tall { grid-column: span 2; grid-row: span 1; }
 }
 .v2-bento__icon {
   width: 36px; height: 36px; border-radius: 10px;
@@ -531,10 +533,6 @@ a.v2-btn--ghost:hover, button.v2-btn--ghost:hover, .v2 a.v2-btn--ghost:hover, .v
   flex: 1; min-width: 0;
   display: flex; flex-direction: column;
 }
-/* Tall tile: separate the title block from the visual mock — title at
-   top, viz at bottom, no awkward gap between desc and rows. */
-.v2-bento__tile--tall .v2-bento__body { justify-content: space-between; }
-.v2-bento__tile--tall .v2-bento__viz { margin-top: 0; }
 .v2-bento__title { margin-bottom: 8px; }
 .v2-bento__desc { font-size: 14px; color: var(--v2-ink-9); line-height: 1.5; }
 
