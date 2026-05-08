@@ -1,4 +1,5 @@
 import { MecanikoLockup, MecanikoIcon } from './Brand'
+import { Reveal } from './Reveal'
 
 function DashboardMock() {
   return (
@@ -43,15 +44,19 @@ export function DashboardSection() {
   return (
     <section className="section" id="produto">
       <div className="container">
-        <div style={{ textAlign: 'center', marginBottom: 56, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
-          <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Dashboard</div>
-          <h2 className="h1" style={{ marginBottom: 16 }}>O pulso da oficina em uma tela.</h2>
-          <p className="lede">
-            Cinco números que respondem o que o dono nunca conseguiu medir.
-            Sem relatório, sem planilha — só clareza.
-          </p>
-        </div>
-        <DashboardMock />
+        <Reveal>
+          <div style={{ textAlign: 'center', marginBottom: 56, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
+            <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Dashboard</div>
+            <h2 className="h1" style={{ marginBottom: 16 }}>O pulso da oficina em uma tela.</h2>
+            <p className="lede">
+              Cinco números que respondem o que o dono nunca conseguiu medir.
+              Sem relatório, sem planilha — só clareza.
+            </p>
+          </div>
+        </Reveal>
+        <Reveal delay={80}>
+          <DashboardMock />
+        </Reveal>
       </div>
     </section>
   )
@@ -61,16 +66,18 @@ export function OSFlow() {
   return (
     <section className="section" id="fluxo" style={{ background: 'var(--surface-2)' }}>
       <div className="container">
-        <div style={{ textAlign: 'center', marginBottom: 56, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
-          <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Fluxo de OS</div>
-          <h2 className="h1" style={{ marginBottom: 16 }}>Da entrada do veículo ao WhatsApp do cliente.</h2>
-          <p className="lede">
-            O mecânico fotografa e dita por voz. O cliente aprova item por item
-            em três toques. Sem PDF, sem e-mail, sem ligação perdida.
-          </p>
-        </div>
+        <Reveal>
+          <div style={{ textAlign: 'center', marginBottom: 56, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
+            <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Fluxo de OS</div>
+            <h2 className="h1" style={{ marginBottom: 16 }}>Da entrada do veículo ao WhatsApp do cliente.</h2>
+            <p className="lede">
+              O mecânico fotografa e dita por voz. O cliente aprova item por item
+              em três toques. Sem PDF, sem e-mail, sem ligação perdida.
+            </p>
+          </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Reveal variant="stagger" className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* OS card */}
           <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid var(--line-soft)', background: 'var(--bg)' }}>
@@ -137,7 +144,7 @@ export function OSFlow() {
               ))}
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   )

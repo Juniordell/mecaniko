@@ -243,6 +243,157 @@ a.btn--ghost:hover { border-color: var(--gunmetal); color: var(--gunmetal); }
 body[data-density="compact"] { --gap-section: 72px; }
 body[data-density="spacious"] { --gap-section: 128px; }
 
+/* Reveal-on-scroll. SAFE-BY-DEFAULT: bare .reveal / .reveal-stagger are
+   visual no-ops. Only when paired with .is-armed (set by the <Reveal>
+   component in JS) do they hide their content and wait for .is-in. This
+   way the markup degrades gracefully when JS fails, when the
+   IntersectionObserver isn't available, or when someone applies the
+   class to a plain div without a controlling component.
+   prefers-reduced-motion is handled globally in app/globals.css. */
+.reveal.is-armed {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity .55s cubic-bezier(.2,.8,.2,1),
+              transform .55s cubic-bezier(.2,.8,.2,1);
+  will-change: opacity, transform;
+}
+.reveal.is-armed.is-in { opacity: 1; transform: none; }
+
+.reveal-stagger.is-armed > * {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity .45s cubic-bezier(.2,.8,.2,1),
+              transform .45s cubic-bezier(.2,.8,.2,1);
+}
+.reveal-stagger.is-armed.is-in > * { opacity: 1; transform: none; }
+.reveal-stagger.is-armed.is-in > *:nth-child(1)  { transition-delay:   0ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(2)  { transition-delay:  60ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(3)  { transition-delay: 120ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(4)  { transition-delay: 180ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(5)  { transition-delay: 220ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(6)  { transition-delay: 260ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(7)  { transition-delay: 300ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(8)  { transition-delay: 340ms; }
+.reveal-stagger.is-armed.is-in > *:nth-child(n+9){ transition-delay: 380ms; }
+
+/* Nav: stronger backdrop after a small scroll, smoother transition */
+.nav { transition: background-color .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.nav.is-scrolled {
+  background: rgba(250,249,245,0.96);
+  box-shadow: 0 1px 0 var(--line-soft), 0 6px 18px -10px rgba(28,31,35,0.08);
+}
+.nav-links a {
+  position: relative;
+  padding: 6px 0;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute; left: 0; right: 100%; bottom: 0;
+  height: 1.5px; background: var(--gunmetal);
+  transition: right .25s ease;
+}
+.nav-links a:hover::after { right: 0; }
+
+/* Hero metric counter cell */
+.metric-tick {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Trust strip — three reassurances under the hero */
+.trust-strip {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13px; color: var(--mute);
+}
+@media (min-width: 768px) {
+  .trust-strip { grid-template-columns: repeat(3, 1fr); padding: 14px 0; }
+}
+.trust-strip__item { display: flex; align-items: center; gap: 8px; justify-content: center; }
+.trust-strip__check {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: rgba(34,197,94,0.12); color: #14532D;
+  flex-shrink: 0;
+}
+
+/* Urgency chip — for the hero "X de 30 vagas Founder" callout */
+.urgency-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px;
+  background: rgba(229,185,53,0.12);
+  border: 1px solid rgba(229,185,53,0.35);
+  color: #6F571A;
+  border-radius: 999px;
+  font-size: 12.5px; font-weight: 600;
+  letter-spacing: -0.005em;
+  margin-bottom: 18px;
+}
+.urgency-chip__pulse {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #E5B935;
+  position: relative;
+  flex-shrink: 0;
+}
+.urgency-chip__pulse::before {
+  content: '';
+  position: absolute; inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(229,185,53,0.5);
+  animation: urgency-pulse 1.6s ease-out infinite;
+}
+@keyframes urgency-pulse {
+  0%   { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(1.4); opacity: 0;   }
+}
+
+/* Comparison table */
+.compare-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 13.5px;
+}
+.compare-card table { width: 100%; border-collapse: collapse; }
+.compare-card th,
+.compare-card td {
+  padding: 12px 14px; text-align: center;
+  border-bottom: 1px solid var(--line-soft);
+}
+.compare-card thead th {
+  font-size: 12px; font-weight: 600; color: var(--mute);
+  background: var(--surface-2);
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.compare-card tbody td:first-child,
+.compare-card thead th:first-child {
+  text-align: left; color: var(--gunmetal); font-weight: 500;
+}
+.compare-card .compare-us {
+  background: rgba(229,185,53,0.06);
+  color: var(--gunmetal); font-weight: 600;
+}
+.compare-card .compare-us-head {
+  background: var(--gunmetal); color: #fff;
+}
+.compare-card td .check { color: #14532D; font-weight: 700; }
+.compare-card td .x { color: var(--faint); font-weight: 600; }
+.compare-card td .partial { color: var(--yellow-deep); font-weight: 600; font-size: 11.5px; }
+.compare-card tr:last-child td { border-bottom: 0; }
+
+/* Hero metric counter — highlight the value as it ticks */
+.dashboard-metric--ticking {
+  background: linear-gradient(120deg, var(--gunmetal) 30%, #3B3F45);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* ── Mobile ─────────────────────────────────────────── */
 @media (max-width: 767px) {
   .container,

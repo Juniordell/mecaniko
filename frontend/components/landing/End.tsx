@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { MecanikoLockup } from './Brand'
+import { Reveal } from './Reveal'
 
 export function Pricing() {
   const plans = [
@@ -13,12 +14,14 @@ export function Pricing() {
   return (
     <section className="section" id="planos">
       <div className="container">
-        <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
-          <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Planos</div>
-          <h2 className="h1" style={{ marginBottom: 16 }}>Preço claro. Sem surpresa.</h2>
-          <p className="lede">Sem implantação, sem contrato mínimo. Primeira mensalidade só depois de 30 dias usando.</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <Reveal>
+          <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 640, marginLeft: 'auto', marginRight: 'auto' }}>
+            <div className="eyebrow" style={{ marginBottom: 16 }}><span className="dot"></span>Planos</div>
+            <h2 className="h1" style={{ marginBottom: 16 }}>Preço claro. Sem surpresa.</h2>
+            <p className="lede">Sem implantação, sem contrato mínimo. Primeira mensalidade só depois de 30 dias usando.</p>
+          </div>
+        </Reveal>
+        <Reveal variant="stagger" className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {plans.map((p, i) => (
             <div key={i} className="card" style={{ padding: 32, borderColor: p.highlight ? 'var(--gunmetal)' : 'var(--line)', borderWidth: p.highlight ? 2 : 1, position: 'relative' }}>
               {p.highlight && (
@@ -46,7 +49,7 @@ export function Pricing() {
               </div>
             </div>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   )
@@ -59,6 +62,7 @@ export function Waitlist() {
   return (
     <section className="section" id="waitlist" style={{ background: 'var(--gunmetal)', color: '#F4F3F0' }}>
       <div className="container-tight" style={{ textAlign: 'center' }}>
+        <Reveal>
         <h2 style={{ fontSize: 'clamp(28px, 3vw, 40px)', fontWeight: 700, letterSpacing: '-0.018em', lineHeight: 1.15, margin: 0, marginBottom: 16, color: '#F4F3F0' }}>
           Pronto para começar?
         </h2>
@@ -77,42 +81,44 @@ export function Waitlist() {
             <div style={{ fontSize: 13, color: 'var(--dark-mute)' }}>Vamos chamar no WhatsApp em até 48h.</div>
           </div>
         )}
+        </Reveal>
       </div>
     </section>
   )
 }
 
+// Footer keeps only Produto links that anchor to existing sections.
+// Empresa/Legal columns will return once /sobre, /blog, /termos pages
+// exist — broken `#` links worse than no link at all.
 export function Footer() {
   return (
     <footer style={{ background: 'var(--bg)', borderTop: '1px solid var(--line)', padding: '48px 0 32px' }}>
       <div className="container">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
+        <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-10 mb-10">
           <div>
             <MecanikoLockup iconSize={28} wordSize={18} color="#1C1F23" />
-            <p style={{ fontSize: 13, color: 'var(--mute)', maxWidth: 320, marginTop: 16, lineHeight: 1.55 }}>
+            <p style={{ fontSize: 13, color: 'var(--mute)', maxWidth: 360, marginTop: 16, lineHeight: 1.55 }}>
               Sistema de gestão para oficinas mecânicas brasileiras.
+              Feito em Porto Alegre, no Brasil.
             </p>
           </div>
-          {([
-            { t: 'Produto', items: [['Dashboard', '#produto'], ['Recursos', '#features'], ['Integrações', '#integracoes'], ['Planos', '#planos']] },
-            { t: 'Empresa', items: [['Sobre', '#'], ['Blog', '#'], ['Contato', '#'], ['Carreira', '#']] },
-            { t: 'Legal', items: [['Termos', '#'], ['Privacidade', '#'], ['LGPD', '#'], ['Status', '#']] },
-          ] as const).map((col, i) => (
-            <div key={i}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--gunmetal)', marginBottom: 14 }}>{col.t}</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: 'var(--mute)' }}>
-                {col.items.map(([l, h], j) => <a key={j} href={h}>{l}</a>)}
-              </div>
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--gunmetal)', marginBottom: 14 }}>Navegar</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: 'var(--mute)' }}>
+              <a href="#produto">Dashboard</a>
+              <a href="#features">Recursos</a>
+              <a href="#integracoes">Integrações</a>
+              <a href="#planos">Planos</a>
+              <a href="#faq">Perguntas frequentes</a>
             </div>
-          ))}
+          </div>
         </div>
         <div style={{ paddingTop: 20, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, fontSize: 12, color: 'var(--faint)' }}>
-          <span>© 2026 Mecaniko · CNPJ 00.000.000/0001-00</span>
+          <span>© {new Date().getFullYear()} Mecaniko · Porto Alegre · RS</span>
           <div style={{ display: 'flex', gap: 16 }}>
             <Link href="/login" style={{ color: 'var(--mute)' }}>Entrar</Link>
             <Link href="/cadastro" style={{ color: 'var(--mute)' }}>Criar conta</Link>
           </div>
-          <span>Porto Alegre · RS</span>
         </div>
       </div>
     </footer>
