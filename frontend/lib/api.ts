@@ -749,6 +749,31 @@ export async function signupOficina(nome: string, email: string, senha: string):
   return resp.json()
 }
 
+export async function forgotPassword(email: string): Promise<void> {
+  // Backend always returns 204 — never reveals whether the email exists.
+  // We only check transport-level errors here.
+  const resp = await fetch(`${API_URL}/api/auth/forgot`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  })
+  if (resp.status >= 500) {
+    throw new Error('Falha de servidor ao solicitar reset')
+  }
+}
+
+export async function resetPasswordWithToken(token: string, nova_senha: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/auth/reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, nova_senha }),
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? 'Falha ao redefinir senha')
+  }
+}
+
 export interface OficinaMeResponse {
   oficina_id: string
   nome: string

@@ -45,6 +45,14 @@ class UsuariosRepository:
             return None
         return row
 
+    async def find_by_id_global(
+        self, session: AsyncSession, user_id: UUID
+    ) -> UsuariosTable | None:
+        """Find without tenant scope. Reserved for un-authenticated flows
+        (password reset) where there's no oficina context yet.
+        """
+        return await session.get(UsuariosTable, user_id)
+
     async def find_by_email(
         self, session: AsyncSession, email: str
     ) -> UsuariosTable | None:

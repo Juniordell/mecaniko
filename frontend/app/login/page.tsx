@@ -66,7 +66,7 @@ export default function LoginPage() {
               />
             </div>
 
-            {error && <p className="text-xs text-red">{error}</p>}
+            {error && <p className="field__error">{error}</p>}
 
             <button
               type="submit"
@@ -76,6 +76,12 @@ export default function LoginPage() {
               {loading ? 'Entrando…' : 'Entrar'}
             </button>
           </form>
+
+          <p className="text-caption text-ink-7 mt-3 text-center">
+            <Link href="/esqueci-senha" className="hover:text-ink-12 hover:underline">
+              Esqueci minha senha
+            </Link>
+          </p>
 
           <p className="text-body text-ink-7 mt-6 text-center">
             Não tem conta?{' '}
