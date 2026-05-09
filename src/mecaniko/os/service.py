@@ -26,6 +26,7 @@ class OSService:
         lembrete_repo=None,
         base_url: str = "",
         nfse_client=None,
+        status_callback_url: str | None = None,
     ):
         self.os_repo = os_repo
         self.cliente_repo = cliente_repo
@@ -34,6 +35,9 @@ class OSService:
         self.lembrete_repo = lembrete_repo
         self.base_url = base_url
         self.nfse_client = nfse_client
+        # URL Twilio chamará pra status updates do orçamento. Settada na
+        # construção do service via main.py com o BASE_URL público.
+        self.status_callback_url = status_callback_url
 
     async def criar_os(
         self,
@@ -138,11 +142,16 @@ class OSService:
                 oficina_nome=oficina_nome,
                 base_url=self.base_url,
             )
-            await self.whatsapp.send_template_async(
+            sid = await self.whatsapp.send_template_async(
                 to=cliente_telefone,
                 template=TEMPLATE_APROVACAO_LINK,
                 variables=variables,
+                status_callback=self.status_callback_url,
             )
+            if sid:
+                await self.os_repo.set_whatsapp_send(
+                    session, os_id, message_sid=sid
+                )
 
     async def registrar_aprovacao(
         self,

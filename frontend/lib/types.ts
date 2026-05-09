@@ -1,3 +1,11 @@
+export type WhatsAppStatus =
+  | 'queued'
+  | 'sent'
+  | 'delivered'
+  | 'read'
+  | 'failed'
+  | 'undelivered'
+
 export type OSStatus =
   | 'rascunho'
   | 'aguardando_aprovacao'
@@ -41,6 +49,8 @@ export interface OrdemServico {
   nfse_numero: string | null
   nfse_pdf_url: string | null
   nfse_emitida_em: string | null
+  whatsapp_status: WhatsAppStatus | null
+  whatsapp_status_at: string | null
   mecanico_id: string | null
   mecanico_nome: string | null
   cliente_nome: string | null

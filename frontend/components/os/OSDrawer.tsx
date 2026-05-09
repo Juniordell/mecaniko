@@ -11,6 +11,7 @@ import {
   fmtDateBR,
 } from '@/components/primitives/Design'
 import { formatPlaca, timeSinceLong as timeSince } from '@/lib/os-format'
+import { WhatsAppStatusIcon } from './WhatsAppStatusIcon'
 import type { OrdemServico } from '@/lib/types'
 
 const fmtDate = (iso: string | null) => fmtDateBR(iso, 'datetime')
@@ -99,8 +100,9 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
             {Icon.x(13)}
           </button>
           <div className="drawer__head-meta">
-            <div className="drawer__id">
+            <div className="drawer__id flex items-center gap-1.5">
               {data.numero} · criado {timeSince(data.criado_em)}
+              <WhatsAppStatusIcon status={data.whatsapp_status} at={data.whatsapp_status_at} />
             </div>
             <div className="drawer__title">
               {data.descricao_estruturada || 'Sem descrição'}

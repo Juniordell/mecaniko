@@ -2,6 +2,7 @@
 
 import type { OrdemServico } from '@/lib/types'
 import { Avatar, Icon, fmtBRshort } from '@/components/primitives/Design'
+import { WhatsAppStatusIcon } from './WhatsAppStatusIcon'
 import {
   formatPlaca,
   timeSince,
@@ -42,7 +43,10 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
     >
       <div className={'wf-card__priority wf-card__priority--' + priority} />
       <div className="wf-card__head">
-        <span className="wf-card__id">{os.numero}</span>
+        <span className="wf-card__id flex items-center gap-1.5">
+          {os.numero}
+          <WhatsAppStatusIcon status={os.whatsapp_status} at={os.whatsapp_status_at} size={12} />
+        </span>
         <div className="wf-card__head-actions">
           <button
             type="button"

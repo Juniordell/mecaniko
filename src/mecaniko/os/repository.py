@@ -184,6 +184,58 @@ class OSRepository:
         await session.refresh(row)
         return row
 
+    async def set_whatsapp_status(
+        self,
+        session: AsyncSession,
+        *,
+        message_sid: str,
+        status: str,
+    ) -> OSTable | None:
+        """Update by Twilio message SID (lookup is unique). Idempotent."""
+        from sqlalchemy import select as _select
+        result = await session.execute(
+            _select(OSTable).where(OSTable.whatsapp_message_sid == message_sid)
+        )
+        row = result.scalar_one_or_none()
+        if row is None:
+            return None
+        # Don't downgrade: read > delivered > sent > queued. If a later
+        # webhook arrives out of order with a "lower" status, keep the higher.
+        rank = {
+            "queued": 0,
+            "sent": 1,
+            "delivered": 2,
+            "read": 3,
+            "failed": 4,
+            "undelivered": 4,
+        }
+        current_rank = rank.get(row.whatsapp_status or "", -1)
+        new_rank = rank.get(status, -1)
+        if new_rank < current_rank and status not in ("failed", "undelivered"):
+            return row
+        row.whatsapp_status = status
+        row.whatsapp_status_at = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
+    async def set_whatsapp_send(
+        self,
+        session: AsyncSession,
+        os_id: UUID,
+        *,
+        message_sid: str | None,
+    ) -> OSTable:
+        """Persist the SID returned by Twilio at send time. Pre-status."""
+        row = await session.get(OSTable, os_id)
+        assert row is not None
+        row.whatsapp_message_sid = message_sid
+        row.whatsapp_status = "queued" if message_sid else None
+        row.whatsapp_status_at = datetime.now(timezone.utc)
+        await session.commit()
+        await session.refresh(row)
+        return row
+
     async def registrar_aprovacao(
         self,
         session: AsyncSession,

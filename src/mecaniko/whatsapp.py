@@ -64,15 +64,34 @@ def _render_body(template: str, variables: dict | None) -> str:
 
 
 class LoggingWhatsAppClient:
-    def send_template(self, to: str, template: str, variables: dict | None = None) -> None:
+    def send_template(
+        self,
+        to: str,
+        template: str,
+        variables: dict | None = None,
+        *,
+        status_callback: str | None = None,
+    ) -> str | None:
         logger.info(
-            "whatsapp.send_template to=%s template=%s vars=%s", to, template, variables or {}
+            "whatsapp.send_template to=%s template=%s vars=%s callback=%s",
+            to,
+            template,
+            variables or {},
+            status_callback or "-",
         )
+        return None
 
     async def send_template_async(
-        self, to: str, template: str, variables: dict | None = None
-    ) -> None:
-        self.send_template(to, template, variables)
+        self,
+        to: str,
+        template: str,
+        variables: dict | None = None,
+        *,
+        status_callback: str | None = None,
+    ) -> str | None:
+        return self.send_template(
+            to, template, variables, status_callback=status_callback
+        )
 
 
 class TwilioWhatsAppClient:
@@ -81,16 +100,44 @@ class TwilioWhatsAppClient:
         self._token = auth_token
         self._from = from_number
 
-    def send_template(self, to: str, template: str, variables: dict | None = None) -> None:
-        """Sync send — use only from scheduler/background tasks."""
-        import time
-        url = TWILIO_API_URL.format(sid=self._sid)
+    def _payload(
+        self, to: str, template: str, variables: dict | None, status_callback: str | None
+    ) -> dict:
         to_wa = to if to.startswith("whatsapp:") else f"whatsapp:{to}"
-        payload = {
+        payload: dict = {
             "From": self._from,
             "To": to_wa,
             "Body": _render_body(template, variables),
         }
+        if status_callback:
+            # Twilio uses the URL we register here to POST delivery updates
+            # (queued/sent/delivered/read/failed/undelivered). Per-message,
+            # so we can route different message types to different handlers
+            # if we ever need to.
+            payload["StatusCallback"] = status_callback
+        return payload
+
+    @staticmethod
+    def _sid_from(resp: httpx.Response) -> str | None:
+        try:
+            data = resp.json()
+            sid = data.get("sid")
+            return sid if isinstance(sid, str) else None
+        except Exception:
+            return None
+
+    def send_template(
+        self,
+        to: str,
+        template: str,
+        variables: dict | None = None,
+        *,
+        status_callback: str | None = None,
+    ) -> str | None:
+        """Sync send — use only from scheduler/background tasks."""
+        import time
+        url = TWILIO_API_URL.format(sid=self._sid)
+        payload = self._payload(to, template, variables, status_callback)
         last_exc: Exception | None = None
         delays = [1, 2, 4]
         for attempt in range(3):
@@ -100,25 +147,26 @@ class TwilioWhatsAppClient:
                         url, data=payload, auth=(self._sid, self._token), timeout=10
                     )
                 if resp.is_success:
-                    return
+                    return self._sid_from(resp)
                 last_exc = Exception(f"HTTP {resp.status_code}: {resp.text[:200]}")
             except Exception as exc:
                 last_exc = exc
             if attempt < 2:
                 time.sleep(delays[attempt])
         logger.error("whatsapp failed to=%s template=%s reason=%s", to, template, last_exc)
+        return None
 
     async def send_template_async(
-        self, to: str, template: str, variables: dict | None = None
-    ) -> None:
+        self,
+        to: str,
+        template: str,
+        variables: dict | None = None,
+        *,
+        status_callback: str | None = None,
+    ) -> str | None:
         """Async send — use from FastAPI route handlers."""
         url = TWILIO_API_URL.format(sid=self._sid)
-        to_wa = to if to.startswith("whatsapp:") else f"whatsapp:{to}"
-        payload = {
-            "From": self._from,
-            "To": to_wa,
-            "Body": _render_body(template, variables),
-        }
+        payload = self._payload(to, template, variables, status_callback)
         last_exc: Exception | None = None
         delays = [1, 2, 4]
         for attempt in range(3):
@@ -128,13 +176,14 @@ class TwilioWhatsAppClient:
                         url, data=payload, auth=(self._sid, self._token), timeout=10
                     )
                 if resp.is_success:
-                    return
+                    return self._sid_from(resp)
                 last_exc = Exception(f"HTTP {resp.status_code}: {resp.text[:200]}")
             except Exception as exc:
                 last_exc = exc
             if attempt < 2:
                 await asyncio.sleep(delays[attempt])
         logger.error("whatsapp failed to=%s template=%s reason=%s", to, template, last_exc)
+        return None
 
 
 WhatsAppClient = LoggingWhatsAppClient

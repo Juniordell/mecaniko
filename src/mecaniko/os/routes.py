@@ -82,6 +82,7 @@ def _photo_url(path: str) -> str:
 
 def _service() -> OSService:
     settings = get_settings()
+    backend_base = settings.base_url.rstrip("/")
     return OSService(
         os_repo=OSRepository(),
         cliente_repo=ClienteRepository(),
@@ -89,6 +90,7 @@ def _service() -> OSService:
         whatsapp=make_whatsapp_client(settings),
         nfse_client=make_nfse_client(settings),
         base_url=settings.canonical_frontend_url,
+        status_callback_url=f"{backend_base}/api/webhooks/twilio/status",
     )
 
 
@@ -169,6 +171,8 @@ async def listar_os(
             "token_aprovacao": str(r.token_aprovacao) if r.token_aprovacao else None,
             "token_expira_em": r.token_expira_em,
             "aprovado_em": r.aprovado_em,
+            "whatsapp_status": r.whatsapp_status,
+            "whatsapp_status_at": r.whatsapp_status_at,
             "mecanico_id": str(r.mecanico_id) if r.mecanico_id else None,
             "mecanico_nome": mecanico_names.get(r.mecanico_id) if r.mecanico_id else None,
             "cliente_nome": _cliente_name(r.veiculo_id, veiculo_map, cliente_map),
@@ -243,6 +247,8 @@ async def get_os(
         "nfse_numero": row.nfse_numero,
         "nfse_pdf_url": row.nfse_pdf_url,
         "nfse_emitida_em": row.nfse_emitida_em,
+        "whatsapp_status": row.whatsapp_status,
+        "whatsapp_status_at": row.whatsapp_status_at,
         "mecanico_id": str(row.mecanico_id) if row.mecanico_id else None,
         "mecanico_nome": mecanico_nome,
         "cliente_nome": _str_or_none(cliente.nome) if cliente else None,
