@@ -156,6 +156,15 @@ export function VozUpload({ osId, onProcessing }: VozUploadProps) {
       await uploadVoz(osId, file)
       setStatus('processando')
       onProcessing?.()
+      // Whisper + LLM together usually finish in 5-15s. We poll the parent
+      // for re-fetches at staggered intervals so the user sees the
+      // transcrição/descrição appear without manual refresh. Stops after
+      // ~30s — at that point if it's still empty something else is wrong
+      // and the user can refresh manually.
+      const refreshAt = [3000, 8000, 15000, 30000]
+      refreshAt.forEach((delay) => {
+        window.setTimeout(() => onProcessing?.(), delay)
+      })
       // Reset back to idle after a moment so the success state is visible
       window.setTimeout(() => {
         setStatus('idle')

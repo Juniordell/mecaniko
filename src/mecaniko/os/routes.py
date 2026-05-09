@@ -361,13 +361,30 @@ async def upload_voz(
     oficina: Oficina = Depends(get_current_oficina),
     session: AsyncSession = Depends(get_session),
 ):
+    """Upload + queue transcription. Returns 202 immediately.
+
+    The response shouldn't block on either the storage upload (S3 PUT can
+    take 1-2s on slower connections from BR) or the Whisper call (10-15s
+    for a 30s clip). Pattern:
+
+    1. Read bytes (fast, async).
+    2. Hand the storage upload to the threadpool via asyncio.to_thread —
+       boto3.put_object() is sync, so without this it'd block the event
+       loop and freeze every other in-flight request to this worker for
+       the duration. Local filesystem writes are also blocking but tiny.
+    3. Persist voz_url so the UI can render the player immediately.
+    4. Queue Whisper + Anthropic via BackgroundTasks (already non-blocking
+       since FastAPI awaits the async fn after returning the response).
+    """
+    import asyncio
     storage = make_storage(get_settings())
     content = await file.read()
-    url = storage.save(content, f"os/{os_id}/voz", file.filename or "voz.ogg")
+    filename = file.filename or "voz.ogg"
+    url = await asyncio.to_thread(storage.save, content, f"os/{os_id}/voz", filename)
     repo = OSRepository()
     await repo.set_voz_url(session, os_id, url)
     background_tasks.add_task(_processar_voz, os_id, url, request.app.state.engine)
-    return {"status": "processando"}
+    return {"status": "processando", "voz_url": url}
 
 
 async def _processar_voz(os_id: UUID, file_path: str, engine) -> None:
@@ -376,7 +393,14 @@ async def _processar_voz(os_id: UUID, file_path: str, engine) -> None:
     repo = OSRepository()
     try:
         transcript = await ai.transcrever_voz(file_path)
-        tipo, descricao = await ai.gerar_descricao(transcript)
+        # gerar_descricao internally calls langchain's `.invoke()` which is
+        # synchronous + blocks the event loop. Wrap in to_thread so other
+        # background tasks (and the scheduler) keep moving while Anthropic
+        # cooks the response.
+        import asyncio
+        tipo, descricao = await asyncio.to_thread(
+            _run_gerar_descricao_sync, transcript
+        )
         factory = get_session_factory(engine)
         session = factory()
         try:
@@ -391,6 +415,19 @@ async def _processar_voz(os_id: UUID, file_path: str, engine) -> None:
             await session.close()
     except Exception as exc:
         logger.error("processar_voz failed os_id=%s: %s", os_id, exc)
+
+
+def _run_gerar_descricao_sync(transcript: str):
+    """Sync wrapper so we can hand the langchain .invoke() to a threadpool.
+
+    asyncio.to_thread expects a sync callable. gerar_descricao is `async def`
+    only because the surrounding service is async — internally it does a
+    blocking llm.invoke(). We just call asyncio.run() on it from the worker
+    thread so the existing async signature is preserved.
+    """
+    import asyncio as _a
+    from mecaniko.os import ai
+    return _a.run(ai.gerar_descricao(transcript))
 
 
 # ---------------------------------------------------------------------------
