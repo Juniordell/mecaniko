@@ -451,6 +451,9 @@ async def get_aprovacao(
     os_row = await repo.find_by_token(session, token)
     if os_row is None:
         raise HTTPException(status_code=404, detail="Link de aprovação inválido ou expirado")
+    # Load oficina branding so the public approval page shows the workshop's
+    # logo + name (#41 — until now the page was unbranded).
+    oficina_row = await _load_oficina_row(session, os_row.oficina_id)
     return {
         "os_id": str(os_row.id),
         "numero": os_row.numero,
@@ -459,6 +462,8 @@ async def get_aprovacao(
         "tipo_servico": os_row.tipo_servico,
         "total": str(os_row.total),
         "expira_em": os_row.token_expira_em,
+        "oficina_nome": oficina_row.nome if oficina_row else None,
+        "oficina_logo_url": getattr(oficina_row, "logo_url", None),
         "itens": [
             {
                 "id": str(item.id),

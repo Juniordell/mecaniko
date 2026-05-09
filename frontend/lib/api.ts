@@ -790,6 +790,7 @@ export interface OficinaMeResponse {
   horario_inicio: string | null
   horario_fim: string | null
   dias_funcionamento: string | null
+  logo_url: string | null
   whatsapp_from: string | null
   user_role: 'admin' | 'gerente' | 'mecanico' | 'recepcao'
   user_nome: string | null
@@ -841,6 +842,33 @@ export async function changePassword(data: {
     const body = await resp.json().catch(() => ({}))
     throw new Error(body.detail ?? `${resp.status}`)
   }
+}
+
+export async function uploadLogo(file: File): Promise<OficinaMeResponse> {
+  const form = new FormData()
+  form.append('file', file)
+  const resp = await fetch(`${API_URL}/api/auth/me/logo`, {
+    method: 'POST',
+    headers: { ..._auth() },
+    body: form,
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
+  return resp.json()
+}
+
+export async function deleteLogo(): Promise<OficinaMeResponse> {
+  const resp = await fetch(`${API_URL}/api/auth/me/logo`, {
+    method: 'DELETE',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
+  return resp.json()
 }
 
 export async function patchMecanico(

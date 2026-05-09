@@ -36,6 +36,7 @@ class OficinaMeResponse(BaseModel):
     horario_inicio: str | None
     horario_fim: str | None
     dias_funcionamento: str | None
+    logo_url: str | None = None
     whatsapp_from: str | None
     user_role: str = "admin"
     user_nome: str | None = None

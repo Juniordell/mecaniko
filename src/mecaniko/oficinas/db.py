@@ -23,6 +23,7 @@ class OficinasTable(Base):
     cidade: Mapped[str | None] = mapped_column(String(100), nullable=True)
     estado: Mapped[str | None] = mapped_column(String(2), nullable=True)
     cep: Mapped[str | None] = mapped_column(String(9), nullable=True)
+    logo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     horario_inicio: Mapped[str | None] = mapped_column(String(5), nullable=True)
     horario_fim: Mapped[str | None] = mapped_column(String(5), nullable=True)
     dias_funcionamento: Mapped[str | None] = mapped_column(String(20), nullable=True)

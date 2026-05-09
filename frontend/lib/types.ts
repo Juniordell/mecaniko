@@ -69,6 +69,8 @@ export interface AprovacaoView {
   tipo_servico: string | null
   total: string
   expira_em: string | null
+  oficina_nome: string | null
+  oficina_logo_url: string | null
   itens: ItemOS[]
 }
 

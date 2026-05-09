@@ -3,7 +3,7 @@
 from decimal import Decimal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +23,7 @@ from mecaniko.oficinas.models import (
 )
 from mecaniko.oficinas.repository import OficinasRepository
 from mecaniko.os.routes import get_session
+from mecaniko.storage import make_storage
 from mecaniko.usuarios.membership_repository import MembershipRepository
 from mecaniko.usuarios.repository import UsuariosRepository
 from mecaniko.whatsapp import make_whatsapp_client
@@ -57,6 +58,7 @@ def _me_response(row, settings=None, *, user=None) -> OficinaMeResponse:
         cidade=_str_or_none(getattr(row, "cidade", None)),
         estado=_str_or_none(getattr(row, "estado", None)),
         cep=_str_or_none(getattr(row, "cep", None)),
+        logo_url=_str_or_none(getattr(row, "logo_url", None)),
         horario_inicio=_str_or_none(getattr(row, "horario_inicio", None)),
         horario_fim=_str_or_none(getattr(row, "horario_fim", None)),
         dias_funcionamento=_str_or_none(getattr(row, "dias_funcionamento", None)),
@@ -184,6 +186,66 @@ async def change_password(
     if not _pwd_ctx.verify(body.senha_atual, row.senha_hash):
         raise HTTPException(status_code=400, detail="Senha atual incorreta")
     await repo.update(session, oficina.id, senha_hash=_pwd_ctx.hash(body.nova_senha))
+
+
+_LOGO_MAX_BYTES = 1_000_000  # 1 MB
+_LOGO_MIMES = {"image/png", "image/jpeg", "image/webp", "image/svg+xml"}
+
+
+@router.post("/me/logo", response_model=OficinaMeResponse)
+async def upload_logo(
+    file: UploadFile,
+    user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Admin uploads the oficina's logo. Goes to whatever STORAGE_BACKEND
+    is configured (LocalStorage in dev, S3Storage in prod). PDF + approval
+    page render this URL when set.
+    """
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Apenas administradores")
+
+    content = await file.read()
+    if len(content) > _LOGO_MAX_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Arquivo grande demais. Máximo {_LOGO_MAX_BYTES // 1000} KB.",
+        )
+    if file.content_type and file.content_type not in _LOGO_MIMES:
+        raise HTTPException(
+            status_code=400,
+            detail="Formato não suportado. Use PNG, JPG, WebP ou SVG.",
+        )
+
+    settings = get_settings()
+    storage = make_storage(settings)
+    # Use a stable name so re-upload overwrites instead of accumulating.
+    extension = (file.filename or "").rsplit(".", 1)[-1].lower() or "png"
+    if extension not in {"png", "jpg", "jpeg", "webp", "svg"}:
+        extension = "png"
+    url = storage.save(content, f"oficinas/{user.oficina_id}", f"logo.{extension}")
+
+    repo = OficinasRepository()
+    row = await repo.update(session, user.oficina_id, logo_url=url)
+    return _me_response(row, user=user)
+
+
+@router.delete("/me/logo", response_model=OficinaMeResponse)
+async def delete_logo(
+    user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Apenas administradores")
+    repo = OficinasRepository()
+    row = await repo.find_by_id(session, user.oficina_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Oficina not found")
+    if row.logo_url:
+        # Best-effort delete in storage; ignore failures (file might be gone)
+        make_storage(get_settings()).delete(row.logo_url)
+    row = await repo.update(session, user.oficina_id, logo_url=None)
+    return _me_response(row, user=user)
 
 
 @router.get("/me/integrations", response_model=IntegrationsStatusResponse)

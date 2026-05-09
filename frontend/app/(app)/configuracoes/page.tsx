@@ -14,6 +14,8 @@ import {
   getIntegrationsStatus,
   testWhatsApp,
   testNFSe,
+  uploadLogo,
+  deleteLogo,
   OficinaMeResponse,
   IntegrationsStatus,
 } from '@/lib/api'
@@ -73,6 +75,103 @@ const DIA_LABELS: Array<[string, string]> = [
   ['7', 'Dom'],
 ]
 
+function LogoBlock({
+  me,
+  onUpdated,
+}: {
+  me: OficinaMeResponse
+  onUpdated: (m: OficinaMeResponse) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setBusy(true)
+    setErr(null)
+    try {
+      const updated = await uploadLogo(file)
+      onUpdated(updated)
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'Falha ao subir logo')
+    } finally {
+      setBusy(false)
+      e.target.value = ''
+    }
+  }
+
+  async function handleRemove() {
+    if (!window.confirm('Remover logo da oficina?')) return
+    setBusy(true)
+    setErr(null)
+    try {
+      const updated = await deleteLogo()
+      onUpdated(updated)
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'Falha ao remover logo')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div>
+      <p className={SECTION_TITLE}>Logo</p>
+      <p className={SECTION_SUB}>
+        Aparece no orçamento (PDF), recibo, e na página de aprovação que o
+        cliente vê. Use PNG ou JPG quadrado, fundo claro de preferência. Máx 1 MB.
+      </p>
+
+      <div className="flex items-center gap-4 mt-3">
+        <div className="w-20 h-20 rounded-mk-md border border-line bg-surface flex items-center justify-center overflow-hidden shrink-0">
+          {me.logo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={me.logo_url}
+              alt={`Logo ${me.nome}`}
+              className="max-w-full max-h-full object-contain"
+            />
+          ) : (
+            <span className="text-meta text-ink-7">sem logo</span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label
+            htmlFor="logo-upload"
+            className={
+              'btn btn--ghost btn--sm cursor-pointer ' + (busy ? 'opacity-50' : '')
+            }
+          >
+            {busy ? 'Enviando…' : me.logo_url ? 'Trocar logo' : 'Enviar logo'}
+            <input
+              id="logo-upload"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={handleFile}
+              disabled={busy}
+            />
+          </label>
+          {me.logo_url && (
+            <button
+              type="button"
+              onClick={handleRemove}
+              disabled={busy}
+              className="text-micro text-ink-7 hover:text-red text-left"
+            >
+              Remover
+            </button>
+          )}
+        </div>
+      </div>
+
+      {err && <p className="field__error mt-2">{err}</p>}
+    </div>
+  )
+}
+
 function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: OficinaMeResponse) => void }) {
   const [nome, setNome] = useState(me.nome)
   const [cnpj, setCnpj] = useState(me.cnpj ?? '')
@@ -126,6 +225,10 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
 
   return (
     <form onSubmit={submit} className="space-y-5">
+      <LogoBlock me={me} onUpdated={onSaved} />
+
+      <hr className="border-line-soft" />
+
       <div>
         <p className={SECTION_TITLE}>Dados da oficina</p>
         <p className={SECTION_SUB}>Aparecem no orçamento e nas mensagens ao cliente.</p>

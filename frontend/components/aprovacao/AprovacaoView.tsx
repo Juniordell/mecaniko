@@ -61,6 +61,25 @@ export function AprovacaoView({ token, data }: Props) {
 
   return (
     <div className="space-y-4">
+      {/* Branding strip — only when oficina configured a logo */}
+      {(data.oficina_logo_url || data.oficina_nome) && (
+        <div className="flex items-center gap-3 pb-1">
+          {data.oficina_logo_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={data.oficina_logo_url}
+              alt={data.oficina_nome ?? 'Logo da oficina'}
+              className="w-12 h-12 rounded-mk-md border border-line bg-white object-contain"
+            />
+          )}
+          {data.oficina_nome && (
+            <span className="text-section font-semibold text-ink-12">
+              {data.oficina_nome}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white rounded-mk-md shadow-sm border border-line-soft p-5">
         <div className="flex items-start justify-between gap-3">

@@ -14,17 +14,23 @@ from decimal import Decimal
 from io import BytesIO
 from typing import Any
 
+import logging
+
+import httpx
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (
+    Image,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
 )
+
+_pdf_log = logging.getLogger(__name__)
 
 
 _INK = colors.HexColor("#0E1014")
@@ -86,6 +92,30 @@ def _styles() -> dict[str, ParagraphStyle]:
     }
 
 
+def _fetch_logo(url: str | None) -> Image | None:
+    """Best-effort fetch + resize. Returns None on any failure (network,
+    invalid image, SVG which reportlab doesn't render natively, etc.).
+    """
+    if not url:
+        return None
+    try:
+        with httpx.Client(timeout=4.0) as client:
+            resp = client.get(url)
+        if not resp.is_success:
+            return None
+        # SVG isn't supported by reportlab.platypus.Image directly. Skip
+        # and fall back to text-only header — better than crashing the PDF.
+        if resp.headers.get("content-type", "").startswith("image/svg"):
+            _pdf_log.info("PDF logo: SVG skipped (use PNG/JPG)")
+            return None
+        from io import BytesIO as _BytesIO
+        img = Image(_BytesIO(resp.content), width=22 * mm, height=22 * mm, kind="proportional")
+        return img
+    except Exception:
+        _pdf_log.warning("PDF logo fetch failed url=%s", url, exc_info=True)
+        return None
+
+
 def _header(oficina: Any, doc_title: str, doc_subtitle: str, styles: dict) -> list[Any]:
     nome = getattr(oficina, "nome", "Oficina")
     cnpj = getattr(oficina, "cnpj", None)
@@ -97,24 +127,33 @@ def _header(oficina: Any, doc_title: str, doc_subtitle: str, styles: dict) -> li
     ]
     endereco = " · ".join(p for p in end_parts if p)
 
-    left = []
-    left.append(Paragraph(f"<b>{nome}</b>", styles["body"]))
+    info = []
+    info.append(Paragraph(f"<b>{nome}</b>", styles["body"]))
     if cnpj:
-        left.append(Paragraph(f"CNPJ {cnpj}", styles["small"]))
+        info.append(Paragraph(f"CNPJ {cnpj}", styles["small"]))
     if endereco:
-        left.append(Paragraph(endereco, styles["small"]))
+        info.append(Paragraph(endereco, styles["small"]))
 
     right = [
         Paragraph(doc_title, styles["h1"]),
         Paragraph(doc_subtitle, styles["small"]),
     ]
-    table = Table(
-        [[left, right]],
-        colWidths=[100 * mm, 80 * mm],
-    )
+
+    logo = _fetch_logo(getattr(oficina, "logo_url", None))
+    if logo is not None:
+        # 3-col layout: logo · oficina-info · doc-title
+        table = Table(
+            [[logo, info, right]],
+            colWidths=[26 * mm, 74 * mm, 80 * mm],
+        )
+    else:
+        table = Table(
+            [[info, right]],
+            colWidths=[100 * mm, 80 * mm],
+        )
     table.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("ALIGN", (1, 0), (1, 0), "RIGHT"),
+        ("ALIGN", (-1, 0), (-1, 0), "RIGHT"),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
         ("TOPPADDING", (0, 0), (-1, -1), 0),
     ]))
