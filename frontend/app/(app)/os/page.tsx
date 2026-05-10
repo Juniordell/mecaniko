@@ -8,6 +8,7 @@ import { OSCard } from '@/components/os/OSCard'
 import { SkeletonBoard, SkeletonList } from '@/components/primitives/Skeleton'
 import { KanbanBoard } from '@/components/os/KanbanBoard'
 import { OSDrawer } from '@/components/os/OSDrawer'
+import { OnboardingChecklist } from '@/components/onboarding/OnboardingChecklist'
 import { Icon, StatusBadge, fmtBR, fmtBRshort } from '@/components/primitives/Design'
 import { priorityFor, priorityColor } from '@/lib/os-format'
 
@@ -63,6 +64,9 @@ export default function OSListPage() {
 
   return (
     <div className="board-wrap">
+      <div className="px-4 md:px-7 pt-4 md:pt-5">
+        <OnboardingChecklist />
+      </div>
       {/* HERO */}
       <div className="board-hero">
         <div style={{ flex: 1, minWidth: 0 }}>

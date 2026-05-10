@@ -24,6 +24,9 @@ class OficinasTable(Base):
     estado: Mapped[str | None] = mapped_column(String(2), nullable=True)
     cep: Mapped[str | None] = mapped_column(String(9), nullable=True)
     logo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    onboarding_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     horario_inicio: Mapped[str | None] = mapped_column(String(5), nullable=True)
     horario_fim: Mapped[str | None] = mapped_column(String(5), nullable=True)
     dias_funcionamento: Mapped[str | None] = mapped_column(String(20), nullable=True)

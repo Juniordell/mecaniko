@@ -28,8 +28,9 @@ import {
   listarAgenda,
   listarUsuarios,
   listarWorkspaces,
+  getOnboardingStatus,
 } from './api'
-import type { UsuarioResponse, WorkspaceEntry } from './api'
+import type { UsuarioResponse, WorkspaceEntry, OnboardingStatus } from './api'
 import type {
   OficinaMeResponse,
 } from './api'
@@ -180,4 +181,11 @@ export function useWorkspaces() {
 }
 export function mutateWorkspaces() {
   return globalMutate('workspaces')
+}
+
+export function useOnboarding() {
+  return useSWR<OnboardingStatus>('onboarding', getOnboardingStatus, config)
+}
+export function mutateOnboarding() {
+  return globalMutate('onboarding')
 }

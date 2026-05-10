@@ -871,6 +871,40 @@ export async function deleteLogo(): Promise<OficinaMeResponse> {
   return resp.json()
 }
 
+export interface OnboardingItem {
+  key: string
+  label: string
+  description: string
+  cta_label: string
+  cta_href: string
+  done: boolean
+}
+
+export interface OnboardingStatus {
+  visible: boolean
+  progress: number
+  items: OnboardingItem[]
+  dismissed: boolean
+}
+
+export async function getOnboardingStatus(): Promise<OnboardingStatus> {
+  const resp = await fetch(`${API_URL}/api/onboarding/status`, {
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function dismissOnboarding(): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/onboarding/dismiss`, {
+    method: 'POST',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
+}
+
 export async function patchMecanico(
   id: string,
   data: {

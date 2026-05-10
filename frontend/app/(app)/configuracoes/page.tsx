@@ -2015,8 +2015,18 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+const SECTIONS_VALID: ReadonlySet<Section> = new Set([
+  'oficina', 'fiscal', 'equipe', 'usuarios', 'fornecedores', 'integracoes', 'conta', 'atividade',
+])
+
+function _initialSection(): Section {
+  if (typeof window === 'undefined') return 'oficina'
+  const tab = new URLSearchParams(window.location.search).get('tab')
+  return (tab && SECTIONS_VALID.has(tab as Section) ? tab : 'oficina') as Section
+}
+
 export default function ConfiguracoesPage() {
-  const [section, setSection] = useState<Section>('oficina')
+  const [section, setSection] = useState<Section>(_initialSection)
   const [me, setMe] = useState<OficinaMeResponse | null>(null)
   const [loading, setLoading] = useState(true)
 
