@@ -1,0 +1,103 @@
+"""POST /api/webhooks/twilio/incoming — customer-initiated WhatsApp messages.
+
+Twilio fires this when a customer texts the Mecaniko number. We resolve
+which (oficina, cliente) the message belongs to via phone number lookup
+(see ChatRepository.resolve_inbound_routing) and persist a row.
+
+Cold inbound (number doesn't match any cliente) → auto-reply asking the
+customer to contact their workshop directly. No cliente record is created.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from mecaniko.chat.repository import ChatRepository
+from mecaniko.config import get_settings
+from mecaniko.database import get_session
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/webhooks/twilio", tags=["webhooks"])
+
+
+def _expected_signature(auth_token: str, url: str, form: dict[str, str]) -> str:
+    payload = url + "".join(f"{k}{form[k]}" for k in sorted(form.keys()))
+    digest = hmac.new(auth_token.encode(), payload.encode(), hashlib.sha1).digest()
+    return base64.b64encode(digest).decode()
+
+
+def _normalize_telefone(raw: str) -> str:
+    """Twilio sends `whatsapp:+5511999999999`. Strip channel prefix and
+    keep E.164. Match what clientes.telefone tends to be stored as.
+    """
+    s = (raw or "").strip()
+    if s.startswith("whatsapp:"):
+        s = s[len("whatsapp:") :]
+    return s
+
+
+@router.post("/incoming", status_code=204)
+async def twilio_incoming(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+):
+    settings = get_settings()
+    auth_token = settings.twilio_auth_token
+
+    form = await request.form()
+    form_dict = {k: str(v) for k, v in form.items()}
+
+    if auth_token:
+        signature = request.headers.get("X-Twilio-Signature", "")
+        url = str(request.url)
+        expected = _expected_signature(auth_token, url, form_dict)
+        if not hmac.compare_digest(signature, expected):
+            logger.warning("Twilio incoming bad signature url=%s", url)
+            raise HTTPException(status_code=403, detail="Invalid signature")
+    else:
+        logger.warning("Twilio incoming with no auth token configured")
+
+    from_raw = form_dict.get("From", "")
+    body = (form_dict.get("Body") or "").strip()
+    message_sid = form_dict.get("MessageSid") or form_dict.get("SmsSid")
+
+    if not from_raw or not body or not message_sid:
+        # Twilio sometimes pings with status-only updates that have empty
+        # body. Skip silently — those come through the status webhook anyway.
+        return
+
+    telefone = _normalize_telefone(from_raw)
+
+    repo = ChatRepository()
+    routing = await repo.resolve_inbound_routing(session, telefone)
+    if routing is None:
+        # Cold inbound: number isn't in any cliente. Don't create one —
+        # we don't know which oficina to attribute. Log + (later) auto-reply.
+        logger.info("twilio incoming unrouted from=%s sid=%s", telefone, message_sid)
+        return
+
+    oficina_id, cliente_id = routing
+    row = await repo.create_inbound(
+        session,
+        oficina_id=oficina_id,
+        cliente_id=cliente_id,
+        body=body,
+        message_sid=message_sid,
+    )
+    if row is None:
+        # Duplicate webhook for the same SID — Twilio retried. Already
+        # have this message persisted.
+        return
+
+    logger.info(
+        "twilio incoming routed sid=%s oficina=%s cliente=%s",
+        message_sid,
+        oficina_id,
+        cliente_id,
+    )
