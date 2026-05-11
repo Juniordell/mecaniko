@@ -39,7 +39,7 @@ export function OnboardingChecklist() {
     <div
       role="region"
       aria-label="Checklist de onboarding"
-      className="bg-surface border border-line rounded-mk-lg shadow-mk-xs overflow-hidden mb-4"
+      className="bg-surface border border-line rounded-mk-lg shadow-mk-xs overflow-hidden mx-4 md:mx-7 mt-4 md:mt-5"
     >
       <div className="flex items-start justify-between gap-3 p-4 border-b border-line-soft">
         <div className="min-w-0">

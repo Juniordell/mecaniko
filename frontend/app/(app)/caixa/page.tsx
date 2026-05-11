@@ -48,7 +48,7 @@ export default function CaixaPage() {
   }
 
   return (
-    <div className="content" style={{ maxWidth: 1080 }}>
+    <div className="content">
       <div className="page-header">
         <div>
           <h1 className="page-title">Caixa do mês</h1>

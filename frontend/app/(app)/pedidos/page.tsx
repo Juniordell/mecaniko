@@ -99,7 +99,7 @@ export default function PedidosPage() {
     .reduce((s, p) => s + Number(p.valor) * p.quantidade, 0)
 
   return (
-    <div className="content" style={{ maxWidth: 1080 }}>
+    <div className="content">
       {/* Header */}
       <div className="page-header">
         <div>

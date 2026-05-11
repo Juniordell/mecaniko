@@ -64,9 +64,7 @@ export default function OSListPage() {
 
   return (
     <div className="board-wrap">
-      <div className="px-4 md:px-7 pt-4 md:pt-5">
-        <OnboardingChecklist />
-      </div>
+      <OnboardingChecklist />
       {/* HERO */}
       <div className="board-hero">
         <div style={{ flex: 1, minWidth: 0 }}>
