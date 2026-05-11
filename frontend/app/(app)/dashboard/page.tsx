@@ -320,7 +320,7 @@ export default function DashboardPage() {
                   style={{ background: s.c }}
                   aria-hidden
                 />
-                <span className="text-caption font-medium text-ink-10 w-[120px]">
+                <span className="text-caption font-medium text-ink-10 w-32">
                   {s.l}
                 </span>
                 <div className="flex-1 min-w-[40px] h-1 bg-ink-2 rounded-sm overflow-hidden">
@@ -330,7 +330,7 @@ export default function DashboardPage() {
                   />
                 </div>
                 <span className="num text-micro text-ink-7 w-6 text-right">{s.n}</span>
-                <span className="num text-caption font-semibold text-ink-11 w-[70px] text-right">
+                <span className="num text-caption font-semibold text-ink-11 w-20 text-right">
                   {fmtBRshort(s.v)}
                 </span>
               </div>
@@ -474,7 +474,7 @@ export default function DashboardPage() {
                     {c.total_os} OS · M.O. {fmtBRshort(Number(c.total_mao_obra))}
                   </div>
                 </div>
-                <span className="num text-micro font-semibold text-ink-7 w-[50px] text-right shrink-0">
+                <span className="num text-micro font-semibold text-ink-7 w-14 text-right shrink-0">
                   {Number(c.comissao_pct).toFixed(0)}%
                 </span>
                 <span className="num text-body font-bold text-ink-12 min-w-[90px] text-right shrink-0">

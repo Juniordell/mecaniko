@@ -9,11 +9,12 @@ import { CommandSearch } from '@/components/layout/CommandSearch'
 import { NotificationBell } from '@/components/layout/NotificationBell'
 import { ToastProvider } from '@/components/primitives/Toast'
 import { KeyboardHelp } from '@/components/layout/KeyboardHelp'
-import { useMe, useOSList, useClientes, usePedidos } from '@/lib/cache'
+import { useMe, useOSList, useClientes, usePedidos, useChatUnread } from '@/lib/cache'
 import { useHealth, type HealthState } from '@/hooks/useHealth'
 
 const PAGE_LABELS: Record<string, string> = {
   os: 'Workflow',
+  chat: 'Conversas',
   dashboard: 'Dashboard',
   clientes: 'Clientes',
   pedidos: 'Pedidos',
@@ -76,6 +77,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: os } = useOSList()
   const { data: clientes } = useClientes()
   const { data: pedidos } = usePedidos(true)
+  const { data: chatUnread } = useChatUnread()
 
   const counts = {
     os: (os ?? []).filter((o) =>
@@ -88,6 +90,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       p.status === 'aguardando_envio_manual' || p.status === 'enviado_whatsapp',
     ).length,
     clientes: (clientes ?? []).length,
+    chat: chatUnread?.total ?? 0,
   }
 
   function handleLogout() {

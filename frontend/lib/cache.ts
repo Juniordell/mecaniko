@@ -29,8 +29,17 @@ import {
   listarUsuarios,
   listarWorkspaces,
   getOnboardingStatus,
+  getChatInbox,
+  getChatThread,
+  getChatUnread,
 } from './api'
-import type { UsuarioResponse, WorkspaceEntry, OnboardingStatus } from './api'
+import type {
+  UsuarioResponse,
+  WorkspaceEntry,
+  OnboardingStatus,
+  ChatInboxEntry,
+  ChatThread,
+} from './api'
 import type {
   OficinaMeResponse,
 } from './api'
@@ -188,4 +197,39 @@ export function useOnboarding() {
 }
 export function mutateOnboarding() {
   return globalMutate('onboarding')
+}
+
+// Chat: inbox polls every 15s when visible (new inbound shows up <30s).
+// Thread polls every 10s when open. Unread badge polls every 30s app-wide.
+const chatPollingConfig: SWRConfiguration = {
+  ...config,
+  refreshInterval: 15_000,
+}
+
+export function useChatInbox() {
+  return useSWR<ChatInboxEntry[]>('chat-inbox', getChatInbox, chatPollingConfig)
+}
+export function mutateChatInbox() {
+  return globalMutate('chat-inbox')
+}
+
+export function useChatThread(clienteId: string | null | undefined) {
+  return useSWR<ChatThread>(
+    clienteId ? `chat-thread:${clienteId}` : null,
+    () => getChatThread(clienteId as string),
+    { ...config, refreshInterval: 10_000 },
+  )
+}
+export function mutateChatThread(clienteId: string) {
+  return globalMutate(`chat-thread:${clienteId}`)
+}
+
+export function useChatUnread() {
+  return useSWR<{ total: number }>('chat-unread', getChatUnread, {
+    ...config,
+    refreshInterval: 30_000,
+  })
+}
+export function mutateChatUnread() {
+  return globalMutate('chat-unread')
 }

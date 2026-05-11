@@ -905,6 +905,95 @@ export async function dismissOnboarding(): Promise<void> {
   }
 }
 
+// ─── Chat (Mecaniko shared WhatsApp inbox) ────────────────────────────
+
+export interface ChatInboxEntry {
+  cliente_id: string
+  cliente_nome: string
+  cliente_telefone: string
+  last_message_body: string
+  last_message_direction: 'inbound' | 'outbound'
+  last_message_at: string
+  unread_count: number
+}
+
+export interface ChatMessage {
+  id: string
+  direction: 'inbound' | 'outbound'
+  body: string
+  status: 'queued' | 'sent' | 'delivered' | 'read' | 'failed' | 'undelivered' | null
+  status_at: string | null
+  template_name: string | null
+  os_id: string | null
+  sent_at: string
+  read_by_at: string | null
+}
+
+export interface ChatThread {
+  cliente_id: string
+  cliente_nome: string
+  cliente_telefone: string
+  messages: ChatMessage[]
+  within_window: boolean
+  last_inbound_at: string | null
+}
+
+export async function getChatInbox(): Promise<ChatInboxEntry[]> {
+  const resp = await fetch(`${API_URL}/api/chat/inbox`, { headers: { ..._auth() } })
+  return _json(resp)
+}
+
+export async function getChatUnread(): Promise<{ total: number }> {
+  const resp = await fetch(`${API_URL}/api/chat/unread-count`, { headers: { ..._auth() } })
+  return _json(resp)
+}
+
+export async function getChatThread(clienteId: string): Promise<ChatThread> {
+  const resp = await fetch(`${API_URL}/api/chat/${clienteId}`, { headers: { ..._auth() } })
+  return _json(resp)
+}
+
+export async function sendChatMessage(
+  clienteId: string,
+  body: string,
+): Promise<{ sent: boolean; message_sid: string | null }> {
+  const resp = await fetch(`${API_URL}/api/chat/${clienteId}/message`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ body }),
+  })
+  if (!resp.ok) {
+    const b = await resp.json().catch(() => ({}))
+    throw new Error(b.detail ?? `${resp.status}`)
+  }
+  return resp.json()
+}
+
+export async function sendChatTemplate(
+  clienteId: string,
+  template: string,
+  variables?: Record<string, string>,
+  osId?: string,
+): Promise<{ sent: boolean; message_sid: string | null }> {
+  const resp = await fetch(`${API_URL}/api/chat/${clienteId}/template`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ template, variables, os_id: osId }),
+  })
+  if (!resp.ok) {
+    const b = await resp.json().catch(() => ({}))
+    throw new Error(b.detail ?? `${resp.status}`)
+  }
+  return resp.json()
+}
+
+export async function markChatRead(clienteId: string): Promise<void> {
+  await fetch(`${API_URL}/api/chat/${clienteId}/read`, {
+    method: 'POST',
+    headers: { ..._auth() },
+  })
+}
+
 export async function patchMecanico(
   id: string,
   data: {

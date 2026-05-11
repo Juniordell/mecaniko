@@ -120,9 +120,16 @@ const AgendaIcon = () => (
     <line x1="11" y1="1.5" x2="11" y2="4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 )
+const ChatIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+    <path d="M2.5 4.5C2.5 3.4 3.4 2.5 4.5 2.5h7C12.6 2.5 13.5 3.4 13.5 4.5v5C13.5 10.6 12.6 11.5 11.5 11.5H7L4 13.5V11.5C3.4 11.5 2.5 10.6 2.5 9.5V4.5z"
+      stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+)
 
 const navLinks = [
   { href: '/os', label: 'Workflow', Icon: OsIcon, kbd: 'W' },
+  { href: '/chat', label: 'Conversas', Icon: ChatIcon, kbd: 'M' },
   { href: '/agenda', label: 'Agenda', Icon: AgendaIcon, kbd: 'A' },
   { href: '/pedidos', label: 'Pedidos', Icon: PartsIcon, kbd: 'P' },
   { href: '/caixa', label: 'Caixa', Icon: CaixaIcon, kbd: 'C' },
@@ -260,6 +267,7 @@ interface SidebarCounts {
   os?: number
   pedidos?: number
   clientes?: number
+  chat?: number
 }
 
 type Role = 'admin' | 'gerente' | 'mecanico' | 'recepcao'
@@ -275,18 +283,18 @@ interface SidebarProps {
 // Whitelist per role. Anything not listed is hidden.
 const ALLOWED: Record<Role, Set<string>> = {
   admin: new Set([
-    '/os', '/agenda', '/pedidos', '/caixa', '/dashboard',
+    '/os', '/chat', '/agenda', '/pedidos', '/caixa', '/dashboard',
     '/clientes', '/estoque', '/notas', '/configuracoes',
   ]),
   gerente: new Set([
-    '/os', '/agenda', '/pedidos', '/caixa', '/dashboard',
+    '/os', '/chat', '/agenda', '/pedidos', '/caixa', '/dashboard',
     '/clientes', '/estoque', '/notas', '/configuracoes',
   ]),
   recepcao: new Set([
-    '/os', '/agenda', '/pedidos',
+    '/os', '/chat', '/agenda', '/pedidos',
     '/clientes', '/estoque', '/notas',
   ]),
-  mecanico: new Set(['/os', '/agenda', '/pedidos']),
+  mecanico: new Set(['/os', '/chat', '/agenda', '/pedidos']),
 }
 
 export function Sidebar({
@@ -308,6 +316,7 @@ export function Sidebar({
     if (href === '/os') return counts?.os
     if (href === '/pedidos') return counts?.pedidos
     if (href === '/clientes') return counts?.clientes
+    if (href === '/chat') return counts?.chat
     return undefined
   }
 
