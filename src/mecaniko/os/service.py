@@ -3,6 +3,9 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from mecaniko.chat.repository import ChatRepository
+from mecaniko.chat.service import with_branding
+from mecaniko.clientes.db import VeiculoTable
 from mecaniko.os.repository import LembreteRepository
 from mecaniko.os.templates import (
     TEMPLATE_APROVACAO_LINK,
@@ -14,6 +17,7 @@ from mecaniko.os.templates import (
     TEMPLATE_PRONTO,
     build_vars,
 )
+from mecaniko.whatsapp import _render_body
 
 
 class OSService:
@@ -142,16 +146,38 @@ class OSService:
                 oficina_nome=oficina_nome,
                 base_url=self.base_url,
             )
+            # Render the template body, brand it with the workshop name so
+            # the customer (talking to Mecaniko's shared number) knows who
+            # the message is from. Pass the branded body directly to Twilio
+            # via the `template` arg — _render_body returns it as-is when
+            # the string isn't a key in _MESSAGES.
+            rendered = _render_body(TEMPLATE_APROVACAO_LINK, variables)
+            branded = with_branding(oficina_nome, rendered)
             sid = await self.whatsapp.send_template_async(
                 to=cliente_telefone,
-                template=TEMPLATE_APROVACAO_LINK,
-                variables=variables,
+                template=branded,
+                variables=None,
                 status_callback=self.status_callback_url,
             )
             if sid:
                 await self.os_repo.set_whatsapp_send(
                     session, os_id, message_sid=sid
                 )
+                # Mirror in chat_messages — starts the conversation thread
+                # that will accumulate the customer's replies via the
+                # /api/webhooks/twilio/incoming webhook.
+                veiculo = await session.get(VeiculoTable, os_row.veiculo_id)
+                if veiculo is not None:
+                    chat_repo = ChatRepository()
+                    await chat_repo.create_outbound(
+                        session,
+                        oficina_id=os_row.oficina_id,
+                        cliente_id=veiculo.cliente_id,
+                        body=branded,
+                        message_sid=sid,
+                        template_name=TEMPLATE_APROVACAO_LINK,
+                        os_id=os_id,
+                    )
 
     async def registrar_aprovacao(
         self,
