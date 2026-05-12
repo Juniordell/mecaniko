@@ -27,6 +27,8 @@ from __future__ import annotations
 
 import logging
 import mimetypes
+import os
+import re
 from abc import ABC, abstractmethod
 from pathlib import Path
 
@@ -56,28 +58,57 @@ class StorageBackend(ABC):
         return self.save(content, prefix, filename)
 
 
+_SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]")
+
+
+def _sanitize_filename(raw: str) -> str:
+    """Strip path traversal + control chars. Caller's filename can't escape
+    the storage prefix or break the URL.
+
+    `../etc/passwd` → `..etc.passwd` (still ugly but ASCII-safe and trapped
+    inside the prefix dir).
+    """
+    cleaned = _SAFE_NAME_RE.sub("_", raw.strip().strip("/"))
+    # Collapse runs of dots to a single dot (defense-in-depth)
+    cleaned = re.sub(r"\.{2,}", ".", cleaned)
+    return cleaned[:120] or "file"
+
+
 class LocalStorage(StorageBackend):
     """Writes to disk. Pairs with `app.mount('/uploads', StaticFiles(...))`."""
 
     def __init__(self, base_path: str | Path) -> None:
-        self.base = Path(base_path)
+        self.base = Path(base_path).resolve()
+
+    def _safe_path(self, relative: str) -> Path:
+        """Resolve and verify result is INSIDE self.base. Raises if not."""
+        candidate = (self.base / relative).resolve()
+        base_str = str(self.base)
+        cand_str = str(candidate)
+        if cand_str != base_str and not cand_str.startswith(base_str + os.sep):
+            raise ValueError(f"path escape blocked: {relative}")
+        return candidate
 
     def save(self, content: bytes, prefix: str, filename: str) -> str:
-        prefix = prefix.strip().strip("/")
-        filename = filename.strip().strip("/")
-
-        if not prefix:
+        # `prefix` is callsite-controlled (e.g. f"os/{os_id}/fotos") — strip
+        # any traversal segments defensively. `filename` is user-controlled
+        # via UploadFile.filename — sanitize hard (regex + length cap).
+        clean_prefix = "/".join(
+            p for p in prefix.split("/") if p and p not in (".", "..")
+        )
+        clean_filename = _sanitize_filename(filename)
+        if not clean_prefix:
             raise ValueError("prefix must not be empty")
-        if not filename:
+        if not clean_filename:
             raise ValueError("filename must not be empty")
 
-        dest_dir = self.base / prefix
+        dest_dir = self._safe_path(clean_prefix)
         dest_dir.mkdir(parents=True, exist_ok=True)
 
-        dest_file = dest_dir / filename
+        dest_file = self._safe_path(f"{clean_prefix}/{clean_filename}")
         dest_file.write_bytes(content)
 
-        return f"/uploads/{prefix}/{filename}"
+        return f"/uploads/{clean_prefix}/{clean_filename}"
 
     def delete(self, stored_url: str) -> None:
         if not stored_url:
@@ -89,7 +120,11 @@ class LocalStorage(StorageBackend):
             return  # not ours
         else:
             relative = stored_url
-        path = self.base / relative
+        try:
+            path = self._safe_path(relative)
+        except ValueError:
+            logger.warning("LocalStorage.delete blocked path escape: %s", stored_url)
+            return
         try:
             if path.exists():
                 path.unlink()

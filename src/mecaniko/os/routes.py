@@ -307,6 +307,17 @@ async def criar_os(
 # ---------------------------------------------------------------------------
 
 
+_FOTO_MAX_BYTES = 10_000_000  # 10 MB — typical phone photo
+_FOTO_MIMES = {
+    "image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif",
+}
+_VOZ_MAX_BYTES = 25_000_000  # 25 MB — comfortably covers ~30min ogg/opus
+_VOZ_MIMES = {
+    "audio/ogg", "audio/opus", "audio/webm", "audio/mp4", "audio/mpeg",
+    "audio/wav", "audio/x-wav", "audio/mp3", "audio/aac", "audio/3gpp",
+}
+
+
 @router.post("/os/{os_id}/fotos")
 async def upload_foto(
     os_id: UUID,
@@ -320,8 +331,19 @@ async def upload_foto(
     if await repo.find_by_id(session, os_id, oficina.id) is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 
+    if file.content_type and file.content_type not in _FOTO_MIMES:
+        raise HTTPException(
+            status_code=400,
+            detail="Formato não suportado. Use JPG, PNG, WebP ou HEIC.",
+        )
+
     storage = make_storage(get_settings())
     content = await file.read()
+    if len(content) > _FOTO_MAX_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Foto grande demais. Máx {_FOTO_MAX_BYTES // 1_000_000} MB.",
+        )
     url = storage.save(content, f"os/{os_id}/fotos", file.filename or "foto.jpg")
     row = await repo.add_foto(session, os_id, url)
     return {"foto_url": _photo_url(url), "total_fotos": len(row.fotos)}
@@ -386,8 +408,19 @@ async def upload_voz(
     if await repo.find_by_id(session, os_id, oficina.id) is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 
+    if file.content_type and file.content_type not in _VOZ_MIMES:
+        raise HTTPException(
+            status_code=400,
+            detail="Formato de áudio não suportado. Use OGG, WebM, MP3 ou WAV.",
+        )
+
     storage = make_storage(get_settings())
     content = await file.read()
+    if len(content) > _VOZ_MAX_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Áudio grande demais. Máx {_VOZ_MAX_BYTES // 1_000_000} MB.",
+        )
     filename = file.filename or "voz.ogg"
     url = await asyncio.to_thread(storage.save, content, f"os/{os_id}/voz", filename)
     await repo.set_voz_url(session, os_id, url)
