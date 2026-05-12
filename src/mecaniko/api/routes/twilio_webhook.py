@@ -49,10 +49,14 @@ async def twilio_status(
     settings = get_settings()
     auth_token = settings.twilio_auth_token
     if not auth_token:
-        # No token configured = we can't verify signatures. In dev/staging
-        # this is acceptable; in prod, leaving this open is a misconfiguration.
-        logger.warning("Twilio webhook hit but no auth token configured")
-        # Fall through with no validation — see logged warning above.
+        # No token = we can't verify signatures. In prod this is a hard
+        # misconfiguration (webhook becomes open relay for fake delivery
+        # updates). In dev we noisily warn and continue so local testing
+        # against the sandbox keeps working.
+        if settings.is_production:
+            logger.error("Twilio webhook misconfigured: TWILIO_AUTH_TOKEN missing in prod")
+            raise HTTPException(status_code=500, detail="Webhook misconfigured")
+        logger.warning("Twilio webhook hit but no auth token configured (dev)")
 
     form = await request.form()
     form_dict = {k: str(v) for k, v in form.items()}

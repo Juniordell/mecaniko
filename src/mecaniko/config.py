@@ -52,6 +52,16 @@ class Settings(BaseSettings):
     email_from: str | None = None  # e.g. noreply@mecaniko.com.br
     email_from_name: str | None = "Mecaniko"
 
+    # "production" | "staging" | "development". Set ENVIRONMENT=production on
+    # Railway. Used by hardening checks that must fail loudly in prod (Twilio
+    # webhook without auth token, Resend without API key, etc.) and softly
+    # warn in dev.
+    environment: str = "development"
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.lower() == "production"
+
     model_config = {"env_file": ".env"}
 
 

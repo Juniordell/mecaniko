@@ -123,7 +123,12 @@ class ResendEmailClient:
 
 
 def make_email_client(settings) -> EmailClient:
-    """Factory: real Resend if key + from set, else logging stub."""
+    """Factory: real Resend if key + from set, else logging stub.
+
+    In production, falling back to the logging stub silently breaks the
+    reset-password flow (user sees "check your email" but no email
+    arrives). Log loudly so Sentry / log aggregation catches it.
+    """
     api_key = getattr(settings, "resend_api_key", None)
     from_address = getattr(settings, "email_from", None)
     if api_key and from_address:
@@ -131,5 +136,11 @@ def make_email_client(settings) -> EmailClient:
             api_key=api_key,
             from_address=from_address,
             from_name=getattr(settings, "email_from_name", None),
+        )
+    if getattr(settings, "is_production", False):
+        logger.error(
+            "Email misconfigured in production: RESEND_API_KEY or EMAIL_FROM "
+            "missing — password reset emails will NOT be sent. Falling back "
+            "to logging stub."
         )
     return LoggingEmailClient()

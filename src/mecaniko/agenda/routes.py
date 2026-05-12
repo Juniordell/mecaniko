@@ -111,7 +111,8 @@ async def atualizar_agendamento(
         raise HTTPException(status_code=404, detail="Agendamento não encontrado")
     fields = {k: v for k, v in body.model_dump(exclude_unset=True).items()}
     row = await repo.update(session, agendamento_id, **fields)
-    assert row is not None
+    if row is None:
+        raise HTTPException(status_code=404, detail="Agendamento não encontrado")
     nomes = await _resolve_mecanico_names(session, [row])
     return _to_response(row, nomes.get(row.mecanico_id) if row.mecanico_id else None)
 

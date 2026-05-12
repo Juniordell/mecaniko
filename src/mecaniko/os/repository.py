@@ -89,7 +89,8 @@ class OSRepository:
 
     async def add_foto(self, session: AsyncSession, os_id: UUID, url: str) -> OSTable:
         row = await session.get(OSTable, os_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.fotos = (row.fotos or []) + [url]
         row.atualizado_em = datetime.now(timezone.utc)
         await session.commit()
@@ -119,7 +120,8 @@ class OSRepository:
 
     async def set_voz_url(self, session: AsyncSession, os_id: UUID, url: str) -> OSTable:
         row = await session.get(OSTable, os_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.voz_url = url
         row.atualizado_em = datetime.now(timezone.utc)
         await session.commit()
@@ -136,7 +138,8 @@ class OSRepository:
         descricao: str,
     ) -> OSTable:
         row = await session.get(OSTable, os_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.descricao_transcrita = transcript
         row.tipo_servico = tipo_servico
         row.descricao_estruturada = descricao
@@ -176,7 +179,8 @@ class OSRepository:
         total: Decimal,
     ) -> OSTable:
         row = await session.get(OSTable, os_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.total_mao_obra = mao_obra
         row.total_pecas = pecas
         row.total = total
@@ -193,7 +197,8 @@ class OSRepository:
         expira_em: datetime,
     ) -> OSTable:
         row = await session.get(OSTable, os_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.token_aprovacao = token
         row.token_expira_em = expira_em
         row.status = "aguardando_aprovacao"
@@ -246,7 +251,8 @@ class OSRepository:
     ) -> OSTable:
         """Persist the SID returned by Twilio at send time. Pre-status."""
         row = await session.get(OSTable, os_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.whatsapp_message_sid = message_sid
         row.whatsapp_status = "queued" if message_sid else None
         row.whatsapp_status_at = datetime.now(timezone.utc)
@@ -264,7 +270,8 @@ class OSRepository:
         itens_aprovados: list[UUID],
     ) -> OSTable:
         row = await session.get(OSTable, os_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.status = "aprovada"
         row.assinatura_digital = assinatura
         row.ip_aprovacao = ip
@@ -280,7 +287,8 @@ class OSRepository:
 
     async def set_status(self, session: AsyncSession, os_id: UUID, status: str) -> OSTable:
         row = await session.get(OSTable, os_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.status = status
         row.atualizado_em = datetime.now(timezone.utc)
         await session.commit()
@@ -336,7 +344,8 @@ class OSRepository:
         emitida_em: datetime,
     ) -> OSTable:
         row = await session.get(OSTable, os_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.nfse_numero = numero
         row.nfse_pdf_url = pdf_url
         row.nfse_emitida_em = emitida_em
@@ -442,13 +451,15 @@ class LembreteRepository:
 
     async def cancel(self, session: AsyncSession, lembrete_id: UUID) -> None:
         row = await session.get(LembreteRevisaoTable, lembrete_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.cancelado = True
         await session.commit()
 
     async def mark_sent(self, session: AsyncSession, lembrete_id: UUID) -> None:
         row = await session.get(LembreteRevisaoTable, lembrete_id)
-        assert row is not None
+        if row is None:
+            raise LookupError("row not found (route should have 404'd already)")
         row.enviado = True
         row.enviado_em = datetime.now(timezone.utc)
         await session.commit()

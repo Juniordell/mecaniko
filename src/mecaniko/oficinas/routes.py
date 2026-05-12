@@ -77,7 +77,9 @@ def _me_response(row, settings=None, *, user=None) -> OficinaMeResponse:
 
 
 @router.post("/signup", response_model=AuthResponse, status_code=201)
+@limiter.limit("5/minute")
 async def signup(
+    request: Request,
     body: SignupRequest,
     session: AsyncSession = Depends(get_session),
 ):

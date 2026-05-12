@@ -72,8 +72,13 @@ async def twilio_incoming(
         if not hmac.compare_digest(signature, expected):
             logger.warning("Twilio incoming bad signature url=%s", url)
             raise HTTPException(status_code=403, detail="Invalid signature")
+    elif settings.is_production:
+        # Prod with no token = misconfiguration. Refuse rather than accept
+        # an unauthenticated webhook that lets anyone forge inbound messages.
+        logger.error("Twilio incoming misconfigured: TWILIO_AUTH_TOKEN missing in prod")
+        raise HTTPException(status_code=500, detail="Webhook misconfigured")
     else:
-        logger.warning("Twilio incoming with no auth token configured")
+        logger.warning("Twilio incoming with no auth token configured (dev)")
 
     from_raw = form_dict.get("From", "")
     body = (form_dict.get("Body") or "").strip()

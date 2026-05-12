@@ -88,7 +88,14 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_settings.allowed_origins,  # set FRONTEND_URL env var (comma-separated)
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["*"],
+    # Explicit allowlist beats "*" — preflight only succeeds for the headers
+    # the SPA actually sends. Add new ones here when introducing them.
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-Oficina-Id",
+        "X-Twilio-Signature",
+    ],
 )
 
 app.include_router(chat_router)
