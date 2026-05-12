@@ -8,7 +8,7 @@ Both endpoints are public (no Bearer required) but defensively designed:
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from passlib.context import CryptContext
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,7 @@ from mecaniko.auth_reset.repository import PasswordResetRepository
 from mecaniko.config import get_settings
 from mecaniko.database import get_session
 from mecaniko.email import make_email_client
+from mecaniko.rate_limit import limiter
 from mecaniko.usuarios.repository import UsuariosRepository
 
 logger = logging.getLogger(__name__)
@@ -72,7 +73,9 @@ def _email_text(reset_link: str) -> str:
 
 
 @router.post("/forgot", status_code=204)
+@limiter.limit("3/minute")
 async def forgot_password(
+    request: Request,
     body: ForgotRequest,
     session: AsyncSession = Depends(get_session),
 ):
@@ -127,7 +130,9 @@ async def forgot_password(
 
 
 @router.post("/reset", status_code=204)
+@limiter.limit("10/minute")
 async def reset_password(
+    request: Request,
     body: ResetRequest,
     session: AsyncSession = Depends(get_session),
 ):

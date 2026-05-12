@@ -3,9 +3,11 @@
 from decimal import Decimal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from mecaniko.rate_limit import limiter
 
 from mecaniko.auth import CurrentUser, Oficina, get_current_oficina, get_current_user
 from mecaniko.config import get_settings
@@ -116,7 +118,9 @@ async def signup(
 
 
 @router.post("/login", response_model=AuthResponse)
+@limiter.limit("10/minute")
 async def login(
+    request: Request,
     body: LoginRequest,
     session: AsyncSession = Depends(get_session),
 ):

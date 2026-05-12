@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,7 @@ from mecaniko.clientes.db import ClienteTable
 from mecaniko.clientes.repository import ClienteRepository
 from mecaniko.config import get_settings
 from mecaniko.database import get_session
+from mecaniko.rate_limit import limiter
 from mecaniko.whatsapp import _MESSAGES, make_whatsapp_client
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -160,7 +161,9 @@ async def get_thread(
 
 
 @router.post("/{cliente_id}/message", status_code=201)
+@limiter.limit("30/minute")
 async def send_message(
+    request: Request,
     cliente_id: UUID,
     body: SendMessageRequest,
     oficina: Oficina = Depends(get_current_oficina),

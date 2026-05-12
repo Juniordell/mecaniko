@@ -17,6 +17,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 from mecaniko.agenda.routes import router as agenda_router
 from mecaniko.api.routes.chat import router as chat_router
@@ -37,6 +40,7 @@ from mecaniko.mecanicos.routes import router as mecanicos_router
 from mecaniko.oficinas.routes import router as auth_router
 from mecaniko.onboarding.routes import router as onboarding_router
 from mecaniko.os.routes import router as os_router
+from mecaniko.rate_limit import limiter
 from mecaniko.scheduler import make_scheduler
 from mecaniko.usuarios.membership_routes import router as memberships_router
 from mecaniko.usuarios.routes import router as usuarios_router
@@ -75,6 +79,10 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
