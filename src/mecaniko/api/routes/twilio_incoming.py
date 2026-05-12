@@ -42,6 +42,18 @@ def _normalize_telefone(raw: str) -> str:
     return s
 
 
+def _public_url(request: Request) -> str:
+    """Reconstruct the URL Twilio actually called.
+
+    Railway sits behind a TLS-terminating proxy. FastAPI sees the request
+    as `http://...` even though the client called `https://...`. Twilio's
+    HMAC signature uses the public URL — so we must rebuild with the
+    X-Forwarded-Proto header to make the digest match.
+    """
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    return str(request.url.replace(scheme=proto))
+
+
 @router.post("/incoming", status_code=204)
 async def twilio_incoming(
     request: Request,
@@ -55,7 +67,7 @@ async def twilio_incoming(
 
     if auth_token:
         signature = request.headers.get("X-Twilio-Signature", "")
-        url = str(request.url)
+        url = _public_url(request)
         expected = _expected_signature(auth_token, url, form_dict)
         if not hmac.compare_digest(signature, expected):
             logger.warning("Twilio incoming bad signature url=%s", url)

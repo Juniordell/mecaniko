@@ -60,8 +60,10 @@ async def twilio_status(
     if auth_token:
         signature = request.headers.get("X-Twilio-Signature", "")
         # Twilio signs against the URL it called — must match exactly,
-        # including query string. We reconstruct from the request.
-        url = str(request.url)
+        # including query string. Railway sits behind a TLS-terminating
+        # proxy that strips https, so we rebuild with X-Forwarded-Proto.
+        proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+        url = str(request.url.replace(scheme=proto))
         expected = _expected_signature(auth_token, url, form_dict)
         if not hmac.compare_digest(signature, expected):
             logger.warning("Twilio webhook bad signature url=%s", url)
