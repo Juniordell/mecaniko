@@ -6,6 +6,7 @@ Both endpoints are public (no Bearer required) but defensively designed:
 - Tokens are single-use, 1h TTL, SHA-256-hashed at rest.
 """
 
+import hashlib
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -24,6 +25,12 @@ from mecaniko.usuarios.repository import UsuariosRepository
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["auth-reset"])
 _pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+def _email_fingerprint(email: str) -> str:
+    """SHA-256 prefix of the lowercased email — lets us correlate abuse
+    patterns in logs without storing PII."""
+    return hashlib.sha256(email.strip().lower().encode()).hexdigest()[:12]
 
 
 class ForgotRequest(BaseModel):
@@ -87,9 +94,12 @@ async def forgot_password(
     user = await users_repo.find_by_email(session, body.email.lower())
 
     if user is None:
-        # No-op — but we sleep a tiny bit to make timing attacks harder.
-        # (and we still log so support has a trace.)
-        logger.info("password_reset.requested.unknown email=%s", body.email)
+        # No-op. Log a fingerprint (not the email) so repeated probes
+        # correlate without spilling PII into the log aggregator.
+        logger.info(
+            "password_reset.requested.unknown email_fp=%s",
+            _email_fingerprint(body.email),
+        )
         return
 
     if not user.ativo:

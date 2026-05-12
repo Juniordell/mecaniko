@@ -23,6 +23,7 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from mecaniko.agenda.routes import router as agenda_router
 from mecaniko.api.routes.chat import router as chat_router
+from mecaniko.api.security_headers import SecurityHeadersMiddleware
 from mecaniko.audit.routes import router as audit_router
 from mecaniko.auth_reset.routes import router as auth_reset_router
 from mecaniko.api.routes.health import router as health_router
@@ -83,6 +84,7 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
+app.add_middleware(SecurityHeadersMiddleware, is_production=_settings.is_production)
 
 app.add_middleware(
     CORSMiddleware,
