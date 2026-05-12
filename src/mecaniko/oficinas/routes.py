@@ -32,6 +32,11 @@ router = APIRouter(prefix="/api/auth")
 
 _pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
+# Pre-computed bcrypt hash of an arbitrary string. We run verify() against
+# this when the email isn't found so attackers can't distinguish
+# "no such account" from "wrong password" by request latency.
+_DUMMY_HASH = "$2b$12$CpJZx5ABjwQ.iVlYY8r1pemb2zE1tnpRpu3wzGRyZqfMz9aH8eYBe"
+
 
 def _str_or_none(value) -> str | None:
     return value if isinstance(value, str) else None
@@ -118,26 +123,38 @@ async def login(
     email = body.email.lower()
     users_repo = UsuariosRepository()
     user_row = await users_repo.find_by_email(session, email)
-    if user_row is not None:
-        if not user_row.ativo:
-            raise HTTPException(status_code=403, detail="Usuário inativo")
-        if not _pwd_ctx.verify(body.senha, user_row.senha_hash):
-            raise HTTPException(status_code=401, detail="Invalid credentials")
-        of_repo = OficinasRepository()
-        of_row = await of_repo.find_by_id(session, user_row.oficina_id)
-        nome = of_row.nome if of_row is not None else user_row.nome
-        return AuthResponse(
-            api_key=user_row.api_key, oficina_id=user_row.oficina_id, nome=nome
-        )
 
-    # Legacy fallback for oficinas that haven't been backfilled
-    repo = OficinasRepository()
-    row = await repo.find_by_email(session, email)
-    if row is None:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    if not _pwd_ctx.verify(body.senha, row.senha_hash):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    return AuthResponse(api_key=row.api_key, oficina_id=row.id, nome=row.nome)
+    # Decide which hash to verify against without branching the bcrypt
+    # call itself. Every failure path (unknown email / inactive user /
+    # wrong password) does exactly one verify, so latency leaks nothing.
+    target_hash = _DUMMY_HASH
+    candidate: tuple[str, object] | None = None
+
+    if user_row is not None and user_row.ativo:
+        target_hash = user_row.senha_hash
+        candidate = ("user", user_row)
+    elif user_row is None:
+        # Legacy fallback for oficinas not yet backfilled into usuarios.
+        repo = OficinasRepository()
+        row = await repo.find_by_email(session, email)
+        if row is not None:
+            target_hash = row.senha_hash
+            candidate = ("oficina", row)
+
+    password_ok = _pwd_ctx.verify(body.senha, target_hash)
+
+    if password_ok and candidate is not None:
+        kind, obj = candidate
+        if kind == "user":
+            of_repo = OficinasRepository()
+            of_row = await of_repo.find_by_id(session, obj.oficina_id)
+            nome = of_row.nome if of_row is not None else obj.nome
+            return AuthResponse(
+                api_key=obj.api_key, oficina_id=obj.oficina_id, nome=nome
+            )
+        return AuthResponse(api_key=obj.api_key, oficina_id=obj.id, nome=obj.nome)
+
+    raise HTTPException(status_code=401, detail="Invalid credentials")
 
 
 @router.get("/me", response_model=OficinaMeResponse)
