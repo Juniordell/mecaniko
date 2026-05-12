@@ -668,10 +668,10 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
           {addError && <p className="field__error" role="alert" aria-live="polite">{addError}</p>}
 
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setShowForm(false)} className="h-control px-3 text-caption text-ink-7 hover:text-ink-12 rounded-md transition-colors">
+            <button type="button" onClick={() => setShowForm(false)} className="h-control-touch md:h-control px-3 text-caption text-ink-7 hover:text-ink-12 rounded-md transition-colors">
               Cancelar
             </button>
-            <button type="submit" disabled={adding} className="h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50">
+            <button type="submit" disabled={adding} className="h-control-touch md:h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50">
               {adding ? 'Adicionando…' : 'Adicionar'}
             </button>
           </div>
@@ -960,13 +960,13 @@ function FornecedoresTab() {
                   <div className="flex justify-end gap-2">
                     <button
                       onClick={() => setEditing(null)}
-                      className="h-control px-3 border border-line bg-surface text-caption text-ink-12 rounded-md hover:border-ink-12 transition-colors"
+                      className="h-control-touch md:h-control px-3 border border-line bg-surface text-caption text-ink-12 rounded-md hover:border-ink-12 transition-colors"
                     >
                       Cancelar
                     </button>
                     <button
                       onClick={saveEdit}
-                      className="h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors"
+                      className="h-control-touch md:h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors"
                     >
                       Salvar
                     </button>
@@ -1107,7 +1107,7 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
+        className="flex items-center gap-1.5 h-control-touch md:h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M22 2 11 13" />
@@ -1193,7 +1193,7 @@ function TestNFSePanel({ disabled }: { disabled: boolean }) {
         onClick={send}
         disabled={disabled || sending}
         title={disabled ? 'Configure FOCUS_NFE_TOKEN e os dados fiscais primeiro' : ''}
-        className="flex items-center gap-1.5 h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex items-center gap-1.5 h-control-touch md:h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="20 6 9 17 4 12" />
@@ -1368,7 +1368,7 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
           <TestNFSePanel disabled={nfseMode === 'pending' || nfseMode === 'ready'} />
           <button
             onClick={onGoToFiscal}
-            className="flex items-center gap-1.5 h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
+            className="flex items-center gap-1.5 h-control-touch md:h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
           >
             Configurar →
           </button>
@@ -1403,7 +1403,7 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
         >
           <button
             onClick={onGoToFiscal}
-            className="flex items-center gap-1.5 h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
+            className="flex items-center gap-1.5 h-control-touch md:h-control px-3 border border-line bg-surface text-ink-12 text-caption font-medium rounded-md hover:border-ink-12 transition-colors"
           >
             Configurar →
           </button>

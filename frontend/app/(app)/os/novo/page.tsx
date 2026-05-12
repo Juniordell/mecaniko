@@ -51,7 +51,7 @@ export default function NovaOSPage() {
     <div className="p-4 md:p-7 max-w-2xl">
       <button
         onClick={() => router.back()}
-        className="flex items-center gap-1.5 h-control px-2.5 text-xs text-ink-9 border border-line bg-surface rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors mb-5"
+        className="flex items-center gap-1.5 h-control-touch md:h-control px-2.5 text-xs text-ink-9 border border-line bg-surface rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors mb-5"
       >
         <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
           <path d="M9 3l-4 4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>

@@ -360,14 +360,14 @@ function NewVeiculoForm({
         <button
           type="button"
           onClick={onCancel}
-          className="h-control px-3 text-caption text-ink-7 hover:text-ink-12"
+          className="h-control-touch md:h-control px-3 text-caption text-ink-7 hover:text-ink-12"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
+          className="h-control-touch md:h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
         >
           {saving ? 'Salvando…' : 'Salvar'}
         </button>
