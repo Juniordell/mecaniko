@@ -58,6 +58,12 @@ class Settings(BaseSettings):
     # warn in dev.
     environment: str = "development"
 
+    # Audit log retention — entries older than this many days are pruned
+    # nightly by the scheduler. LGPD-compatible default: 18 months covers
+    # one annual audit cycle + a 6-month tolerance, then we minimize.
+    # Set to 0 to disable the cleanup job (e.g. during a forensic window).
+    audit_log_retention_days: int = 540
+
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"

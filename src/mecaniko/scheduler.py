@@ -1,12 +1,13 @@
 """APScheduler setup for maintenance reminder jobs."""
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from mecaniko.audit.repository import AuditRepository
 from mecaniko.database import get_session_factory
 from mecaniko.oficinas.db import OficinasTable
 from mecaniko.os.db import OSTable
@@ -63,6 +64,20 @@ def make_scheduler(settings, engine: AsyncEngine) -> AsyncIOScheduler:
         args=[settings, engine],
         id="send_pending_lembretes",
     )
+
+    retention_days = getattr(settings, "audit_log_retention_days", 540)
+    if retention_days and retention_days > 0:
+        # Daily at 03:15 BRT — well outside business hours for every BR
+        # oficina so the DELETE doesn't compete with workflow reads.
+        scheduler.add_job(
+            purge_audit_log,
+            "cron",
+            hour=3,
+            minute=15,
+            timezone=_TZ_BR,
+            args=[settings, engine],
+            id="purge_audit_log",
+        )
     return scheduler
 
 
@@ -121,6 +136,34 @@ async def send_pending_lembretes(settings, engine: AsyncEngine) -> None:
                     lembrete.id,
                     exc,
                 )
+    finally:
+        try:
+            await session.close()
+        except Exception:
+            pass
+
+
+async def purge_audit_log(settings, engine: AsyncEngine) -> None:
+    """Delete audit entries older than settings.audit_log_retention_days.
+
+    Runs nightly. PII (user_email / user_role) is dropped at the same
+    time — LGPD minimization principle. Safe to run with no audit_log
+    table (early dev) because the DELETE simply matches zero rows.
+    """
+    retention_days = getattr(settings, "audit_log_retention_days", 540)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
+    factory = get_session_factory(engine)
+    session = factory()
+    try:
+        deleted = await AuditRepository().delete_older_than(session, cutoff)
+        if deleted:
+            logger.info(
+                "scheduler.purge_audit_log deleted=%s cutoff=%s",
+                deleted,
+                cutoff.isoformat(),
+            )
+    except Exception:
+        logger.exception("scheduler.purge_audit_log failed")
     finally:
         try:
             await session.close()

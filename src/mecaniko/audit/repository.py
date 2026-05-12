@@ -3,13 +3,30 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.audit.db import AuditLogTable
 
 
 class AuditRepository:
+    async def delete_older_than(
+        self,
+        session: AsyncSession,
+        cutoff: datetime,
+    ) -> int:
+        """Hard-delete audit entries older than *cutoff*. Returns row count.
+
+        Called by the nightly retention cron. Hard delete is fine: entries
+        carry user_email + user_role snapshots; we want them gone after
+        retention, not soft-deleted with PII intact.
+        """
+        result = await session.execute(
+            delete(AuditLogTable).where(AuditLogTable.criado_em < cutoff)
+        )
+        await session.commit()
+        return result.rowcount or 0
+
     async def list_by_oficina(
         self,
         session: AsyncSession,
