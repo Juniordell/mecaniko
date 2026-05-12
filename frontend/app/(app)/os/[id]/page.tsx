@@ -29,6 +29,7 @@ import { LembreteList } from '@/components/os/LembreteList'
 import { CotacaoPanel } from '@/components/os/CotacaoPanel'
 import { MecanicoSelect } from '@/components/os/MecanicoSelect'
 import { SkeletonOSDetail } from '@/components/primitives/Skeleton'
+import { useToast } from '@/components/primitives/Toast'
 import type { OrdemServico, ItemOS, PixResponse, LembreteResponse } from '@/lib/types'
 
 const fmtBRL = (v: number | string) =>
@@ -58,13 +59,13 @@ export default function OSDetailPage() {
   const params = useParams()
   const id = params.id as string
   const router = useRouter()
+  const toast = useToast()
 
   const [os, setOS] = useState<OrdemServico | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
-  const [sendSuccess, setSendSuccess] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [pix, setPix] = useState<PixResponse | null>(null)
   const [pixOpen, setPixOpen] = useState(false)
@@ -106,11 +107,10 @@ export default function OSDetailPage() {
   const handleSendAprovacao = async () => {
     setSending(true)
     setSendError(null)
-    setSendSuccess(null)
     try {
       const result = await enviarAprovacao(id)
       const expiry = fmtDateBR(result.expira_em, 'medium')
-      setSendSuccess(`Link enviado via WhatsApp! Expira em ${expiry}.`)
+      toast.success('Aprovação enviada por WhatsApp', `Link expira em ${expiry}`)
       fetchOS()
     } catch (err) {
       const msg = String(err)
@@ -124,10 +124,15 @@ export default function OSDetailPage() {
     }
   }
 
-  const handleAction = async (fn: () => Promise<unknown>, label: string) => {
+  const handleAction = async (
+    fn: () => Promise<unknown>,
+    label: string,
+    successMsg?: string,
+  ) => {
     setActionError(null)
     try {
       await fn()
+      if (successMsg) toast.success(successMsg)
       fetchOS()
     } catch {
       setActionError(`Falha ao ${label}. Tente novamente.`)
@@ -535,6 +540,7 @@ export default function OSDetailPage() {
               lembretes={lembretes}
               onCancel={async (lembreteId) => {
                 await cancelLembrete(lembreteId)
+                toast.success('Lembrete cancelado')
                 fetchLembretes()
               }}
             />
@@ -545,11 +551,6 @@ export default function OSDetailPage() {
       {/* Actions */}
       <Card>
         <div className="p-4 space-y-3">
-          {sendSuccess && (
-            <div className="rounded-xl bg-green-soft border border-green/20 p-3.5">
-              <p className="text-body font-medium text-green">{sendSuccess}</p>
-            </div>
-          )}
           {(sendError || actionError) && (
             <p className="text-body text-red" role="alert" aria-live="polite">{sendError || actionError}</p>
           )}
@@ -565,7 +566,7 @@ export default function OSDetailPage() {
           )}
           {os.status === 'aprovada' && (
             <button
-              onClick={() => handleAction(() => iniciarOS(id), 'iniciar OS')}
+              onClick={() => handleAction(() => iniciarOS(id), 'iniciar OS', 'OS iniciada')}
               className="w-full h-control-touch bg-blue text-white text-section font-semibold rounded-xl hover:bg-blue-deep transition-colors"
             >
               Iniciar OS
@@ -573,7 +574,7 @@ export default function OSDetailPage() {
           )}
           {os.status === 'em_andamento' && (
             <button
-              onClick={() => handleAction(() => concluirOS(id), 'concluir OS')}
+              onClick={() => handleAction(() => concluirOS(id), 'concluir OS', 'OS concluída')}
               className="w-full h-control-touch bg-green text-white text-section font-semibold rounded-xl hover:bg-green-deep transition-colors"
             >
               Concluir OS
@@ -582,7 +583,7 @@ export default function OSDetailPage() {
           {os.status === 'concluida' && (
             <div className="flex gap-2">
               <button
-                onClick={() => handleAction(() => pagarOS(id), 'registrar pagamento')}
+                onClick={() => handleAction(() => pagarOS(id), 'registrar pagamento', 'Pagamento registrado')}
                 className="flex-1 h-control-touch bg-ink-12 text-white text-body font-semibold rounded-xl hover:bg-ink-12 transition-colors"
               >
                 Registrar pagamento

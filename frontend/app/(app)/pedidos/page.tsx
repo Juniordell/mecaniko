@@ -6,6 +6,7 @@ import { getAllPedidos, patchPedido, imprimirPedido } from '@/lib/api'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { LoadingDots } from '@/components/primitives/Spinner'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { useToast } from '@/components/primitives/Toast'
 import type { PedidoPeca } from '@/lib/types'
 
 const fmtBRL = (v: number | string) =>
@@ -46,6 +47,7 @@ const STATUS_BADGE: Record<PedidoPeca['status'], { label: string; cls: string; d
 type Tab = 'abertos' | 'historico'
 
 export default function PedidosPage() {
+  const toast = useToast()
   const [tab, setTab] = useState<Tab>('abertos')
   const [pedidos, setPedidos] = useState<PedidoPeca[]>([])
   const [loading, setLoading] = useState(true)
@@ -79,6 +81,12 @@ export default function PedidosPage() {
       } else {
         setPedidos((prev) => prev.map((p) => (p.id === id ? updated : p)))
       }
+      const label =
+        status === 'enviado_whatsapp' ? 'Marcado como enviado'
+        : status === 'concluido' ? 'Pedido concluído'
+        : status === 'cancelado' ? 'Pedido cancelado'
+        : 'Pedido atualizado'
+      toast.success(label)
     } catch (e) {
       setError(String(e))
     } finally {

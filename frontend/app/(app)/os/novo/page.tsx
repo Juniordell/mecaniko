@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { criarOS } from '@/lib/api'
+import { useToast } from '@/components/primitives/Toast'
 
 export default function NovaOSPage() {
   const router = useRouter()
+  const toast = useToast()
   const [form, setForm] = useState({
     nome_cliente: '',
     telefone_cliente: '',
@@ -38,6 +40,7 @@ export default function NovaOSPage() {
         if (Number.isFinite(km) && km >= 0) body.quilometragem = km
       }
       const os = await criarOS(body as Parameters<typeof criarOS>[0])
+      toast.success('OS criada', `Nº ${os.numero}`)
       router.push(`/os/${os.id}`)
     } catch (err) {
       setError(String(err))

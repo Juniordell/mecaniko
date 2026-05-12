@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { getCotacao, pedirPeca, getFornecedores, type PedirPecaResponse } from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
+import { useToast } from '@/components/primitives/Toast'
 import type { CotacaoResult, Fornecedor } from '@/lib/types'
 
 interface Props {
@@ -19,6 +20,7 @@ const fmtBRL = (v: number | string) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v))
 
 export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
+  const toast = useToast()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(false)
@@ -155,6 +157,11 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
             const key = `${pedidoTarget.supplier_name}-${pedidoTarget.part_number}-${results.indexOf(pedidoTarget)}`
             setPedidoStatus((prev) => ({ ...prev, [key]: response }))
             setPedidoTarget(null)
+            if (response.status === 'enviado_whatsapp') {
+              toast.success('Pedido enviado por WhatsApp', `Para ${response.fornecedor_whatsapp ?? 'fornecedor'}`)
+            } else {
+              toast.success('Pedido criado', 'Envio manual — copie o texto na lista de pedidos')
+            }
           }}
         />
       )}
