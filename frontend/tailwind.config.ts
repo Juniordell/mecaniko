@@ -17,7 +17,7 @@ const config: Config = {
         'ink-10': '#3B3F45',
         'ink-9':  '#4A5159',
         'ink-8':  '#5A626A',
-        'ink-7':  '#6B7280',
+        'ink-7':  '#5F6470',
         'ink-6':  '#9AA0A6',
         'ink-5':  '#B8BCC2',
         'ink-4':  '#D2D0CA',

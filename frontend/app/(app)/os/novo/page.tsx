@@ -103,6 +103,9 @@ export default function NovaOSPage() {
               value={form.placa}
               onChange={set('placa')}
               required
+              autoComplete="off"
+              autoCapitalize="characters"
+              aria-label="Placa do veículo"
             />
             <span className="text-micro text-ink-7">Mercosul ou padrão antigo. A marca/modelo é preenchida automaticamente.</span>
           </div>

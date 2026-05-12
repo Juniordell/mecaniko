@@ -374,6 +374,9 @@ function NewClienteModal({
             onChange={(e) => setEmail(e.target.value)}
             placeholder="cliente@email.com"
             type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
             className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 w-full"
           />
         </div>

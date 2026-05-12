@@ -185,6 +185,9 @@ function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-label="Trocar oficina ativa"
+        aria-haspopup="menu"
+        aria-expanded={open}
         className="w-full px-3 py-3 flex items-center gap-2.5 border-b border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
       >
         <div className="w-control h-control rounded-mk-md bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(229,185,53,0.4)]">
@@ -401,6 +404,7 @@ export function Sidebar({
       <button
         type="button"
         onClick={onLogout}
+        aria-label="Sair da conta"
         className="px-3 py-2.5 flex items-center gap-2.5 border-t border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
       >
         <div className={`avatar avatar--md ${tintFor(workshopName)}`}>

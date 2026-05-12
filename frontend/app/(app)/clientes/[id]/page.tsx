@@ -68,11 +68,27 @@ export default function ClienteDetailPage() {
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-ink-12">Telefone</label>
-            <input className={inputCls} defaultValue={cliente.telefone} onBlur={(e) => handleBlur('telefone', e.target.value)} />
+            <input
+              className={inputCls}
+              defaultValue={cliente.telefone}
+              onBlur={(e) => handleBlur('telefone', e.target.value)}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-ink-12">Email</label>
-            <input className={inputCls} defaultValue={cliente.email ?? ''} onBlur={(e) => handleBlur('email', e.target.value)} placeholder="—" />
+            <input
+              className={inputCls}
+              defaultValue={cliente.email ?? ''}
+              onBlur={(e) => handleBlur('email', e.target.value)}
+              placeholder="—"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+            />
           </div>
         </div>
       </div>
@@ -304,6 +320,9 @@ function NewVeiculoForm({
           placeholder="ABC-1234"
           className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 font-mono uppercase tracking-wider"
           required
+          autoComplete="off"
+          autoCapitalize="characters"
+          aria-label="Placa do veículo"
         />
         <input
           value={ano}
