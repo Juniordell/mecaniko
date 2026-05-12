@@ -5,6 +5,42 @@
 
 ---
 
+## 2026-05-12 — Multi-tenant scoping must be enforced at the repository layer
+
+- **What went wrong:** Six OS endpoints (`upload_foto`, `upload_voz`, `enviar_aprovacao`, `iniciar_os`, `concluir_os`, `pagar_os`) called `OSRepository.find_by_id(session, os_id)` without checking `oficina_id`. Any authenticated tenant could mutate OSes belonging to *any* other workshop just by guessing/leaking a UUID. The Bearer token authenticated *who* you were but the route didn't ask *whose data* you were touching. A pen test would have caught this immediately; a code reviewer reading one endpoint in isolation wouldn't.
+- **Rule:** Lookups by ID on tenant-owned tables must accept `oficina_id` as a required (or default-`None`-but-checked) parameter. Default to scoped; the caller must opt out explicitly. `find_by_id(session, id, oficina_id=oficina.id)` should be the only shape used by request handlers; the unscoped form belongs to admin scripts and webhooks.
+- **Rule:** Any time a new endpoint receives a UUID from the path, the first three lines must be (a) load the resource, (b) check `oficina_id`, (c) 404 if mismatch. This pattern should live in a single helper if it shows up more than twice — but never inlined as "the route reads the row, the service trusts the row."
+- **Rule:** When the audit surfaces a class of bug ("missing tenant scope"), fix *all* of them in one commit. Splitting into "OS endpoints today, clientes tomorrow" leaves a wedge open for whichever endpoint missed the sweep.
+
+---
+
+## 2026-05-12 — Uploads need both a size cap AND a content-type allowlist before storage.save
+
+- **What went wrong:** `POST /os/{id}/fotos` and `/voz` read the entire UploadFile into memory and handed it straight to `storage.save()`. No size limit (DoS via 4GB upload), no content-type check (anyone could store HTML/JS/SVG-with-script under a `.jpg` extension). On LocalStorage backend, an attacker-controlled `UploadFile.filename` like `../../etc/passwd` could escape the uploads dir entirely.
+- **Rule:** Every file upload endpoint must enforce three guards before calling the storage backend: (1) content-type allowlist with a `_FOTO_MIMES` / `_VOZ_MIMES` set, (2) byte-size cap checked *after* `await file.read()`, (3) filename sanitization at the storage layer (regex allowlist + length cap, '..' collapse).
+- **Rule:** LocalStorage must resolve every write/delete path against a base dir and reject anything that escapes it (`_safe_path` pattern). S3-backed prod is naturally immune (no filesystem traversal) but dev/local instances live on disk and a path-traversal sandbox escape is a real CVE — protect both.
+- **Rule:** When designing a storage abstraction, sanitization belongs *inside* the backend, not at every caller. Callers should be able to pass `file.filename` (untrusted) directly; the backend renders it harmless.
+
+---
+
+## 2026-05-12 — User enumeration leaks through both status codes AND timing
+
+- **What went wrong:** `/api/auth/login` returned different status codes for "unknown email" (401, ~ms), "wrong password" (401 *after* bcrypt verify, ~50-200ms), and "inactive user" (403 "Usuário inativo"). Three signal channels: status code, response body, and wall-clock latency. Attackers could enumerate the entire usuarios table just by timing requests with a wordlist of emails.
+- **Rule:** Login (and any "verify credentials" endpoint) must do exactly one `bcrypt.verify` on every code path. Resolve `target_hash` to a real hash or to a precomputed `_DUMMY_HASH` *before* the verify, then call verify once unconditionally. This collapses timing-leak to within a few ms of network jitter.
+- **Rule:** All authentication failures must return the same status code and body. No "Usuário inativo" / "Conta bloqueada" / "Email não encontrado" — even when the legitimate user benefits from a clearer message, the enumeration cost outweighs the UX gain. Direct inactive users to support via a separate channel (the audit log + email).
+- **Rule:** `/forgot-password` endpoints must always return 204 regardless of whether the email exists. This is already the right pattern in `auth_reset/routes.py` — preserve it.
+
+---
+
+## 2026-05-12 — Behind a TLS-terminating proxy, slowapi must read X-Forwarded-For
+
+- **What went wrong:** `slowapi`'s default `get_remote_address` reads `request.client.host`, which on Railway is always the proxy IP. Every request would key against the same value and the "5/minute" limit becomes a global cap shared by every visitor. Same mistake as the Twilio webhook scheme detection — Railway terminates TLS at the edge.
+- **Rule:** When wiring slowapi (or any IP-keyed rate limiter) on Railway / behind any reverse proxy, write a custom `key_func` that reads `X-Forwarded-For` first and falls back to `request.client.host`. The first hop in the comma-separated XFF header is the real client.
+- **Rule:** Same applies to anything that "sees the client IP": signature verification (Twilio uses URL scheme, fixed by `X-Forwarded-Proto`), rate limiting (uses IP, fixed by `X-Forwarded-For`), audit logs, IP allowlists. Document the proxy-aware pattern once in `rate_limit.py` and reuse.
+- **Rule:** In-memory slowapi storage is fine for single-worker Railway dynos. The moment we go horizontal, swap `storage_uri` to `redis://...` — same decorators, no code change. Don't over-engineer with Redis on day 1.
+
+---
+
 ## 2026-05-07 — Design system fork is the highest-leverage debt to repay
 
 - **What went wrong:** The frontend ran two parallel design systems for months. System A used semantic CSS classes from `globals.css` (`.btn`, `.input`, `.kpi`); System B reimplemented every primitive with Tailwind utilities + legacy aliases (`gunmetal`, `mute`, `faint`). Same OS would render with two different StatusBadges depending on which page rendered it. ~290 occurrences of `text-[Npx]` arbitrary values, ~43 of `h-[Npx]`. New features (estoque, agenda, configurações usuários) all reinvented forms instead of using `.input/.field`. Mobile fitness was broken on /estoque (6-col grid that doesn't fit) and /agenda (single-day cards 54px wide, 5 chars of title visible).
