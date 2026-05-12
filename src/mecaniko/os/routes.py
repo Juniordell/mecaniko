@@ -315,10 +315,14 @@ async def upload_foto(
     oficina: Oficina = Depends(get_current_oficina),
     session: AsyncSession = Depends(get_session),
 ):
+    # Tenant gate — OS must belong to the requesting oficina.
+    repo = OSRepository()
+    if await repo.find_by_id(session, os_id, oficina.id) is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
     storage = make_storage(get_settings())
     content = await file.read()
     url = storage.save(content, f"os/{os_id}/fotos", file.filename or "foto.jpg")
-    repo = OSRepository()
     row = await repo.add_foto(session, os_id, url)
     return {"foto_url": _photo_url(url), "total_fotos": len(row.fotos)}
 
@@ -377,11 +381,15 @@ async def upload_voz(
        since FastAPI awaits the async fn after returning the response).
     """
     import asyncio
+    # Tenant gate — block IDOR via os_id of another oficina.
+    repo = OSRepository()
+    if await repo.find_by_id(session, os_id, oficina.id) is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
+
     storage = make_storage(get_settings())
     content = await file.read()
     filename = file.filename or "voz.ogg"
     url = await asyncio.to_thread(storage.save, content, f"os/{os_id}/voz", filename)
-    repo = OSRepository()
     await repo.set_voz_url(session, os_id, url)
     background_tasks.add_task(_processar_voz, os_id, url, request.app.state.engine)
     return {"status": "processando", "voz_url": url}
@@ -443,7 +451,7 @@ async def enviar_aprovacao(
     session: AsyncSession = Depends(get_session),
 ):
     repo = OSRepository()
-    os_row = await repo.find_by_id(session, os_id)
+    os_row = await repo.find_by_id(session, os_id, oficina.id)
     if os_row is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 
@@ -460,8 +468,9 @@ async def enviar_aprovacao(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    updated = await repo.find_by_id(session, os_id)
-    assert updated is not None
+    updated = await repo.find_by_id(session, os_id, oficina.id)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
     frontend_url = getattr(
         request.app.state, "canonical_frontend_url", get_settings().canonical_frontend_url
     )
@@ -565,7 +574,7 @@ async def iniciar_os(
     session: AsyncSession = Depends(get_session),
 ):
     repo = OSRepository()
-    os_row = await repo.find_by_id(session, os_id)
+    os_row = await repo.find_by_id(session, os_id, oficina.id)
     if os_row is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 
@@ -604,7 +613,7 @@ async def concluir_os(
     session: AsyncSession = Depends(get_session),
 ):
     repo = OSRepository()
-    os_row = await repo.find_by_id(session, os_id)
+    os_row = await repo.find_by_id(session, os_id, oficina.id)
     if os_row is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 
@@ -657,7 +666,7 @@ async def pagar_os(
     session: AsyncSession = Depends(get_session),
 ):
     repo = OSRepository()
-    os_row = await repo.find_by_id(session, os_id)
+    os_row = await repo.find_by_id(session, os_id, oficina.id)
     if os_row is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 

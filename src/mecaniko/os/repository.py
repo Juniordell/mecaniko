@@ -44,13 +44,31 @@ class OSRepository:
         await session.refresh(row)
         return row
 
-    async def find_by_id(self, session: AsyncSession, id: UUID) -> OSTable | None:
+    async def find_by_id(
+        self,
+        session: AsyncSession,
+        id: UUID,
+        oficina_id: UUID | None = None,
+    ) -> OSTable | None:
+        """Lookup OS by id. Pass oficina_id to enforce tenant scoping —
+        returns None if the OS exists but belongs to a different oficina.
+
+        Internal callers (scheduler, cron jobs) may omit oficina_id to do
+        cross-tenant lookups. ALL route handlers MUST pass it. Audited
+        2026-05-11 — see security audit for the IDOR fixes that introduced
+        this parameter.
+        """
         result = await session.execute(
             select(OSTable)
             .options(selectinload(OSTable.itens))
             .where(OSTable.id == id)
         )
-        return result.scalar_one_or_none()
+        row = result.scalar_one_or_none()
+        if row is None:
+            return None
+        if oficina_id is not None and str(row.oficina_id) != str(oficina_id):
+            return None
+        return row
 
     async def find_by_token(self, session: AsyncSession, token: UUID) -> OSTable | None:
         result = await session.execute(
