@@ -139,7 +139,9 @@ export default function DashboardPage() {
     )
   if (error)
     return (
-      <div style={{ padding: 24, color: 'var(--red)', fontSize: 13 }}>Erro: {error}</div>
+      <div className="p-6 text-caption text-red" role="alert" aria-live="polite">
+        Erro: {error}
+      </div>
     )
   if (!data) return null
 
@@ -492,7 +494,11 @@ export default function DashboardPage() {
 function BarChart({ values, dates }: { values: number[]; dates: string[] }) {
   const max = Math.max(...values, 1)
   return (
-    <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', height: 160 }}>
+    <div
+      className="flex items-end gap-1.5 h-40"
+      role="img"
+      aria-label={`Faturamento diário dos últimos ${values.length} dias`}
+    >
       {values.map((v, i) => {
         const h = max > 0 ? (v / max) * 100 : 0
         const isToday = i === values.length - 1
@@ -500,29 +506,17 @@ function BarChart({ values, dates }: { values: number[]; dates: string[] }) {
         return (
           <div
             key={i}
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 4,
-              alignItems: 'center',
-            }}
+            className="flex-1 flex flex-col items-center gap-1"
             title={`${dates[i]}: ${v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}
           >
             <div
-              style={{
-                width: '100%',
-                height: Math.max(h, v > 0 ? 4 : 0) + '%',
-                background: isToday
-                  ? 'linear-gradient(180deg, var(--ink-12), var(--ink-10))'
-                  : 'var(--ink-3)',
-                borderRadius: '4px 4px 2px 2px',
-                transition: 'all .2s',
-              }}
+              className={
+                'w-full rounded-t-md transition-all ' +
+                (isToday ? 'bg-gradient-to-b from-ink-12 to-ink-10' : 'bg-ink-3')
+              }
+              style={{ height: Math.max(h, v > 0 ? 4 : 0) + '%' }}
             />
-            <div className="num" style={{ fontSize: 9.5, color: 'var(--ink-6)' }}>
-              {day}
-            </div>
+            <div className="num text-meta text-ink-6">{day}</div>
           </div>
         )
       })}
