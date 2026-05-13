@@ -6,11 +6,13 @@ import { getClientes, getClientesRetorno, criarCliente, downloadClientesCSV } fr
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { LoadingDots } from '@/components/primitives/Spinner'
 import { Avatar, Icon, fmtBR, fmtBRshort, fmtPhone } from '@/components/primitives/Design'
+import { useToast } from '@/components/primitives/Toast'
 import type { ClienteListItem } from '@/lib/types'
 
 type Tab = 'todos' | 'novos' | 'retorno'
 
 export default function ClientesPage() {
+  const toast = useToast()
   const [tab, setTab] = useState<Tab>('todos')
   const [clientes, setClientes] = useState<ClienteListItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -55,10 +57,14 @@ export default function ClientesPage() {
             )}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => downloadClientesCSV().catch(() => { /* silent */ })}
+            onClick={() =>
+              downloadClientesCSV().catch(() =>
+                toast.error('Falha ao exportar CSV', 'Tente novamente em alguns segundos.'),
+              )
+            }
             className="btn btn--ghost btn--sm"
             title="Baixar CSV com todos os clientes"
           >
@@ -111,11 +117,11 @@ export default function ClientesPage() {
       {!initialized && loading && (
         <div className="md:hidden flex flex-col gap-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="card" style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div className="mk-skel" style={{ width: 32, height: 32, borderRadius: '50%' }} />
-              <div style={{ flex: 1 }}>
+            <div key={i} className="card p-3.5 flex items-center gap-3">
+              <div className="mk-skel w-8 h-8 rounded-full" />
+              <div className="flex-1">
                 <div className="mk-skel" style={{ height: 14, width: '70%' }} />
-                <div style={{ height: 4 }} />
+                <div className="h-1" />
                 <div className="mk-skel" style={{ height: 11, width: '40%' }} />
               </div>
             </div>
@@ -123,7 +129,9 @@ export default function ClientesPage() {
         </div>
       )}
       {error && (
-        <p style={{ paddingTop: 16, fontSize: 13, color: 'var(--red)' }}>Erro: {error}</p>
+        <p className="pt-4 text-caption text-red" role="alert" aria-live="polite">
+          Erro: {error}
+        </p>
       )}
 
       {initialized && !loading && !error && clientes.length === 0 && (
@@ -144,93 +152,48 @@ export default function ClientesPage() {
             <span></span>
             <span>Nome</span>
             <span>WhatsApp</span>
-            <span style={{ textAlign: 'center' }}>Veículos</span>
-            <span style={{ textAlign: 'center' }}>OS</span>
+            <span className="text-center">Veículos</span>
+            <span className="text-center">OS</span>
             <span>Última visita</span>
-            <span style={{ textAlign: 'right' }}>LTV</span>
+            <span className="text-right">LTV</span>
           </div>
           {clientes.map((c) => {
             return (
               <Link
                 key={c.id}
                 href={`/clientes/${c.id}`}
-                className="list__row"
-                style={{
-                  gridTemplateColumns: '40px 1.2fr 1fr 70px 70px 1fr 110px',
-                  cursor: 'pointer',
-                }}
+                className="list__row cursor-pointer"
+                style={{ gridTemplateColumns: '40px 1.2fr 1fr 70px 70px 1fr 110px' }}
               >
                 <Avatar name={c.nome} size="sm" />
                 <span>
-                  <div
-                    style={{
-                      fontSize: 13,
-                      fontWeight: 600,
-                      color: 'var(--ink-12)',
-                    }}
-                  >
+                  <div className="text-body font-semibold text-ink-12">
                     {c.nome}
                   </div>
                   {tab === 'retorno' && (
-                    <span
-                      className="tag tag--amber"
-                      style={{ marginTop: 4 }}
-                    >
+                    <span className="tag tag--amber mt-1">
                       Retorno em atraso
                     </span>
                   )}
                   {tab === 'novos' && (
-                    <span
-                      className="tag tag--green"
-                      style={{ marginTop: 4 }}
-                    >
+                    <span className="tag tag--green mt-1">
                       Cliente novo
                     </span>
                   )}
                 </span>
-                <span
-                  className="num"
-                  style={{ fontSize: 12, color: 'var(--ink-9)' }}
-                >
+                <span className="num text-caption text-ink-9">
                   {fmtPhone(c.telefone)}
                 </span>
-                <span
-                  className="num"
-                  style={{
-                    fontSize: 12.5,
-                    color: 'var(--ink-9)',
-                    textAlign: 'center',
-                  }}
-                >
+                <span className="num text-caption text-ink-9 text-center">
                   {c.total_veiculos ?? '—'}
                 </span>
-                <span
-                  className="num"
-                  style={{
-                    fontSize: 12.5,
-                    color: 'var(--ink-9)',
-                    textAlign: 'center',
-                  }}
-                >
+                <span className="num text-caption text-ink-9 text-center">
                   {c.total_os}
                 </span>
-                <span
-                  style={{
-                    fontSize: 12,
-                    color: tab === 'retorno' ? 'var(--orange)' : 'var(--ink-7)',
-                  }}
-                >
+                <span className={`text-caption ${tab === 'retorno' ? 'text-orange' : 'text-ink-7'}`}>
                   {c.ultima_visita ?? '—'}
                 </span>
-                <span
-                  className="num"
-                  style={{
-                    fontSize: 13,
-                    color: 'var(--ink-12)',
-                    fontWeight: 600,
-                    textAlign: 'right',
-                  }}
-                >
+                <span className="num text-body font-semibold text-ink-12 text-right">
                   {fmtBRshort(Number(c.total_gasto))}
                 </span>
               </Link>
@@ -250,33 +213,17 @@ export default function ClientesPage() {
             <Link
               key={c.id}
               href={`/clientes/${c.id}`}
-              className="card"
-              style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 12 }}
+              className="card p-3.5 flex items-center gap-3"
             >
               <Avatar name={c.nome} size="md" />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: 13.5,
-                    fontWeight: 600,
-                    color: 'var(--ink-12)',
-                  }}
-                >
+              <div className="flex-1 min-w-0">
+                <div className="text-body font-semibold text-ink-12">
                   {c.nome}
                 </div>
-                <div
-                  className="num"
-                  style={{ fontSize: 12, color: 'var(--ink-7)', marginTop: 2 }}
-                >
+                <div className="num text-caption text-ink-7 mt-0.5">
                   {c.telefone}
                 </div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--ink-7)',
-                    marginTop: 4,
-                  }}
-                >
+                <div className="text-micro text-ink-7 mt-1">
                   {c.total_os} OS · LTV {fmtBRshort(Number(c.total_gasto))}
                 </div>
               </div>
