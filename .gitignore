@@ -209,3 +209,12 @@ __marimo__/
 # Node.js
 node_modules/
 .next/
+
+# Mecaniko local state
+dev.db
+dev.db-journal
+dev.db-wal
+dev.db-shm
+temp/
+.claude/scheduled_tasks.lock
+uploads/

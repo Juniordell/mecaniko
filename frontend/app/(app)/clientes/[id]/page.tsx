@@ -7,14 +7,16 @@ import { updateCliente, criarVeiculo } from '@/lib/api'
 import { useCliente, useOSList, mutateOSList } from '@/lib/cache'
 import { Skeleton } from '@/components/primitives/Skeleton'
 import { Avatar, fmtPhone, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
+import { useToast } from '@/components/primitives/Toast'
 import type { ClienteDetalhe, OrdemServico } from '@/lib/types'
 
-const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
+const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
 
 export default function ClienteDetailPage() {
   const params = useParams()
   const router = useRouter()
   const id = params.id as string
+  const toast = useToast()
 
   const { data: cliente, isLoading, error: loadError, mutate: mutateThis } = useCliente(id)
   const { data: allOs = [] } = useOSList()
@@ -27,7 +29,9 @@ export default function ClienteDetailPage() {
       await updateCliente(id, { [field]: value })
       // Refresh the cliente cache so the form picks up the canonical value
       void mutateThis()
-    } catch { /* silent */ }
+    } catch {
+      toast.error('Falha ao salvar', `Verifique sua conexão e tente novamente`)
+    }
   }
 
   if (loading) return (

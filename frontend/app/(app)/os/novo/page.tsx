@@ -48,7 +48,7 @@ export default function NovaOSPage() {
     }
   }
 
-  const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
+  const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
 
   return (
     <div className="p-4 md:p-7 max-w-2xl">
@@ -158,7 +158,7 @@ export default function NovaOSPage() {
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-ink-12">Descrição do que o cliente relatou</label>
             <textarea
-              className="px-3 py-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full resize-vertical min-h-[80px]"
+              className="px-3 py-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full resize-vertical min-h-[80px]"
               placeholder="Cliente relatou barulho ao frear pela manhã…"
               value={form.descricao}
               onChange={set('descricao')}

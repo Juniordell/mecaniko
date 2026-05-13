@@ -5,6 +5,32 @@
 
 ---
 
+## 2026-05-13 — A scaffold left behind quietly corrupts the codebase docs
+
+- **What went wrong:** Mecaniko was bootstrapped from a LangChain/Pydantic-agent template — `agent.py`, `guardrails/`, `tools/`, `observability/AgentTracer`, an SSE `POST /chat` endpoint, a frontend `lib/sse.ts` + `useStream` hook, and a `.claude/CLAUDE.md` documenting all of it. Months later, the SaaS pivoted entirely (OS / clientes / WhatsApp). None of the scaffold was used anymore. Two consequences: (1) CLAUDE.md kept telling new contributors / AI agents to "wrap agent calls with `validated_invoke()`" and "use `streamChat()` for streaming" — neither of which applies to the SaaS code, so every new contributor wasted hours figuring out the disconnect. (2) A same-name import shadow (`from mecaniko.api.routes.chat import router as chat_router` immediately overridden by `from mecaniko.chat.routes import router as chat_router`) silently unregistered the agent SSE endpoint with no error — a footgun for anyone reviving that path.
+- **Rule:** When a project pivots, *delete the original scaffold and rewrite the docs in the same commit*. Don't leave dead modules + lying docs hoping someone gets to them later. The cost of carrying both is paid every time a contributor reads the codebase.
+- **Rule:** Same-name imports are a code smell. `chat_router` was both the agent SSE router AND the WhatsApp chat router, defined by import order. Anytime two `from X.Y import router as same_name` lines exist, the linter should flag them, or the modules should be renamed (`agent_chat_router` / `whatsapp_chat_router`).
+- **Rule:** Dead exports in `lib/api.ts` are worse than dead routes on the server. The server is invisible to humans reading the codebase; the API client surface gets imported and confuses everyone who reads it. Sweep the api.ts every quarter and delete anything with zero callers, even if the backend endpoint still works — the absence of a wrapper means there's no UI, which is the actual signal.
+
+---
+
+## 2026-05-13 — UI promises that the code doesn't keep
+
+- **What went wrong:** The sidebar rendered `<kbd>` badges (W / M / A / P / C / D) next to each nav link, and the `?`-keyboard-help modal listed `N` for Nova OS plus `G+O/D/A/C/E` for page nav. **None of those keys had a handler anywhere in the app.** Only `?`, `⌘K`, and `Esc` actually fired. Same shape on /os: two `<button className="chip">` elements ("Prioridade" + "Filtro") with no `onClick`. They looked clickable, did nothing.
+- **Rule:** Every interactive-looking element must do something. If a chip / button is rendered for design-symmetry reasons, give it the disabled state OR remove it. The minimum to "ship" a keyboard shortcut is the global handler — UI hints about a key that doesn't work are worse than no UI at all because they make the user feel broken.
+- **Rule:** Help screens that document shortcuts must be derived from the actual handler map, not hand-curated. If hand-curating, treat each entry as a contract; deleting a handler must delete the doc entry in the same commit.
+- **Rule:** Silent `catch { /* silent */ }` is a UI lie too. If the API fails, the user assumes the data is empty/absent and acts on that — which can be wrong. Always surface the failure (toast for transient, inline alert for relevant-to-this-form, Sentry for unexpected) or re-raise.
+
+---
+
+## 2026-05-13 — Native browser dialogs break the design system
+
+- **What went wrong:** 6 destructive actions in the SaaS used `window.confirm()` for confirmation: cancel OS, delete despesa, delete agendamento, delete peça, remove logo, hide onboarding checklist. Each one popped the browser's native chrome dialog — wrong typeface, wrong colors, wrong button positions, ignores the warm-paper aesthetic — every one of which is a "this product feels half-finished" cue.
+- **Rule:** Never `window.confirm` / `window.prompt` in product UI. Build a `useConfirm()` primitive (Promise<boolean>) on top of the Modal primitive once, then call sites become `if (!(await confirm({ ... }))) return`. The design lint (`scripts/lint-design.sh`) now blocks `window.confirm(` to prevent the regression.
+- **Rule:** When introducing a primitive like `ConfirmProvider`, mount it once at the layout level next to the other providers (`ToastProvider`). Don't make each consumer wire its own modal state.
+
+---
+
 ## 2026-05-12 — Multi-tenant scoping must be enforced at the repository layer
 
 - **What went wrong:** Six OS endpoints (`upload_foto`, `upload_voz`, `enviar_aprovacao`, `iniciar_os`, `concluir_os`, `pagar_os`) called `OSRepository.find_by_id(session, os_id)` without checking `oficina_id`. Any authenticated tenant could mutate OSes belonging to *any* other workshop just by guessing/leaking a UUID. The Bearer token authenticated *who* you were but the route didn't ask *whose data* you were touching. A pen test would have caught this immediately; a code reviewer reading one endpoint in isolation wouldn't.

@@ -78,7 +78,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
       <div className="flex gap-2">
         <input
           type="text"
-          className="flex-1 h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all"
+          className="flex-1 h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all"
           placeholder="Ex: filtro de óleo, pastilha de freio dianteira"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

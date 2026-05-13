@@ -43,7 +43,7 @@ const SECTIONS: [Section, string][] = [
   ['conta', 'Conta'],
 ]
 
-const INPUT = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-[3px] focus:ring-ink-12/6 transition-all w-full'
+const INPUT = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
 const LABEL = 'text-xs font-semibold text-ink-12'
 const SECTION_TITLE = 'text-section font-semibold text-ink-12'
 const SECTION_SUB = 'text-caption text-ink-7 mt-0.5'

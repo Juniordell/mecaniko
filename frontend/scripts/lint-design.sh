@@ -73,6 +73,18 @@ check 'rounded-\[[0-9]+px\]' 'rounded-[Npx] arbitrary (use rounded-mk-sm/mk-md/m
 # Hex literals in className escapes
 check 'text-\[#[0-9A-Fa-f]{6}\]|bg-\[#[0-9A-Fa-f]{6}\]|border-\[#[0-9A-Fa-f]{6}\]' 'hex literal in className (use a token)'
 
+# Arbitrary focus ring widths — the design system uses 2/3px consistently
+# via tokens. Tailwind's ring-2 / ring-1 work for that.
+check 'focus:ring-\[[0-9]+px\]' 'focus:ring-[Npx] arbitrary (use ring-2 / ring-1 / drop)'
+
+# window.confirm / window.prompt — use the ConfirmProvider primitive instead.
+# Native dialogs break the warm-paper look and don't match the rest of the UI.
+check 'window\.confirm\(|window\.prompt\(' 'native window.confirm/prompt (use useConfirm() from primitives/Confirm)'
+
+# Silent error swallows — comment-flagged catches that hide failures.
+# Forces toast.error or inline message instead.
+check 'catch \{ /\* silent \*/ \}|catch \{ // silent \}' 'silent error catch (toast.error or set inline state)'
+
 # Lying UI hints — black hover with warm app
 check 'hover:bg-black\b' 'hover:bg-black (warm app uses hover:bg-ink-12)'
 
