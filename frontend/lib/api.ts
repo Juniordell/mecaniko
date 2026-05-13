@@ -26,11 +26,6 @@ export function setActiveOficina(oficinaId: string | null): void {
   else localStorage.removeItem('mecaniko_active_oficina')
 }
 
-export function getActiveOficina(): string | null {
-  if (typeof window === 'undefined') return null
-  return localStorage.getItem('mecaniko_active_oficina')
-}
-
 async function _json<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
     const detail = await resp.text()
@@ -218,20 +213,6 @@ export async function atualizarDesconto(
     body: JSON.stringify({ desconto: desconto.toFixed(2) }),
   })
   return _json(resp)
-}
-
-export function orcamentoPdfUrl(osId: string): string {
-  const key = typeof window !== 'undefined'
-    ? localStorage.getItem('mecaniko_api_key') ?? ''
-    : ''
-  return `${API_URL}/api/os/${osId}/orcamento.pdf?key=${encodeURIComponent(key)}`
-}
-
-export function reciboPdfUrl(osId: string): string {
-  const key = typeof window !== 'undefined'
-    ? localStorage.getItem('mecaniko_api_key') ?? ''
-    : ''
-  return `${API_URL}/api/os/${osId}/recibo.pdf?key=${encodeURIComponent(key)}`
 }
 
 export async function downloadOrcamentoPdf(osId: string, numero: string): Promise<void> {
@@ -1115,18 +1096,6 @@ export async function atualizarUsuario(
   return _json(resp)
 }
 
-export async function resetarSenhaUsuario(id: string, nova_senha: string): Promise<void> {
-  const resp = await fetch(`${API_URL}/api/users/${id}/password`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ..._auth() },
-    body: JSON.stringify({ nova_senha }),
-  })
-  if (!resp.ok) {
-    const body = await resp.json().catch(() => ({}))
-    throw new Error(body.detail ?? `${resp.status}`)
-  }
-}
-
 export async function regenerarChaveUsuario(id: string): Promise<UsuarioComChave> {
   const resp = await fetch(`${API_URL}/api/users/${id}/regenerate-key`, {
     method: 'POST',
@@ -1170,29 +1139,6 @@ export async function listarWorkspaces(): Promise<WorkspaceEntry[]> {
     headers: { ..._auth() },
   })
   return _json(resp)
-}
-
-export async function adicionarMembro(body: {
-  email: string
-  role: UserRole
-}): Promise<WorkspaceEntry> {
-  const resp = await fetch(`${API_URL}/api/oficinas/memberships`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ..._auth() },
-    body: JSON.stringify(body),
-  })
-  return _json(resp)
-}
-
-export async function removerMembro(userId: string): Promise<void> {
-  const resp = await fetch(`${API_URL}/api/oficinas/memberships/${userId}`, {
-    method: 'DELETE',
-    headers: { ..._auth() },
-  })
-  if (!resp.ok) {
-    const body = await resp.json().catch(() => ({}))
-    throw new Error(body.detail ?? `${resp.status}`)
-  }
 }
 
 export async function listarAuditLog(opts?: {
