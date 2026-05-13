@@ -11,6 +11,7 @@ import { useEstoque, mutateEstoque } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { fmtBR, Icon } from '@/components/primitives/Design'
+import { useConfirm } from '@/components/primitives/Confirm'
 import type { Peca, PecaCategoria } from '@/lib/types'
 
 const CATEGORIA_LABELS: Record<PecaCategoria, string> = {
@@ -27,6 +28,7 @@ const CATEGORIA_LABELS: Record<PecaCategoria, string> = {
 }
 
 export default function EstoquePage() {
+  const confirm = useConfirm()
   const [apenasBaixo, setApenasBaixo] = useState(false)
   const [categoria, setCategoria] = useState<PecaCategoria | ''>('')
   const { data: pecas = [], isLoading } = useEstoque({
@@ -62,7 +64,13 @@ export default function EstoquePage() {
   }
 
   const handleDelete = async (peca: Peca) => {
-    if (!window.confirm(`Apagar "${peca.descricao}" do estoque?`)) return
+    const ok = await confirm({
+      title: 'Apagar peça',
+      message: `Remover "${peca.descricao}" do estoque? O histórico de movimentações continua salvo, mas a peça não aparecerá mais na lista.`,
+      confirmLabel: 'Apagar',
+      variant: 'danger',
+    })
+    if (!ok) return
     setBusyId(peca.id)
     try {
       await deletarPeca(peca.id)

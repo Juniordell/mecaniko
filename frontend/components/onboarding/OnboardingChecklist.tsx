@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { dismissOnboarding } from '@/lib/api'
 import { useOnboarding, mutateOnboarding } from '@/lib/cache'
+import { useConfirm } from '@/components/primitives/Confirm'
 
 /**
  * Checklist persistente no topo do /os pra admins novos. Some quando o
@@ -13,6 +14,7 @@ import { useOnboarding, mutateOnboarding } from '@/lib/cache'
 export function OnboardingChecklist() {
   const { data, isLoading } = useOnboarding()
   const [busy, setBusy] = useState(false)
+  const confirm = useConfirm()
 
   if (isLoading || !data) return null
   if (!data.visible) return null
@@ -22,9 +24,12 @@ export function OnboardingChecklist() {
 
   async function handleDismiss() {
     if (!allDone) {
-      if (!window.confirm('Esconder este checklist? Você pode pedir pra mostrar de novo via suporte.')) {
-        return
-      }
+      const ok = await confirm({
+        title: 'Esconder checklist',
+        message: 'Você pode pedir pra mostrar de novo via suporte. As tarefas que ainda faltam ficam pendentes.',
+        confirmLabel: 'Esconder',
+      })
+      if (!ok) return
     }
     setBusy(true)
     try {

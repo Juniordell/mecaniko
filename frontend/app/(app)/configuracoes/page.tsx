@@ -28,6 +28,7 @@ import {
 } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { fmtDateBR } from '@/components/primitives/Design'
+import { useConfirm } from '@/components/primitives/Confirm'
 
 type Section = 'oficina' | 'fiscal' | 'equipe' | 'usuarios' | 'fornecedores' | 'integracoes' | 'conta' | 'atividade'
 
@@ -82,6 +83,7 @@ function LogoBlock({
   me: OficinaMeResponse
   onUpdated: (m: OficinaMeResponse) => void
 }) {
+  const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -102,7 +104,13 @@ function LogoBlock({
   }
 
   async function handleRemove() {
-    if (!window.confirm('Remover logo da oficina?')) return
+    const ok = await confirm({
+      title: 'Remover logo',
+      message: 'O logo será retirado do PDF de orçamentos e dos recibos. Você pode subir um novo a qualquer momento.',
+      confirmLabel: 'Remover',
+      variant: 'danger',
+    })
+    if (!ok) return
     setBusy(true)
     setErr(null)
     try {

@@ -8,6 +8,7 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { CommandSearch } from '@/components/layout/CommandSearch'
 import { NotificationBell } from '@/components/layout/NotificationBell'
 import { ToastProvider } from '@/components/primitives/Toast'
+import { ConfirmProvider } from '@/components/primitives/Confirm'
 import { KeyboardHelp } from '@/components/layout/KeyboardHelp'
 import { useMe, useOSList, useClientes, usePedidos, useChatUnread } from '@/lib/cache'
 import { useHealth, type HealthState } from '@/hooks/useHealth'
@@ -103,6 +104,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastProvider>
+    <ConfirmProvider>
     <KeyboardHelp />
     <div className="bg-bg md:h-screen md:overflow-hidden">
       {/* Desktop layout */}
@@ -172,6 +174,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <BottomNav />
       </div>
     </div>
+    </ConfirmProvider>
     </ToastProvider>
   )
 }

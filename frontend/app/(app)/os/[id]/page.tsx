@@ -30,6 +30,7 @@ import { CotacaoPanel } from '@/components/os/CotacaoPanel'
 import { MecanicoSelect } from '@/components/os/MecanicoSelect'
 import { SkeletonOSDetail } from '@/components/primitives/Skeleton'
 import { useToast } from '@/components/primitives/Toast'
+import { useConfirm } from '@/components/primitives/Confirm'
 import type { OrdemServico, ItemOS, PixResponse, LembreteResponse } from '@/lib/types'
 
 const fmtBRL = (v: number | string) =>
@@ -60,6 +61,7 @@ export default function OSDetailPage() {
   const id = params.id as string
   const router = useRouter()
   const toast = useToast()
+  const confirm = useConfirm()
 
   const [os, setOS] = useState<OrdemServico | null>(null)
   const [loading, setLoading] = useState(true)
@@ -635,10 +637,18 @@ export default function OSDetailPage() {
           {os.status !== 'pago' && os.status !== 'cancelada' && (
             <button
               onClick={async () => {
-                const reason = os.status === 'rascunho' ? 'esta OS' : `a OS ${os.numero}`
-                if (!window.confirm(`Cancelar ${reason}? Essa ação muda o status para "cancelada" e não pode ser desfeita.`)) return
+                const subject = os.status === 'rascunho' ? 'esta OS' : `a OS ${os.numero}`
+                const ok = await confirm({
+                  title: 'Cancelar OS',
+                  message: `Cancelar ${subject}? O status muda para "cancelada" e essa ação não pode ser desfeita.`,
+                  confirmLabel: 'Cancelar OS',
+                  cancelLabel: 'Voltar',
+                  variant: 'danger',
+                })
+                if (!ok) return
                 try {
                   await cancelarOS(id)
+                  toast.success('OS cancelada')
                   fetchOS()
                 } catch (err) {
                   setActionError(`Falha ao cancelar OS: ${String(err)}`)

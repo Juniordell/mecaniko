@@ -10,6 +10,7 @@ import { useAgenda, mutateAgenda, useMecanicos } from '@/lib/cache'
 import { Icon, fmtPhone, fmtDateBR } from '@/components/primitives/Design'
 import { Modal } from '@/components/primitives/Modal'
 import { Button } from '@/components/primitives/Button'
+import { useConfirm } from '@/components/primitives/Confirm'
 import { FormField } from '@/components/primitives/FormField'
 import { LoadingDots } from '@/components/primitives/Spinner'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
@@ -65,6 +66,7 @@ function isoLocal(d: Date) {
 }
 
 export default function AgendaPage() {
+  const confirm = useConfirm()
   const [weekAnchor, setWeekAnchor] = useState(() => startOfWeek(new Date()))
   const weekDays = useMemo(
     () => Array.from({ length: 6 }, (_, i) => addDays(weekAnchor, i)),
@@ -129,7 +131,13 @@ export default function AgendaPage() {
   }
 
   const handleDelete = async (a: Agendamento) => {
-    if (!window.confirm(`Apagar "${a.titulo}"?`)) return
+    const ok = await confirm({
+      title: 'Apagar agendamento',
+      message: `Tem certeza que quer apagar "${a.titulo}"? Essa ação não pode ser desfeita.`,
+      confirmLabel: 'Apagar',
+      variant: 'danger',
+    })
+    if (!ok) return
     try {
       await deletarAgendamento(a.id)
       void mutateAgenda()

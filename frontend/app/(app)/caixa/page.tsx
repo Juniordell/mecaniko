@@ -6,6 +6,7 @@ import { useDashboard, useDespesas, mutateDespesas } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { fmtBR, fmtBRshort, fmtDateBR, Icon } from '@/components/primitives/Design'
+import { useConfirm } from '@/components/primitives/Confirm'
 import type { DespesaCategoria } from '@/lib/types'
 
 const CATEGORIA_LABELS: Record<DespesaCategoria, string> = {
@@ -29,13 +30,20 @@ export default function CaixaPage() {
   const [showForm, setShowForm] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const loading = isLoading
+  const confirm = useConfirm()
 
   const totalDespesas = despesas.reduce((s, d) => s + Number(d.valor), 0)
   const entradas = dash ? Number(dash.faturamento_mes) : 0
   const liquido = entradas - totalDespesas
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Apagar esta despesa?')) return
+    const ok = await confirm({
+      title: 'Apagar despesa',
+      message: 'Essa ação remove o lançamento do caixa e não pode ser desfeita.',
+      confirmLabel: 'Apagar',
+      variant: 'danger',
+    })
+    if (!ok) return
     setBusyId(id)
     try {
       await deletarDespesa(id)
