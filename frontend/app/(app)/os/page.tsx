@@ -67,24 +67,14 @@ export default function OSListPage() {
       <OnboardingChecklist />
       {/* HERO */}
       <div className="board-hero">
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="flex-1 min-w-0">
           <div className="board-hero__title-row">
             <h1>Workflow</h1>
             <span className="board-hero__pill">
               {Icon.flag(11)} Pipeline padrão
             </span>
-            <span
-              className="board-hero__pill"
-              style={{ background: 'var(--green-soft)', color: 'var(--green-deep)' }}
-            >
-              <span
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  background: 'var(--green)',
-                }}
-              />
+            <span className="board-hero__pill bg-green-soft text-green-deep">
+              <span className="w-1.5 h-1.5 rounded-full bg-green" aria-hidden />
               {ativos.length} ativas
             </span>
           </div>
@@ -103,7 +93,7 @@ export default function OSListPage() {
             </div>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="flex items-center gap-2 flex-wrap">
           <div className="seg">
             <button
               type="button"
@@ -128,24 +118,8 @@ export default function OSListPage() {
 
       {/* TOOLBAR */}
       <div className="board-toolbar">
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            height: 28,
-            padding: '0 10px',
-            background: 'var(--surface)',
-            border: '1px solid var(--line)',
-            borderRadius: 6,
-            fontSize: 12,
-            color: 'var(--ink-7)',
-            minWidth: 200,
-            maxWidth: 360,
-            boxShadow: 'var(--shadow-xs)',
-          }}
-        >
-          <span style={{ display: 'flex' }}>
+        <div className="inline-flex items-center gap-2 h-7 px-2.5 bg-surface border border-line rounded-md text-caption text-ink-7 shadow-xs min-w-[200px] max-w-[360px]">
+          <span className="flex shrink-0" aria-hidden>
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
               <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
               <line
@@ -164,37 +138,13 @@ export default function OSListPage() {
             placeholder="Buscar OS, cliente, placa…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{
-              flex: 1,
-              border: 0,
-              background: 'transparent',
-              outline: 'none',
-              color: 'var(--ink-11)',
-              fontSize: 12,
-              fontFamily: 'inherit',
-              minWidth: 0,
-            }}
+            aria-label="Buscar OS, cliente ou placa"
+            className="flex-1 min-w-0 border-0 bg-transparent outline-none text-caption text-ink-11 font-sans"
           />
         </div>
-        <div style={{ flex: 1 }} />
-        <span
-          className="hidden md:inline-flex"
-          style={{
-            fontSize: 11.5,
-            color: 'var(--ink-6)',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: '50%',
-              background: 'var(--green)',
-              boxShadow: '0 0 0 3px rgba(22,163,74,0.15)',
-            }}
-          />
+        <div className="flex-1" />
+        <span className="hidden md:inline-flex items-center gap-1.5 text-micro text-ink-6">
+          <span className="w-1.5 h-1.5 rounded-full bg-green shadow-[0_0_0_3px_rgba(22,163,74,0.15)]" aria-hidden />
           Sincronizado
         </span>
       </div>
@@ -202,12 +152,14 @@ export default function OSListPage() {
       {/* CONTENT */}
       {loading && view === 'board' && <SkeletonBoard />}
       {loading && view === 'list' && (
-        <div style={{ padding: 16 }}>
+        <div className="p-4">
           <SkeletonList rows={6} cols={5} />
         </div>
       )}
       {error && (
-        <div style={{ padding: 24, color: 'var(--red)', fontSize: 13 }}>Erro: {error}</div>
+        <div className="p-6 text-caption text-red" role="alert" aria-live="polite">
+          Erro: {error}
+        </div>
       )}
 
       {!loading && !error && view === 'board' && (
@@ -225,7 +177,7 @@ export default function OSListPage() {
       />
 
       {!loading && !error && view === 'list' && (
-        <div style={{ padding: 16, overflow: 'auto' }}>
+        <div className="p-4 overflow-auto">
           {filtered.length === 0 ? (
             <div className="empty">Nenhuma OS encontrada.</div>
           ) : (
@@ -241,8 +193,8 @@ export default function OSListPage() {
                   <span>Serviço</span>
                   <span>Status</span>
                   <span>Mecânico</span>
-                  <span style={{ textAlign: 'center' }}>Prioridade</span>
-                  <span style={{ textAlign: 'right' }}>Valor</span>
+                  <span className="text-center">Prioridade</span>
+                  <span className="text-right">Valor</span>
                 </div>
                 {filtered.map((o) => {
                   const priority = priorityFor(o.status)
@@ -251,33 +203,27 @@ export default function OSListPage() {
                     <Link
                       key={o.id}
                       href={`/os/${o.id}`}
-                      className="list__row"
-                      style={{
-                        gridTemplateColumns: '90px 1.4fr 1.6fr 130px 90px 70px 100px',
-                        cursor: 'pointer',
-                      }}
+                      className="list__row cursor-pointer"
+                      style={{ gridTemplateColumns: '90px 1.4fr 1.6fr 130px 90px 70px 100px' }}
                     >
-                      <span
-                        className="num"
-                        style={{ fontSize: 12.5, color: 'var(--ink-9)', fontWeight: 600 }}
-                      >
+                      <span className="num text-caption font-semibold text-ink-9">
                         {o.numero}
                       </span>
                       <span>
-                        <div style={{ fontSize: 13, color: 'var(--ink-12)', fontWeight: 600 }}>
+                        <div className="text-body font-semibold text-ink-12">
                           {o.cliente_nome ?? '—'}
                         </div>
-                        <div style={{ fontSize: 11.5, color: 'var(--ink-7)' }}>
+                        <div className="text-micro text-ink-7">
                           {[o.veiculo_marca, o.veiculo_modelo, o.veiculo_ano]
                             .filter(Boolean)
                             .join(' ')}{' '}
                           · <span className="num">{o.veiculo_placa ?? ''}</span>
                         </div>
                       </span>
-                      <span style={{ fontSize: 12.5, color: 'var(--ink-10)' }}>
-                        <div style={{ fontWeight: 500 }}>{o.descricao_estruturada ?? '—'}</div>
+                      <span className="text-caption text-ink-10">
+                        <div className="font-medium">{o.descricao_estruturada ?? '—'}</div>
                         {o.tipo_servico && (
-                          <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
+                          <div className="flex gap-1 mt-1">
                             <span className="tag tag--mute">
                               {o.tipo_servico.replace(/_/g, ' ')}
                             </span>
@@ -287,7 +233,7 @@ export default function OSListPage() {
                       <span>
                         <StatusBadge status={o.status} />
                       </span>
-                      <span style={{ fontSize: 12, color: 'var(--ink-9)' }}>
+                      <span className="text-caption text-ink-9">
                         {o.mecanico_nome ? (
                           <div className="avatar-stack">
                             <div className={'avatar avatar--xs ' + (o.mecanico_nome ? 't-' + ((o.mecanico_nome.length + o.mecanico_nome.charCodeAt(0)) % 7 + 1) : 't-1')}>
@@ -295,30 +241,17 @@ export default function OSListPage() {
                             </div>
                           </div>
                         ) : (
-                          <span style={{ color: 'var(--ink-6)' }}>—</span>
+                          <span className="text-ink-6">—</span>
                         )}
                       </span>
-                      <span style={{ textAlign: 'center' }}>
+                      <span className="text-center">
                         <span
                           aria-label={`Prioridade ${priority}`}
-                          style={{
-                            display: 'inline-block',
-                            width: 8,
-                            height: 8,
-                            borderRadius: '50%',
-                            background: colorVar,
-                          }}
+                          className="inline-block w-2 h-2 rounded-full"
+                          style={{ background: colorVar }}
                         />
                       </span>
-                      <span
-                        className="num"
-                        style={{
-                          fontSize: 13,
-                          color: 'var(--ink-12)',
-                          fontWeight: 600,
-                          textAlign: 'right',
-                        }}
-                      >
+                      <span className="num text-body font-semibold text-ink-12 text-right">
                         {fmtBR(Number(o.total))}
                       </span>
                     </Link>
