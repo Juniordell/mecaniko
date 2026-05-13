@@ -66,7 +66,7 @@ export default function CaixaPage() {
       </div>
 
       {/* KPI strip */}
-      <div className="kpi-grid" style={{ marginBottom: 16 }}>
+      <div className="kpi-grid mb-4">
         <div className="kpi">
           <div className="kpi__label">Entradas · mês</div>
           <div className="kpi__value">{fmtBR(entradas)}</div>
@@ -74,17 +74,14 @@ export default function CaixaPage() {
         </div>
         <div className="kpi">
           <div className="kpi__label">Despesas · mês</div>
-          <div className="kpi__value" style={{ color: 'var(--orange)' }}>
+          <div className="kpi__value text-orange">
             − {fmtBR(totalDespesas)}
           </div>
           <div className="kpi__delta">{despesas.length} lançamento{despesas.length === 1 ? '' : 's'}</div>
         </div>
         <div className="kpi">
           <div className="kpi__label">Líquido</div>
-          <div
-            className="kpi__value"
-            style={{ color: liquido >= 0 ? 'var(--green)' : 'var(--red)' }}
-          >
+          <div className={`kpi__value ${liquido >= 0 ? 'text-green' : 'text-red'}`}>
             {fmtBR(liquido)}
           </div>
           <div className="kpi__delta">
@@ -132,7 +129,7 @@ export default function CaixaPage() {
             <span>Descrição</span>
             <span>Categoria</span>
             <span>Data</span>
-            <span style={{ textAlign: 'right' }}>Valor</span>
+            <span className="text-right">Valor</span>
             <span></span>
           </div>
           {despesas.map((d) => (
@@ -141,29 +138,21 @@ export default function CaixaPage() {
               className="list__row"
               style={{ gridTemplateColumns: '1fr 130px 100px 110px 60px' }}
             >
-              <span style={{ fontSize: 13, color: 'var(--ink-12)', fontWeight: 500 }}>
+              <span className="text-body font-medium text-ink-12">
                 {d.descricao}
               </span>
               <span>
                 {d.categoria ? (
                   <span className="tag tag--mute">{CATEGORIA_LABELS[d.categoria] ?? d.categoria}</span>
                 ) : (
-                  <span style={{ color: 'var(--ink-6)', fontSize: 11.5 }}>—</span>
+                  <span className="text-micro text-ink-6">—</span>
                 )}
               </span>
-              <span style={{ fontSize: 12, color: 'var(--ink-9)' }}>{fmtDate(d.criado_em)}</span>
-              <span
-                className="num"
-                style={{
-                  fontSize: 13,
-                  color: 'var(--orange)',
-                  fontWeight: 600,
-                  textAlign: 'right',
-                }}
-              >
+              <span className="text-caption text-ink-9">{fmtDate(d.criado_em)}</span>
+              <span className="num text-body font-semibold text-orange text-right">
                 − {fmtBRshort(Number(d.valor))}
               </span>
-              <span style={{ textAlign: 'right' }}>
+              <span className="text-right">
                 <button
                   onClick={() => handleDelete(d.id)}
                   disabled={busyId === d.id}

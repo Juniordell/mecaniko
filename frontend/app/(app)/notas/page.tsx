@@ -69,9 +69,9 @@ export default function NotasPage() {
               <span>OS</span>
               <span>Cliente · veículo</span>
               <span>Data</span>
-              <span style={{ textAlign: 'right' }}>Total</span>
+              <span className="text-right">Total</span>
               <span>NFS-e</span>
-              <span style={{ textAlign: 'right' }}>Documento</span>
+              <span className="text-right">Documento</span>
             </div>
             {pagas.map((o) => (
               <div
@@ -81,44 +81,35 @@ export default function NotasPage() {
               >
                 <Link
                   href={`/os/${o.id}`}
-                  className="num"
-                  style={{ fontSize: 12.5, color: 'var(--ink-9)', fontWeight: 600 }}
+                  className="num text-caption font-semibold text-ink-9"
                 >
                   {o.numero}
                 </Link>
                 <span>
-                  <div style={{ fontSize: 13, color: 'var(--ink-12)', fontWeight: 600 }}>
+                  <div className="text-body font-semibold text-ink-12">
                     {o.cliente_nome ?? '—'}
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--ink-7)' }}>
+                  <div className="text-micro text-ink-7">
                     {[o.veiculo_marca, o.veiculo_modelo].filter(Boolean).join(' ')}{' '}
                     · <span className="num">{o.veiculo_placa ?? ''}</span>
                   </div>
                 </span>
-                <span style={{ fontSize: 12, color: 'var(--ink-9)' }}>
+                <span className="text-caption text-ink-9">
                   {fmtDate(o.criado_em)}
                 </span>
-                <span
-                  className="num"
-                  style={{
-                    fontSize: 13,
-                    color: 'var(--ink-12)',
-                    fontWeight: 600,
-                    textAlign: 'right',
-                  }}
-                >
+                <span className="num text-body font-semibold text-ink-12 text-right">
                   {fmtBR(Number(o.total))}
                 </span>
-                <span style={{ fontSize: 11.5 }}>
+                <span className="text-micro">
                   {o.nfse_numero ? (
-                    <span className="num" style={{ color: 'var(--ink-11)', fontWeight: 600 }}>
+                    <span className="num font-semibold text-ink-11">
                       {o.nfse_numero}
                     </span>
                   ) : (
                     <span className="tag tag--mute">Sem nota fiscal</span>
                   )}
                 </span>
-                <span style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                <span className="flex gap-1.5 justify-end">
                   <button
                     onClick={() => baixarRecibo(o)}
                     disabled={busyId === o.id}
@@ -144,7 +135,7 @@ export default function NotasPage() {
           {/* Mobile cards */}
           <div className="md:hidden flex flex-col gap-2">
             {pagas.map((o) => (
-              <div key={o.id} className="card" style={{ padding: 14 }}>
+              <div key={o.id} className="card p-3.5">
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-mono text-caption font-semibold text-ink-12">
                     {o.numero}
