@@ -1,4 +1,4 @@
-import { Avatar, fmtPhone } from '@/components/primitives/Design'
+import { Avatar, fmtDateBR, fmtPhone } from '@/components/primitives/Design'
 import type { ChatInboxEntry } from '@/lib/api'
 
 function timeSince(iso: string): string {
@@ -7,7 +7,7 @@ function timeSince(iso: string): string {
   if (diff < 3600) return `${Math.floor(diff / 60)}m`
   if (diff < 86400) return `${Math.floor(diff / 3600)}h`
   if (diff < 604800) return `${Math.floor(diff / 86400)}d`
-  return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  return fmtDateBR(iso, 'short')
 }
 
 export function ConversationRow({

@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 type SpinnerSize = 'sm' | 'md' | 'lg'
 
 interface SpinnerProps {
@@ -7,6 +9,12 @@ interface SpinnerProps {
   label?: string
   /** Render the spinner over a soft background centered in its container. */
   centered?: boolean
+  /**
+   * If the spinner stays mounted longer than this many ms, swap `label` for
+   * a "internet lenta?" hint. Big perceived-quality lift on slow connections.
+   * Defaults to 6000ms; pass 0 to disable.
+   */
+  slowAfterMs?: number
 }
 
 const SIZES: Record<SpinnerSize, number> = { sm: 14, md: 18, lg: 24 }
@@ -16,9 +24,19 @@ export function Spinner({
   className = '',
   label,
   centered,
+  slowAfterMs = 6000,
 }: SpinnerProps) {
   const px = SIZES[size]
   const stroke = size === 'sm' ? 1.6 : size === 'lg' ? 2.2 : 1.8
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!slowAfterMs || slowAfterMs <= 0) return
+    const t = setTimeout(() => setSlow(true), slowAfterMs)
+    return () => clearTimeout(t)
+  }, [slowAfterMs])
+  const effectiveLabel = slow
+    ? 'Demorou mais que o esperado — verifique sua internet'
+    : label
 
   const ring = (
     <svg
@@ -47,7 +65,7 @@ export function Spinner({
     </svg>
   )
 
-  if (!centered && !label) return ring
+  if (!centered && !effectiveLabel) return ring
 
   return (
     <div
@@ -63,8 +81,10 @@ export function Spinner({
       }}
     >
       {ring}
-      {label && (
-        <span style={{ fontSize: 12, color: 'var(--ink-7)' }}>{label}</span>
+      {effectiveLabel && (
+        <span style={{ fontSize: 12, color: 'var(--ink-7)', textAlign: 'center' }}>
+          {effectiveLabel}
+        </span>
       )}
     </div>
   )
