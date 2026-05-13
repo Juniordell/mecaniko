@@ -176,10 +176,6 @@ export default function OSListPage() {
             }}
           />
         </div>
-        <button className="chip">{Icon.flag(11)} Prioridade</button>
-        <button className="chip" style={{ color: 'var(--ink-7)' }}>
-          {Icon.plus(11)} Filtro
-        </button>
         <div style={{ flex: 1 }} />
         <span
           className="hidden md:inline-flex"

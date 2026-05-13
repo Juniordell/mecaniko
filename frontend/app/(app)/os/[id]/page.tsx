@@ -96,7 +96,9 @@ export default function OSDetailPage() {
   const fetchLembretes = async () => {
     try {
       setLembretes(await getLembretes(id))
-    } catch { /* silent */ }
+    } catch {
+      toast.error('Não foi possível carregar os lembretes')
+    }
   }
 
   useEffect(() => {

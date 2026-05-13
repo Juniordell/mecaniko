@@ -22,17 +22,6 @@ const GROUPS: Group[] = [
       { keys: ['Esc'], label: 'Fechar modal / drawer' },
     ],
   },
-  {
-    title: 'Workflow',
-    items: [
-      { keys: ['N'], label: 'Nova OS (no workflow)' },
-      { keys: ['G', 'O'], label: 'Ir para Workflow' },
-      { keys: ['G', 'D'], label: 'Ir para Dashboard' },
-      { keys: ['G', 'A'], label: 'Ir para Agenda' },
-      { keys: ['G', 'C'], label: 'Ir para Clientes' },
-      { keys: ['G', 'E'], label: 'Ir para Estoque' },
-    ],
-  },
 ]
 
 /**

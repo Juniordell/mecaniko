@@ -128,12 +128,12 @@ const ChatIcon = () => (
 )
 
 const navLinks = [
-  { href: '/os', label: 'Workflow', Icon: OsIcon, kbd: 'W' },
-  { href: '/chat', label: 'Conversas', Icon: ChatIcon, kbd: 'M' },
-  { href: '/agenda', label: 'Agenda', Icon: AgendaIcon, kbd: 'A' },
-  { href: '/pedidos', label: 'Pedidos', Icon: PartsIcon, kbd: 'P' },
-  { href: '/caixa', label: 'Caixa', Icon: CaixaIcon, kbd: 'C' },
-  { href: '/dashboard', label: 'Dashboard', Icon: DashIcon, kbd: 'D' },
+  { href: '/os', label: 'Workflow', Icon: OsIcon },
+  { href: '/chat', label: 'Conversas', Icon: ChatIcon },
+  { href: '/agenda', label: 'Agenda', Icon: AgendaIcon },
+  { href: '/pedidos', label: 'Pedidos', Icon: PartsIcon },
+  { href: '/caixa', label: 'Caixa', Icon: CaixaIcon },
+  { href: '/dashboard', label: 'Dashboard', Icon: DashIcon },
 ]
 
 const cadastros = [
@@ -342,7 +342,7 @@ export function Sidebar({
 
       {/* Nav */}
       <nav className="flex-1 flex flex-col px-2 py-1 gap-0.5 overflow-y-auto">
-        {visibleNav.map(({ href, label, Icon, kbd }) => {
+        {visibleNav.map(({ href, label, Icon }) => {
           const active = isActive(href)
           const count = countFor(href)
           return (
@@ -356,7 +356,6 @@ export function Sidebar({
               {count !== undefined && count > 0 && (
                 <span className="nav-item__count">{count}</span>
               )}
-              {kbd && <span className="nav-item__kbd">{kbd}</span>}
             </Link>
           )
         })}
