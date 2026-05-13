@@ -22,7 +22,6 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from mecaniko.agenda.routes import router as agenda_router
-from mecaniko.api.routes.chat import router as chat_router
 from mecaniko.api.security_headers import SecurityHeadersMiddleware
 from mecaniko.audit.routes import router as audit_router
 from mecaniko.auth_reset.routes import router as auth_reset_router
@@ -117,7 +116,6 @@ app.include_router(audit_router)
 app.include_router(auth_reset_router)
 app.include_router(twilio_webhook_router)
 app.include_router(twilio_incoming_router)
-app.include_router(chat_router)
 app.include_router(onboarding_router)
 
 _storage_dir = Path(_settings.storage_path)
