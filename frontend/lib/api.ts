@@ -557,6 +557,38 @@ export async function criarVeiculo(body: {
   return _json(resp)
 }
 
+export interface VeiculoHistorico {
+  id: string
+  placa: string
+  marca: string
+  modelo: string
+  ano: number
+  cor: string | null
+  cliente_id: string
+  cliente_nome: string
+  cliente_telefone: string
+  total_visitas: number
+  ultima_visita: string | null
+}
+
+/**
+ * Lookup vehicle by placa. Returns null when no vehicle with this placa
+ * is registered in the current oficina (backend 404 → null instead of
+ * throw so the autofill flow can treat "new vehicle" as the default).
+ */
+export async function getVeiculoByPlaca(placa: string): Promise<VeiculoHistorico | null> {
+  const clean = placa.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  if (clean.length < 7) return null
+  const resp = await fetch(`${API_URL}/api/veiculos/${encodeURIComponent(clean)}`, {
+    headers: { ..._auth() },
+  })
+  if (resp.status === 404) return null
+  if (!resp.ok) {
+    throw new Error(`${resp.status}: ${await resp.text()}`)
+  }
+  return resp.json() as Promise<VeiculoHistorico>
+}
+
 export async function getCotacao(osId: string, q: string): Promise<import('./types').CotacaoResponse> {
   const resp = await fetch(`${API_URL}/api/os/${osId}/cotacao?q=${encodeURIComponent(q)}`, {
     method: 'GET',

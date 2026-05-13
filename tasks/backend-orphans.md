@@ -72,28 +72,17 @@ EquipeTab row gets a "Definir nova senha" menu item next to
   given placa. Returns 404 if no vehicle with that placa exists in
   the current oficina.
 
-**What it does today**
-Backend computes the vehicle's last visit, last 5 OS, the cliente that
-owns it. Frontend doesn't call it — `/os/novo` has a comment saying
-"marca/modelo é preenchida automaticamente" but the actual code just
-takes the user-typed values.
+**Shipped (partial) 2026-05-13**
+- ✅ /os/novo autofill: 400ms-debounced placa lookup. On hit, marca/
+  modelo/ano/cor + nome/telefone of the cliente are filled (only when
+  empty — never trample what the user is typing). A "Veículo conhecido"
+  badge appears with the prior-OS count + last-visit date.
+- ⏳ /os/[id] "Histórico do veículo" card showing prior OS count + last
+  visit date with a link to a placa-filtered /os list. **Not built.**
+  The endpoint already returns the `historico` field with up to 5 prior
+  OS — just needs the UI panel.
 
-**Reason it matters**
-Two real UX wins:
-1. **Autofill on OS new** — type the placa, marca/modelo/ano pop in
-   from the last time this vehicle visited. Saves 30 seconds per OS
-   for repeat customers.
-2. **OS detail "histórico" panel** — show "este veículo já passou
-   3 vezes por aqui, última em mar/2026 com R$ 480". Real
-   conversation-starter for the mecânico when calling the customer.
-
-**UI shape**
-- /os/novo: debounce placa input, on hit prefill marca/modelo/ano + show
-  "veículo conhecido — última visita {date}".
-- /os/[id]: small "Histórico do veículo" card showing prior OS count
-  + last visit date, with link to filtered /os list.
-
-**Est. effort:** ~2-3h.
+**Remaining effort:** ~1h for the /os/[id] panel.
 
 ---
 

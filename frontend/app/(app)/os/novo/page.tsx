@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { criarOS } from '@/lib/api'
+import { criarOS, getVeiculoByPlaca, type VeiculoHistorico } from '@/lib/api'
 import { useToast } from '@/components/primitives/Toast'
+import { fmtDateBR } from '@/components/primitives/Design'
 
 export default function NovaOSPage() {
   const router = useRouter()
@@ -21,6 +22,49 @@ export default function NovaOSPage() {
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [veiculoKnown, setVeiculoKnown] = useState<VeiculoHistorico | null>(null)
+  const [placaLookupBusy, setPlacaLookupBusy] = useState(false)
+
+  // Debounced placa lookup. When the user types a placa that matches a
+  // vehicle in this oficina, autofill marca/modelo/ano/cor + cliente
+  // contact, and surface "veículo conhecido" so the recepcionista sees
+  // they're booking a repeat customer.
+  useEffect(() => {
+    const clean = form.placa.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    if (clean.length < 7) {
+      setVeiculoKnown(null)
+      return
+    }
+    setPlacaLookupBusy(true)
+    const handle = setTimeout(async () => {
+      try {
+        const v = await getVeiculoByPlaca(clean)
+        if (v) {
+          setVeiculoKnown(v)
+          setForm((prev) => ({
+            ...prev,
+            // Only overwrite when the field is empty — never trample what
+            // the user is actively editing.
+            marca: prev.marca || v.marca,
+            modelo: prev.modelo || v.modelo,
+            ano: prev.ano && prev.ano !== new Date().getFullYear() ? prev.ano : v.ano,
+            cor: prev.cor || (v.cor ?? ''),
+            nome_cliente: prev.nome_cliente || v.cliente_nome,
+            telefone_cliente: prev.telefone_cliente || v.cliente_telefone,
+          }))
+        } else {
+          setVeiculoKnown(null)
+        }
+      } catch {
+        // Lookup is best-effort. Network/server failure shouldn't block
+        // the form — user can still type marca/modelo manually.
+        setVeiculoKnown(null)
+      } finally {
+        setPlacaLookupBusy(false)
+      }
+    }, 400)
+    return () => clearTimeout(handle)
+  }, [form.placa])
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((prev) => ({ ...prev, [k]: k === 'ano' ? Number(e.target.value) : e.target.value }))
@@ -110,7 +154,30 @@ export default function NovaOSPage() {
               autoCapitalize="characters"
               aria-label="Placa do veículo"
             />
-            <span className="text-micro text-ink-7">Mercosul ou padrão antigo. A marca/modelo é preenchida automaticamente.</span>
+            {veiculoKnown ? (
+              <div
+                className="flex items-start gap-2 p-2.5 bg-green-soft border border-green-deep/15 rounded-md"
+                role="status"
+                aria-live="polite"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-green-deep mt-0.5 shrink-0">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <div className="text-micro text-green-deep leading-tight">
+                  <span className="font-semibold">Veículo conhecido:</span>{' '}
+                  {veiculoKnown.marca} {veiculoKnown.modelo} {veiculoKnown.ano} ·{' '}
+                  {veiculoKnown.total_visitas} {veiculoKnown.total_visitas === 1 ? 'OS' : 'OS'}
+                  {veiculoKnown.ultima_visita && (
+                    <>{' '}· última visita {fmtDateBR(veiculoKnown.ultima_visita, 'short')}</>
+                  )}
+                  . Dados do cliente preenchidos.
+                </div>
+              </div>
+            ) : placaLookupBusy ? (
+              <span className="text-micro text-ink-7">Buscando histórico…</span>
+            ) : (
+              <span className="text-micro text-ink-7">Mercosul ou padrão antigo. Se a oficina já atendeu este veículo, marca/modelo aparecem automaticamente.</span>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
