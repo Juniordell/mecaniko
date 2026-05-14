@@ -110,8 +110,8 @@ export default function OSListPage() {
               {Icon.list(12)} Lista
             </button>
           </div>
-          <Link href="/os/novo" className="btn btn--accent">
-            {Icon.plus(13)} Nova OS
+          <Link href="/os/novo" className="btn btn--primary btn--sm">
+            {Icon.plus(12)} Nova OS
           </Link>
         </div>
       </div>

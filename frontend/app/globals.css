@@ -171,14 +171,6 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.btn__kbd {
-  font-size: 10px; font-family: var(--mono);
-  color: rgba(255,255,255,0.5);
-  padding: 1px 5px; background: rgba(0,0,0,0.25); border-radius: var(--r-sm);
-  margin-left: 2px;
-}
-.btn--ghost .btn__kbd { background: var(--ink-2); color: var(--ink-7); }
-
 .icon-btn {
   width: 32px; height: 32px; border: 1px solid transparent;
   background: transparent; border-radius: var(--r-md);
@@ -960,11 +952,6 @@ body {
   color: var(--accent);
   border-color: rgba(229,185,53,0.2);
 }
-.nav-item__kbd {
-  font-size: 10px; color: var(--sidebar-faint);
-  font-family: var(--mono);
-}
-
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Touch responsiveness — kill 300ms tap delay on iOS, disable double-tap zoom

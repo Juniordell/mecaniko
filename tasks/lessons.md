@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-14 — A single feature should have one button, not two
+
+- **What went wrong:** Nelson noticed "Nova OS" buttons looked inconsistent — sometimes large yellow `btn--accent`, sometimes small dark `btn--primary btn--sm`. Root cause: there are **two separate Nova OS buttons** on the `/os` page — one in the global topbar (`(app)/layout.tsx:145`, small dark) and one in the page header (`os/page.tsx:113`, large yellow). They render simultaneously when you're on `/os`, so the user sees two different-sized CTAs for the same action. Not a hydration bug — just literal duplication shipped weeks ago.
+- **Rule:** A primary action should have **one canonical button** in the app. If the topbar already has Nova OS, the page header doesn't need one — the topbar is global, always visible, and a page-header copy is noise. Same applies to "Salvar" (one location per form), "Apagar" (one per row), etc. Audit page-level CTAs against the topbar/sidebar before adding a new one.
+- **Rule:** When two same-named buttons exist in different locations and look different, the answer isn't usually "make them match" — it's "delete one." Visual consistency follows from semantic singularity. If you genuinely need a CTA in two places, they should be visually identical (same variant, same size) AND have different labels that explain why ("Nova OS rápida" vs "Nova OS detalhada", etc.).
+- **Rule:** The dead `kbd` prop on the `Button` primitive — left over from the audit-day Sidebar/KeyboardHelp purge — had survived for a week with zero callers. Same recurring pattern: aspirational props/CSS classes that ride along through "we'll wire it up later" until somebody actually tries to use them. Pruned today (Button.kbd, .btn__kbd CSS, .nav-item__kbd CSS).
+
+---
+
 ## 2026-05-14 — LLM data needs both prompt strictness AND parse-time validation
 
 - **What went wrong:** After enabling cotação LLM in prod (set `ANTHROPIC_API_KEY` on Railway), Nelson immediately saw 4 of 5 results with `R$ 0,00` and 1 real price. The LLM was returning real Brazilian suppliers (Mercado Livre, Empório dos Filtros, Catalisadores Automotivos, etc.) but the price field came back as empty / "sob consulta" / unparseable for most. The prompt said "Se algum campo não estiver disponível, use string vazia (mantenha o campo)" — too permissive for `price`, which is the **load-bearing field** of a cotação.

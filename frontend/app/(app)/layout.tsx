@@ -148,7 +148,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   <line x1="2.5" y1="7" x2="11.5" y2="7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                 </svg>
                 Nova OS
-                <span className="btn__kbd">N</span>
               </Link>
             </div>
           </div>

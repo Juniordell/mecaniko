@@ -10,8 +10,6 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: Size
   block?: boolean
   loading?: boolean
-  /** Optional keyboard shortcut hint (e.g. "N" → renders as `[N]`). */
-  kbd?: string
   /** Icon rendered before children. */
   iconLeft?: ReactNode
   /** Icon rendered after children. */
@@ -37,7 +35,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     size = 'md',
     block,
     loading,
-    kbd,
     iconLeft,
     iconRight,
     className = '',
@@ -63,7 +60,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {iconLeft}
       {children}
       {iconRight}
-      {kbd && <span className="btn__kbd">{kbd}</span>}
     </button>
   )
 })
