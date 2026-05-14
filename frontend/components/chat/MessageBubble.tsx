@@ -1,5 +1,71 @@
-import { fmtPhone } from '@/components/primitives/Design'
+import type { ReactNode } from 'react'
 import type { ChatMessage } from '@/lib/api'
+
+/**
+ * Render the WhatsApp markup conventions the customer sees in their own app:
+ * - `*bold*`  → <strong>
+ * - http(s):// → clickable link
+ *
+ * Deliberately not using a markdown library — we control the source (our own
+ * templates) and want a tiny, audit-friendly tokenizer with no dependencies.
+ * Italic/strikethrough/monospace can be added the same way when a template
+ * actually uses them.
+ *
+ * Bold uses WhatsApp's rule: `*X*` is bold when X is non-empty, doesn't start
+ * or end with whitespace, and doesn't cross a newline. A lone `*` is kept as
+ * literal text.
+ */
+const URL_RE = /(https?:\/\/[^\s]+)/g
+
+function renderBoldSegment(text: string, baseKey: string): ReactNode[] {
+  const parts = text.split('*')
+  if (parts.length < 3) return [text]
+  const out: ReactNode[] = []
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]
+    const isOdd = i % 2 === 1
+    const isLast = i === parts.length - 1
+    const looksBold =
+      isOdd &&
+      !isLast &&
+      part.length > 0 &&
+      !part.includes('\n') &&
+      part[0] !== ' ' &&
+      part[part.length - 1] !== ' '
+    if (looksBold) {
+      out.push(<strong key={`${baseKey}-b${i}`}>{part}</strong>)
+    } else if (isOdd) {
+      // Unpaired or rejected — preserve the literal asterisk.
+      out.push('*' + part)
+    } else {
+      out.push(part)
+    }
+  }
+  return out
+}
+
+function renderMessageBody(text: string): ReactNode[] {
+  const out: ReactNode[] = []
+  let key = 0
+  for (const chunk of text.split(URL_RE)) {
+    if (chunk.match(/^https?:\/\//)) {
+      out.push(
+        <a
+          key={`u${key++}`}
+          href={chunk}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline break-all"
+        >
+          {chunk}
+        </a>,
+      )
+      continue
+    }
+    out.push(...renderBoldSegment(chunk, `t${key++}`))
+  }
+  return out
+}
 
 const STATUS_ICON = (status: ChatMessage['status']) => {
   if (status === 'read') return '✓✓ '  // double check (will color blue via wrapper)
@@ -43,7 +109,7 @@ export function MessageBubble({ m }: { m: ChatMessage }) {
           </div>
         )}
 
-        <div className="text-body whitespace-pre-wrap break-words">{m.body}</div>
+        <div className="text-body whitespace-pre-wrap break-words">{renderMessageBody(m.body)}</div>
 
         <div
           className={

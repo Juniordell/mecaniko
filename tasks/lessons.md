@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-14 — Chat bodies match WhatsApp conventions, not markdown standard
+
+- **What went wrong:** Templates (e.g. "*Oficina do Zé (Teste)*") used single-asterisk bold — the WhatsApp convention. The chat thread rendered the body via plain `{m.body}` so users saw literal `*Oficina do Zé (Teste)*` instead of bold. WhatsApp clients render single-asterisk bold; standard markdown uses `**bold**` (double). The team's templates rightly use the WhatsApp shape, but the in-app mirror was rendering them as Markdown text.
+- **Rule:** When the app mirrors content from another platform's text format, render with **that platform's conventions**, not markdown's. WhatsApp bold = `*foo*`, italic = `_foo_`, strikethrough = `~foo~`, monospace = `` `foo` ``. The mirror must match the customer's source-of-truth (their WhatsApp screen) so support conversations stay consistent.
+- **Rule:** Tiny tokenizers (~30 LOC, no dependencies) beat markdown libraries for narrow cases. Pulling in `react-markdown` or `marked` adds 30-100KB for what's a 30-line problem. The dependency-cost-to-feature-cost ratio only makes sense when you actually need GFM tables, fenced code blocks, etc.
+- **Rule:** Always autolink http(s) URLs in user-shown text. Plain text URLs in a chat are 90% likely to be clicked but force the user to copy-paste. The cost (5 lines for a regex + `<a>`) is permanent UX win.
+
+---
+
 ## 2026-05-14 — A single feature should have one button, not two
 
 - **What went wrong:** Nelson noticed "Nova OS" buttons looked inconsistent — sometimes large yellow `btn--accent`, sometimes small dark `btn--primary btn--sm`. Root cause: there are **two separate Nova OS buttons** on the `/os` page — one in the global topbar (`(app)/layout.tsx:145`, small dark) and one in the page header (`os/page.tsx:113`, large yellow). They render simultaneously when you're on `/os`, so the user sees two different-sized CTAs for the same action. Not a hydration bug — just literal duplication shipped weeks ago.
