@@ -50,7 +50,14 @@ INSTRUÇÕES:
    Karkulo, AutoPeçasBR, Comercial Automotiva, Promotor, lojas de distribuidores.
 2. Encontre 3 a 5 ofertas reais com preços recentes (últimos 30 dias).
 3. Prefira lojas brasileiras (.com.br) com avaliação positiva.
-4. Responda APENAS com um JSON array, sem markdown, sem prefixos, sem
+4. **PREÇO É OBRIGATÓRIO**. Só inclua a oferta no resultado se conseguir
+   identificar um valor numérico real em R$ na página do produto. Se a página
+   mostrar "preço sob consulta", "consulte", "indisponível", ou se o web_search
+   não retornar o preço da página, **DESCARTE** essa oferta e procure outra.
+   É melhor retornar 2 ofertas com preço real do que 5 com preço zero.
+5. Prefira navegar para a página específica do produto (não páginas de listagem
+   ou categoria) para extrair o preço de venda atual.
+6. Responda APENAS com um JSON array, sem markdown, sem prefixos, sem
    explicações fora do JSON. Schema:
 
 [
@@ -64,7 +71,8 @@ INSTRUÇÕES:
 ]
 
 availability deve ser: em_estoque | sob_encomenda | esgotado.
-Se algum campo não estiver disponível, use string vazia (mantenha o campo)."""
+Para os campos não-preço, use string vazia se não souber — o preço sempre
+precisa ser real."""
 
         try:
             response = await self._client.messages.create(
@@ -101,21 +109,38 @@ Se algum campo não estiver disponível, use string vazia (mantenha o campo)."""
             return []
 
         results: list[CotacaoResult] = []
+        dropped_no_price = 0
         for item in data:
             if not isinstance(item, dict):
                 continue
             try:
+                price = _parse_price(str(item.get("price", "0")))
+                # Safety net: prompt instructs the LLM to drop offers without
+                # a real price, but it sometimes returns "preço sob consulta"
+                # → 0 anyway. A zero-priced cotação is useless to the user
+                # (they can't compare or decide) — better to show fewer rows
+                # than fake rows. Threshold of R$ 1 also catches obvious
+                # parser failures (e.g. price field had only a "$" sign).
+                if price < 1:
+                    dropped_no_price += 1
+                    continue
                 results.append(
                     CotacaoResult(
                         supplier_name=str(item.get("supplier_name", ""))[:100],
                         part_description=str(item.get("part_description", ""))[:200],
                         part_number=str(item.get("part_number", ""))[:200],
-                        price=_parse_price(str(item.get("price", "0"))),
+                        price=price,
                         availability=str(item.get("availability", "em_estoque"))[:30],
                     )
                 )
             except Exception as exc:
                 logger.warning("LLMCotacao skipping item %s err=%s", item, exc)
+        if dropped_no_price:
+            logger.info(
+                "LLMCotacao dropped %s offer(s) without a real price for query=%s",
+                dropped_no_price,
+                query,
+            )
         return results[:5]
 
 

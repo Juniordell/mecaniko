@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-05-14 — LLM data needs both prompt strictness AND parse-time validation
+
+- **What went wrong:** After enabling cotação LLM in prod (set `ANTHROPIC_API_KEY` on Railway), Nelson immediately saw 4 of 5 results with `R$ 0,00` and 1 real price. The LLM was returning real Brazilian suppliers (Mercado Livre, Empório dos Filtros, Catalisadores Automotivos, etc.) but the price field came back as empty / "sob consulta" / unparseable for most. The prompt said "Se algum campo não estiver disponível, use string vazia (mantenha o campo)" — too permissive for `price`, which is the **load-bearing field** of a cotação.
+- **Rule:** When asking an LLM for structured data, identify the **load-bearing fields** (the ones without which the row is useless) and instruct it to *drop the entire row* rather than return an empty value for those fields. For cotação: price < R$ 1 means the row is unsellable to the workshop → drop it. The prompt now says "**PREÇO É OBRIGATÓRIO. DESCARTE essa oferta**" in bold + explicit examples of when to drop.
+- **Rule:** Backend must validate even when the prompt is strict. LLMs are unreliable about following negative instructions ("don't return X"). Always pair a "be strict" prompt with a parse-time filter that drops rows violating the contract. The cost of an extra filter line is zero; the cost of showing fake R$ 0,00 prices to a paying workshop is trust.
+- **Rule:** Threshold filters work better than presence filters for LLM output. `price < 1` catches both "" → 0 AND "preço sob consulta" → 0 AND "R$ 0,00" AND parser-failure cases — all of which produce 0 for different reasons but are equivalent in terms of "this row is useless." Don't try to distinguish them at the storage layer.
+- **Rule:** Web_search-using LLM agents prefer category/listing pages over product detail pages by default (they're listed first in search results). Prompt explicitly: "Prefira navegar para a página específica do produto." This is the meta-fix for the entire "price not visible" class of issues — listing pages often hide prices behind "consulte preço" while product pages always show them.
+
+---
+
 ## 2026-05-14 — Silent fallbacks to stubs are a feature outage
 
 - **What went wrong:** Cotação de peças shipped 2026-05-06 with an LLM client (Claude + web_search tool) and a `MecanizouStub` fallback for dev. When `ANTHROPIC_API_KEY` is unset, `make_cotacao_client` silently returned the stub — which always returns the same 3 hardcoded rows ("AutoPeças BR / PecasFácil / DistribuidoraNacional"). Nelson noticed today (2026-05-14, **8 days after shipping**) that production was running on the stub. No log, no alarm, no UI hint. The feature had been broken for over a week.
