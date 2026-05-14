@@ -113,6 +113,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           pathname={pathname}
           onLogout={handleLogout}
           workshopName={workshopName}
+          userName={me?.user_nome ?? null}
+          userEmail={me?.user_email ?? null}
           counts={counts}
           role={me?.user_role}
         />

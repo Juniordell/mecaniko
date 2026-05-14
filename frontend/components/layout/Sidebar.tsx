@@ -279,6 +279,10 @@ interface SidebarProps {
   pathname: string
   onLogout: () => void
   workshopName: string
+  /** Logged-in user — used for the bottom user-block. Falls back to
+   * workshopName when null (cold-start before /me loads). */
+  userName?: string | null
+  userEmail?: string | null
   counts?: SidebarCounts
   role?: Role
 }
@@ -304,6 +308,8 @@ export function Sidebar({
   pathname,
   onLogout,
   workshopName,
+  userName,
+  userEmail,
   counts,
   role = 'admin',
 }: SidebarProps) {
@@ -399,19 +405,24 @@ export function Sidebar({
         )}
       </nav>
 
-      {/* User block */}
+      {/* User block — shows the logged-in user, NOT the workshop name
+          (the workshop is already in the WorkspaceSwitcher at the top). */}
       <button
         type="button"
         onClick={onLogout}
         aria-label="Sair da conta"
         className="px-3 py-2.5 flex items-center gap-2.5 border-t border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
       >
-        <div className={`avatar avatar--md ${tintFor(workshopName)}`}>
-          {initials(workshopName)}
+        <div className={`avatar avatar--md ${tintFor(userName ?? userEmail ?? workshopName)}`}>
+          {initials(userName ?? userEmail ?? workshopName)}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-caption font-semibold text-white truncate">{workshopName}</div>
-          <div className="text-meta text-[var(--sidebar-mute)]">Sair</div>
+          <div className="text-caption font-semibold text-white truncate">
+            {userName ?? userEmail ?? workshopName}
+          </div>
+          <div className="text-meta text-[var(--sidebar-mute)]">
+            {userName && userEmail ? `Sair · ${userEmail}` : 'Sair'}
+          </div>
         </div>
         <span className="text-[var(--sidebar-mute)] opacity-55">
           <svg width="11" height="11" viewBox="0 0 12 12" fill="none">

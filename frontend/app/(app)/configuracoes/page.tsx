@@ -2253,10 +2253,18 @@ const ACTION_LABELS: Record<string, string> = {
   'os.completed': 'OS concluída',
   'os.paid': 'OS paga',
   'os.cancelled': 'OS cancelada',
+  'os.status_changed': 'Status da OS alterado',
   'user.created': 'Usuário criado',
   'user.updated': 'Usuário alterado',
   'user.deleted': 'Usuário removido',
   'user.key_regenerated': 'Chave regenerada',
+  'password.reset_requested': 'Solicitou redefinição de senha',
+  'password.reset_used': 'Senha redefinida',
+  'chat.message_sent': 'Mensagem enviada',
+  'chat.template_sent': 'Template enviado',
+  'membership.granted': 'Membro adicionado',
+  'membership.revoked': 'Membro removido',
+  'onboarding.dismissed': 'Onboarding fechado',
 }
 
 const fmtRelative = (iso: string): string => fmtDateBR(iso, 'relative')
@@ -2265,6 +2273,10 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
   const [entries, setEntries] = useState<import('@/lib/api').AuditLogEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<string>('')
+  // Email → nome lookup, populated once from listarUsuarios. The audit log
+  // snapshots email/role at write time but not nome; resolving locally is
+  // cheaper than backfilling a column on every audit row.
+  const [nomeByEmail, setNomeByEmail] = useState<Record<string, string>>({})
 
   const isAdmin = me.user_role === 'admin'
 
@@ -2276,9 +2288,19 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
     setLoading(true)
     import('@/lib/api')
       .then((m) =>
-        m.listarAuditLog({ limit: 200, action_prefix: filter || undefined }),
+        Promise.all([
+          m.listarAuditLog({ limit: 200, action_prefix: filter || undefined }),
+          m.listarUsuarios().catch(() => []),
+        ]),
       )
-      .then(setEntries)
+      .then(([log, users]) => {
+        setEntries(log)
+        const map: Record<string, string> = {}
+        for (const u of users) {
+          if (u.email && u.nome) map[u.email.toLowerCase()] = u.nome
+        }
+        setNomeByEmail(map)
+      })
       .finally(() => setLoading(false))
   }, [isAdmin, filter])
 
@@ -2355,7 +2377,13 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
                       {fmtRelative(e.criado_em)}
                     </td>
                     <td className="px-3 py-2 text-ink-9">
-                      {e.user_email ?? <span className="text-ink-7">—</span>}
+                      {e.user_email ? (
+                        <span title={e.user_email}>
+                          {nomeByEmail[e.user_email.toLowerCase()] ?? e.user_email}
+                        </span>
+                      ) : (
+                        <span className="text-ink-7">—</span>
+                      )}
                     </td>
                     <td className="px-3 py-2 font-medium text-ink-12 whitespace-nowrap">
                       {ACTION_LABELS[e.action] ?? e.action}
