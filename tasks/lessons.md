@@ -5,6 +5,24 @@
 
 ---
 
+## 2026-05-13 — Backend endpoints can exist for months with no frontend
+
+- **What went wrong:** Audited `frontend/lib/api.ts` and found 6 dead exports — wrappers for backend routes that no UI ever called. Three of them were *cancelled features* (URL builders replaced by safer download functions; one localStorage getter never read). The other three were *real features waiting for UI* (multi-oficina membership admin, admin password-reset for another user, vehicle history by placa). All six had lived in api.ts for months. Future contributors / AI agents reading api.ts saw `adicionarMembro` exported and reasonably assumed "this feature is shipped" — which led to confused product conversations and at least one wasted hour. The vehicle-history endpoint specifically had been shipping for months with a `/os/novo` form comment saying "marca/modelo é preenchida automaticamente" — pure lie, since nobody wired the lookup. Built it 2026-05-13 as one of the first concrete features since the audit.
+- **Rule:** When shipping a backend endpoint, **ship the consumer in the same PR**, or document it in `tasks/backend-orphans.md` with the proposed UI shape + effort estimate. Half-shipped features are worse than unshipped ones because they consume reading time without producing user value.
+- **Rule:** Audit `frontend/lib/api.ts` exports every quarter. Any function with zero callers outside `api.ts` itself is either (a) a duplicate to delete or (b) a missing UI to flag. The cost of carrying dead wrappers is paid every time someone reads the file.
+- **Rule:** When deleting a dead api.ts wrapper because the UI doesn't exist, also note the orphaned backend route. Re-adding the wrapper is trivial; re-deriving the backend tests + validators + tenant scoping is not.
+
+---
+
+## 2026-05-13 — Best-effort UI enrichment has different error-handling rules than primary actions
+
+- **What went wrong:** The new placa-autofill flow on `/os/novo` calls `GET /api/veiculos/{placa}` to prefill marca/modelo/ano. The earlier lesson (2026-05-13 "UI promises") said "silent catches are forbidden — always toast or inline." But this lookup is **enrichment**, not action. If it fails: (a) user has full ability to type the fields manually; (b) a toast saying "couldn't look up the vehicle history" trains users to dismiss toasts; (c) the user didn't ask for the lookup explicitly so erroring at them is rude. Same shape on the `/os/[id]` "Histórico do veículo" panel — if the fetch 500s, just don't show the card.
+- **Rule:** Silent `catch` is forbidden for **user-initiated actions** (save, send, delete). It's correct for **background enrichment** (lookups that happen as a side-effect of typing, prefetches, optional panels). The difference: did the user explicitly ask for the network call?
+- **Rule:** When writing a `catch { /* best-effort */ }`, the comment must say *best-effort* (not *silent*) and a brief reason. The design-lint regex catches `/* silent */` specifically to force this discipline — `/* best-effort: failure just skips the autofill */` is the intended form.
+- **Rule:** "Veículo conhecido" status banner is the right pattern for enrichment success: surface that we did something useful, but don't punish failure with errors. Apply this shape to future enrichments (suggest-fornecedor, suggest-mecânico, etc).
+
+---
+
 ## 2026-05-13 — A scaffold left behind quietly corrupts the codebase docs
 
 - **What went wrong:** Mecaniko was bootstrapped from a LangChain/Pydantic-agent template — `agent.py`, `guardrails/`, `tools/`, `observability/AgentTracer`, an SSE `POST /chat` endpoint, a frontend `lib/sse.ts` + `useStream` hook, and a `.claude/CLAUDE.md` documenting all of it. Months later, the SaaS pivoted entirely (OS / clientes / WhatsApp). None of the scaffold was used anymore. Two consequences: (1) CLAUDE.md kept telling new contributors / AI agents to "wrap agent calls with `validated_invoke()`" and "use `streamChat()` for streaming" — neither of which applies to the SaaS code, so every new contributor wasted hours figuring out the disconnect. (2) A same-name import shadow (`from mecaniko.api.routes.chat import router as chat_router` immediately overridden by `from mecaniko.chat.routes import router as chat_router`) silently unregistered the agent SSE endpoint with no error — a footgun for anyone reviving that path.
