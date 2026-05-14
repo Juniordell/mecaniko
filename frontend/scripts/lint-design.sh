@@ -77,9 +77,11 @@ check 'text-\[#[0-9A-Fa-f]{6}\]|bg-\[#[0-9A-Fa-f]{6}\]|border-\[#[0-9A-Fa-f]{6}\
 # via tokens. Tailwind's ring-2 / ring-1 work for that.
 check 'focus:ring-\[[0-9]+px\]' 'focus:ring-[Npx] arbitrary (use ring-2 / ring-1 / drop)'
 
-# window.confirm / window.prompt — use the ConfirmProvider primitive instead.
-# Native dialogs break the warm-paper look and don't match the rest of the UI.
-check 'window\.confirm\(|window\.prompt\(' 'native window.confirm/prompt (use useConfirm() from primitives/Confirm)'
+# Native confirm/prompt/alert — use the ConfirmProvider / Toast primitives.
+# Matches the native API by its signature: first arg is a string literal
+# ("...", '...', or `...`). The useConfirm() hook takes an OBJECT
+# (`confirm({ message })`), so this regex skips it cleanly.
+check '\b(confirm|prompt|alert)\(['\''`"]' 'native confirm/prompt/alert (use useConfirm() from primitives/Confirm or toast.error)'
 
 # Silent error swallows — comment-flagged catches that hide failures.
 # Forces toast.error or inline message instead.

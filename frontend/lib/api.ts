@@ -1140,6 +1140,18 @@ export async function atualizarUsuario(
   return _json(resp)
 }
 
+export async function resetarSenhaUsuario(id: string, nova_senha: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/users/${id}/password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify({ nova_senha }),
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail ?? `${resp.status}`)
+  }
+}
+
 export async function regenerarChaveUsuario(id: string): Promise<UsuarioComChave> {
   const resp = await fetch(`${API_URL}/api/users/${id}/regenerate-key`, {
     method: 'POST',

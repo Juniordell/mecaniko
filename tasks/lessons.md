@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-14 — Lint regex must match the API, not the syntax shorthand
+
+- **What went wrong:** The 2026-05-13 housekeeping commit added a lint blocking `window\.confirm\(|window\.prompt\(` after the ConfirmModal rollout. Today's audit-cleanup work (shipping `resetarSenhaUsuario` UI) found three sites using bare `confirm('...')` that slipped past — two in `UsuariosTab.regen` / `UsuariosTab.remove` (existed before the audit and were never flagged) and one in `components/os/FotoUpload.tsx:35` (which my own 2026-05-12 audit *missed entirely*). The lint caught the literal token `window.confirm` but not the equivalent bare `confirm()` — JS scoping makes them identical, but the regex didn't know that.
+- **Rule:** Design lint regexes must match the API's *signature*, not a particular spelling. For `confirm/prompt/alert`, the distinguishing feature is that the native API takes a string literal (`confirm("Remover?")`) while the SaaS-grade `useConfirm()` hook takes an object (`confirm({ message: "..." })`). The regex `\b(confirm|prompt|alert)\(['\``"]` matches the former and skips the latter cleanly — that's the canonical pattern to use for native-API blocks.
+- **Rule:** When you add a lint rule, audit the *whole codebase* against the rule once before declaring it shipped. The v1 regex passed lint on 2026-05-13 because the only sites at that moment used `window.confirm` explicitly. The day-0 audit of an existing rule against the existing code catches every form the rule is meant to forbid — not just the one the most recent commit introduced.
+- **Rule:** Re-adding an api.ts wrapper that was deleted as "dead" must come with the UI that uses it, in the *same commit*. `resetarSenhaUsuario` was deleted 2026-05-12 because no UI called it. Re-adding it today with the UI in 6a11342's successor commit keeps the wrapper honest — never lives in isolation again.
+
+---
+
 ## 2026-05-13 — Backend endpoints can exist for months with no frontend
 
 - **What went wrong:** Audited `frontend/lib/api.ts` and found 6 dead exports — wrappers for backend routes that no UI ever called. Three of them were *cancelled features* (URL builders replaced by safer download functions; one localStorage getter never read). The other three were *real features waiting for UI* (multi-oficina membership admin, admin password-reset for another user, vehicle history by placa). All six had lived in api.ts for months. Future contributors / AI agents reading api.ts saw `adicionarMembro` exported and reasonably assumed "this feature is shipped" — which led to confused product conversations and at least one wasted hour. The vehicle-history endpoint specifically had been shipping for months with a `/os/novo` form comment saying "marca/modelo é preenchida automaticamente" — pure lie, since nobody wired the lookup. Built it 2026-05-13 as one of the first concrete features since the audit.

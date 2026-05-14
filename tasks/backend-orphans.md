@@ -39,29 +39,31 @@ inline with a remove button next to each.
 
 ---
 
-## 2. Admin-reset another user's password
+## 2. Admin-reset another user's password — ✅ shipped 2026-05-14
 
 **Route**
 - `POST /api/users/{user_id}/password` — set password for any user
   in the current oficina (admin only). Body: `{ nova_senha }`.
 
-**What it does today**
-Nothing in the UI — only the user-self-service password reset
-(`POST /api/auth/me/password` from ContaTab) and the regenerate-API-key
-flow (`POST /api/users/{user_id}/regenerate-key`, wired in EquipeTab).
+**Shipped**
+- UsuariosTab row gets a "Definir senha" button between "Nova chave"
+  and the delete trash icon.
+- `ResetPasswordModal` (Modal-based primitive) takes new password +
+  confirm, validates min 6 chars + match, POSTs, toasts success and
+  closes. Form resets when the modal opens for a new target.
+- `resetarSenhaUsuario` wrapper re-added to api.ts now that there's
+  a real consumer (it was deleted in 476c4d6 when it was orphaned).
 
-**Reason it matters**
-When a mecânico forgets their password and the admin needs to bail
-them out, today the admin has to: (a) walk them through the
-`/esqueci-senha` Resend-email flow, or (b) regenerate the API key
-(which logs out the user but doesn't set a known password). A "set
-new password for this user" button would close that gap.
+**Bonus catches:** the existing `regen()` and `remove()` handlers in
+UsuariosTab were using bare `confirm()` (slipped past the v1 lint
+regex which only caught `window.confirm`). Migrated both to
+`useConfirm()`. Found a 3rd offender in `components/os/FotoUpload.tsx`
+that nothing in the audit had flagged. Tightened the design lint
+regex to match the native API signature (`(confirm|prompt|alert)\(`
+followed by a string literal) so future regressions can't sneak in
+by dropping the `window.` prefix.
 
-**UI shape**
-EquipeTab row gets a "Definir nova senha" menu item next to
-"Regenerar chave". Modal asks for new password + confirm. POST.
-
-**Est. effort:** ~1h.
+**Closed.**
 
 ---
 

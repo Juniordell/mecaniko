@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { uploadFoto, deleteFoto, photoUrl } from '@/lib/api'
+import { useConfirm } from '@/components/primitives/Confirm'
 
 interface FotoUploadProps {
   osId: string
@@ -14,6 +15,7 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [removing, setRemoving] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const confirm = useConfirm()
 
   const handleFiles = async (files: FileList | null) => {
     if (!files?.length) return
@@ -32,7 +34,13 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
   }
 
   const handleDelete = async (url: string) => {
-    if (!confirm('Remover esta foto?')) return
+    const ok = await confirm({
+      title: 'Remover foto',
+      message: 'Essa ação não pode ser desfeita.',
+      confirmLabel: 'Remover',
+      variant: 'danger',
+    })
+    if (!ok) return
     setRemoving(url)
     setError(null)
     try {

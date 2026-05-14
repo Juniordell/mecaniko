@@ -29,6 +29,8 @@ import {
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { fmtDateBR } from '@/components/primitives/Design'
 import { useConfirm } from '@/components/primitives/Confirm'
+import { Modal } from '@/components/primitives/Modal'
+import { useToast } from '@/components/primitives/Toast'
 
 type Section = 'oficina' | 'fiscal' | 'equipe' | 'usuarios' | 'fornecedores' | 'integracoes' | 'conta' | 'atividade'
 
@@ -1598,6 +1600,8 @@ const ROLE_LABELS: Record<string, string> = {
 }
 
 function UsuariosTab({ me }: { me: OficinaMeResponse }) {
+  const confirm = useConfirm()
+  const toast = useToast()
   const [users, setUsers] = useState<import('@/lib/api').UsuarioResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [showInvite, setShowInvite] = useState(false)
@@ -1608,6 +1612,9 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [createdKey, setCreatedKey] = useState<string | null>(null)
+  // Admin password-reset modal — only opens when admin clicks "Definir senha"
+  // on a row. Closes on success/cancel.
+  const [resetTarget, setResetTarget] = useState<import('@/lib/api').UsuarioResponse | null>(null)
 
   const isAdmin = me.user_role === 'admin'
 
@@ -1671,15 +1678,29 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
   }
 
   async function regen(u: import('@/lib/api').UsuarioResponse) {
-    if (!confirm(`Gerar nova chave para ${u.nome}? A chave atual deixará de funcionar.`)) return
+    const ok = await confirm({
+      title: 'Gerar nova chave',
+      message: `A chave atual de ${u.nome} deixará de funcionar e o usuário precisará fazer login novamente.`,
+      confirmLabel: 'Gerar nova chave',
+      variant: 'danger',
+    })
+    if (!ok) return
     const r = await import('@/lib/api').then((m) => m.regenerarChaveUsuario(u.id))
     setCreatedKey(r.api_key)
+    toast.success('Nova chave gerada')
     await refresh()
   }
 
   async function remove(u: import('@/lib/api').UsuarioResponse) {
-    if (!confirm(`Excluir ${u.nome}? Essa ação não pode ser desfeita.`)) return
+    const ok = await confirm({
+      title: 'Excluir usuário',
+      message: `Excluir ${u.nome}? Essa ação não pode ser desfeita.`,
+      confirmLabel: 'Excluir',
+      variant: 'danger',
+    })
+    if (!ok) return
     await import('@/lib/api').then((m) => m.deletarUsuario(u.id))
+    toast.success('Usuário excluído')
     await refresh()
   }
 
@@ -1870,6 +1891,13 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
                         Nova chave
                       </button>
                       <button
+                        onClick={() => setResetTarget(u)}
+                        className="h-control-sm px-2.5 text-micro font-medium text-ink-9 rounded-md border border-line bg-surface hover:border-ink-9 hover:text-ink-12 transition-colors"
+                        title={`Definir nova senha para ${u.nome}`}
+                      >
+                        Definir senha
+                      </button>
+                      <button
                         onClick={() => remove(u)}
                         className="h-control-sm w-control-sm text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors flex items-center justify-center"
                         title={`Excluir ${u.nome}`}
@@ -1890,7 +1918,123 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
           </table>
         </div>
       )}
+
+      <ResetPasswordModal
+        target={resetTarget}
+        onClose={() => setResetTarget(null)}
+        onDone={() => {
+          setResetTarget(null)
+          toast.success('Senha redefinida')
+        }}
+      />
     </div>
+  )
+}
+
+function ResetPasswordModal({
+  target,
+  onClose,
+  onDone,
+}: {
+  target: import('@/lib/api').UsuarioResponse | null
+  onClose: () => void
+  onDone: () => void
+}) {
+  const [senha, setSenha] = useState('')
+  const [confirma, setConfirma] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  // Reset form whenever the modal opens for a new target.
+  useEffect(() => {
+    setSenha('')
+    setConfirma('')
+    setErr(null)
+  }, [target?.id])
+
+  if (!target) return null
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (senha.length < 6) {
+      setErr('Mínimo de 6 caracteres.')
+      return
+    }
+    if (senha !== confirma) {
+      setErr('As senhas não conferem.')
+      return
+    }
+    setBusy(true)
+    setErr(null)
+    try {
+      // target is guaranteed non-null inside this submit handler (the
+      // `if (!target) return null` above gates the modal render).
+      await import('@/lib/api').then((m) => m.resetarSenhaUsuario(target!.id, senha))
+      onDone()
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      open={!!target}
+      onClose={onClose}
+      title="Definir nova senha"
+      subtitle={`Define a senha de ${target.nome}. O usuário precisará usá-la no próximo login.`}
+      size="sm"
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold text-ink-12">Nova senha</label>
+          <input
+            type="password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            autoComplete="new-password"
+            autoFocus
+            minLength={6}
+            required
+            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold text-ink-12">Confirmar nova senha</label>
+          <input
+            type="password"
+            value={confirma}
+            onChange={(e) => setConfirma(e.target.value)}
+            autoComplete="new-password"
+            minLength={6}
+            required
+            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
+          />
+        </div>
+        {err && (
+          <p className="text-caption text-red" role="alert" aria-live="polite">
+            {err}
+          </p>
+        )}
+        <div className="flex justify-end gap-2 pt-2 border-t border-line-soft">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-control-touch md:h-control px-3 border border-line bg-surface text-caption font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-control-touch md:h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
+          >
+            {busy ? 'Salvando…' : 'Definir senha'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
