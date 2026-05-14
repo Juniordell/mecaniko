@@ -557,6 +557,17 @@ export async function criarVeiculo(body: {
   return _json(resp)
 }
 
+export interface VeiculoOSResumo {
+  id: string
+  numero: string
+  status: string
+  tipo_servico: string | null
+  descricao_estruturada: string | null
+  total: string
+  criado_em: string
+  aprovado_em: string | null
+}
+
 export interface VeiculoHistorico {
   id: string
   placa: string
@@ -569,6 +580,7 @@ export interface VeiculoHistorico {
   cliente_telefone: string
   total_visitas: number
   ultima_visita: string | null
+  historico: VeiculoOSResumo[]
 }
 
 /**

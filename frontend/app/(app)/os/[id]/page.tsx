@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
 import {
   enviarAprovacao,
   addItem,
@@ -18,6 +19,8 @@ import {
   getOS,
   getLembretes,
   cancelLembrete,
+  getVeiculoByPlaca,
+  type VeiculoHistorico,
 } from '@/lib/api'
 import { mutateOSList, mutateDashboard } from '@/lib/cache'
 import { StatusBadge, fmtDateBR } from '@/components/primitives/Design'
@@ -72,6 +75,7 @@ export default function OSDetailPage() {
   const [pix, setPix] = useState<PixResponse | null>(null)
   const [pixOpen, setPixOpen] = useState(false)
   const [lembretes, setLembretes] = useState<LembreteResponse[]>([])
+  const [veiculoHist, setVeiculoHist] = useState<VeiculoHistorico | null>(null)
   const [newItem, setNewItem] = useState({
     descricao: '',
     tipo: 'mao_obra' as 'mao_obra' | 'peca',
@@ -107,6 +111,25 @@ export default function OSDetailPage() {
     setLoading(true)
     Promise.all([fetchOS(), fetchLembretes()]).finally(() => setLoading(false))
   }, [id])
+
+  // Vehicle history — fired once the OS has loaded and has a placa.
+  // Best-effort: failure just skips the panel (the rest of the page
+  // still works). Filters the current OS out of `historico` so this
+  // very OS doesn't show up in its own history list.
+  useEffect(() => {
+    if (!os?.veiculo_placa) return
+    let cancelled = false
+    getVeiculoByPlaca(os.veiculo_placa)
+      .then((v) => {
+        if (cancelled || !v) return
+        setVeiculoHist({
+          ...v,
+          historico: v.historico.filter((h) => h.id !== os.id),
+        })
+      })
+      .catch(() => { /* best-effort */ })
+    return () => { cancelled = true }
+  }, [os?.id, os?.veiculo_placa])
 
   const handleSendAprovacao = async () => {
     setSending(true)
@@ -273,6 +296,48 @@ export default function OSDetailPage() {
           )}
         </div>
       </Card>
+
+      {/* Vehicle history — only when there are prior OS for this placa */}
+      {veiculoHist && veiculoHist.historico.length > 0 && (
+        <Card>
+          <CardHeader
+            title="Histórico do veículo"
+            right={
+              <span className="text-caption text-ink-7">
+                {veiculoHist.historico.length}{' '}
+                {veiculoHist.historico.length === 1 ? 'OS anterior' : 'OS anteriores'}
+              </span>
+            }
+          />
+          <div className="divide-y divide-line-soft">
+            {veiculoHist.historico.slice(0, 5).map((h) => (
+              <Link
+                key={h.id}
+                href={`/os/${h.id}`}
+                className="flex items-center justify-between gap-3 p-3 hover:bg-surface-2 transition-colors"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-mono text-caption font-semibold text-ink-9 shrink-0">
+                    {h.numero}
+                  </span>
+                  <StatusBadge status={h.status as OrdemServico['status']} />
+                  <span className="text-caption text-ink-9 truncate">
+                    {h.descricao_estruturada ?? h.tipo_servico?.replace(/_/g, ' ') ?? '—'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="num text-caption text-ink-7">
+                    {fmtDateBR(h.criado_em, 'short')}
+                  </span>
+                  <span className="num text-caption font-semibold text-ink-12">
+                    {fmtBRL(Number(h.total))}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {/* Financial summary */}
       <div className="grid grid-cols-3 gap-3">

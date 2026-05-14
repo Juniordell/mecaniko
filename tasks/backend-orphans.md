@@ -72,17 +72,18 @@ EquipeTab row gets a "Definir nova senha" menu item next to
   given placa. Returns 404 if no vehicle with that placa exists in
   the current oficina.
 
-**Shipped (partial) 2026-05-13**
+**Shipped 2026-05-13**
 - ✅ /os/novo autofill: 400ms-debounced placa lookup. On hit, marca/
   modelo/ano/cor + nome/telefone of the cliente are filled (only when
   empty — never trample what the user is typing). A "Veículo conhecido"
   badge appears with the prior-OS count + last-visit date.
-- ⏳ /os/[id] "Histórico do veículo" card showing prior OS count + last
-  visit date with a link to a placa-filtered /os list. **Not built.**
-  The endpoint already returns the `historico` field with up to 5 prior
-  OS — just needs the UI panel.
+- ✅ /os/[id] "Histórico do veículo" card: fetches by placa on mount,
+  filters out the current OS, shows up to 5 prior OS as clickable rows
+  (numero · StatusBadge · descricao · date · total). Card hides when
+  the vehicle has no prior visits (no empty-state clutter for first-
+  time vehicles).
 
-**Remaining effort:** ~1h for the /os/[id] panel.
+**Closed.**
 
 ---
 
