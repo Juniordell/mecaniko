@@ -85,6 +85,7 @@ class IntegrationsStatusResponse(BaseModel):
     whatsapp: dict
     nfse: dict
     pix: dict
+    cotacao: dict
 
 
 class TestNFSeResponse(BaseModel):

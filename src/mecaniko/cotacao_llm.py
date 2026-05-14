@@ -133,12 +133,29 @@ def _parse_price(s: str) -> Decimal:
 
 
 def make_cotacao_client(settings):
-    """Return the LLM client when Anthropic key is set, else fall back to stub."""
+    """Return the LLM client when Anthropic key is set, else fall back to stub.
+
+    In production, falling back to the stub means workshops see the same
+    three hardcoded "AutoPeças BR / PecasFácil / DistribuidoraNacional"
+    rows every search instead of real prices — broken feature with no
+    visible error. Log loudly so the misconfig is caught early.
+    """
     if not getattr(settings, "cotacao_llm_enabled", True):
+        logger.info("Cotação LLM disabled via setting; using MecanizouStub")
         from mecaniko.mecanizou import make_mecanizou_client
         return make_mecanizou_client(settings)
     api_key = getattr(settings, "anthropic_api_key", None)
     if not api_key:
+        if getattr(settings, "is_production", False):
+            logger.error(
+                "Cotação LLM misconfigured in production: ANTHROPIC_API_KEY "
+                "missing — falling back to MecanizouStub (3 hardcoded rows). "
+                "Set ANTHROPIC_API_KEY on Railway to enable real web search."
+            )
+        else:
+            logger.info(
+                "ANTHROPIC_API_KEY not set; using MecanizouStub (dev mode)"
+            )
         from mecaniko.mecanizou import make_mecanizou_client
         return make_mecanizou_client(settings)
     model = getattr(settings, "model_name", "claude-sonnet-4-6")

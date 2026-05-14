@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-14 — Silent fallbacks to stubs are a feature outage
+
+- **What went wrong:** Cotação de peças shipped 2026-05-06 with an LLM client (Claude + web_search tool) and a `MecanizouStub` fallback for dev. When `ANTHROPIC_API_KEY` is unset, `make_cotacao_client` silently returned the stub — which always returns the same 3 hardcoded rows ("AutoPeças BR / PecasFácil / DistribuidoraNacional"). Nelson noticed today (2026-05-14, **8 days after shipping**) that production was running on the stub. No log, no alarm, no UI hint. The feature had been broken for over a week.
+- **Rule:** Every prod-default-stub fallback must do three things at once: (1) log ERROR in prod (matches the email-misconfig pattern from 2026-05-12), (2) surface the state via the `/api/auth/me/integrations` endpoint so the admin can see it in Configurações without reading logs, (3) show an in-context banner in the affected UI ("Modo demonstração: resultados fictícios"). The user must be able to tell mock from live without grepping config.
+- **Rule:** When you ship an integration with a stub fallback, write the prod-vs-stub indicator at the **same time as the fallback**. The "I'll add visibility later" track ends with the integration silently broken for a week. Same shape as the email factory (M7 fix 2026-05-12) — never again ship a silent stub.
+- **Rule:** The integrations status endpoint is a contract between deploys and admins. Every newly-added optional integration (Anthropic API, Resend, Twilio, NFe, future Stripe etc.) should add a sub-object to `IntegrationsStatusResponse` with `{connected, mode}` so the admin tab + per-feature banners always know the live state.
+
+---
+
 ## 2026-05-14 — Stale audits eat session time
 
 - **What went wrong:** `tasks/landing-audit.md` is dated 2026-05-07. Trying to execute its P1+P2 items today (2026-05-14), I found:

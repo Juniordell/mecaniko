@@ -1,7 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getCotacao, pedirPeca, getFornecedores, type PedirPecaResponse } from '@/lib/api'
+import {
+  getCotacao,
+  pedirPeca,
+  getFornecedores,
+  getIntegrationsStatus,
+  type PedirPecaResponse,
+} from '@/lib/api'
 import { Spinner } from '@/components/primitives/Spinner'
 import { useToast } from '@/components/primitives/Toast'
 import type { CotacaoResult, Fornecedor } from '@/lib/types'
@@ -29,12 +35,26 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
   const [pedidoTarget, setPedidoTarget] = useState<CotacaoResult | null>(null)
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
   const [pedidoStatus, setPedidoStatus] = useState<Record<string, PedirPecaResponse>>({})
+  // When this is false the backend is returning 3 hardcoded MecanizouStub
+  // rows instead of real prices — caused by missing ANTHROPIC_API_KEY.
+  // Surfacing it in-panel so admins notice without reading logs.
+  const [cotacaoLive, setCotacaoLive] = useState<boolean | null>(null)
 
   useEffect(() => {
-    if (open && fornecedores.length === 0) {
-      getFornecedores(true).then(setFornecedores).catch(() => { /* silent */ })
+    if (!open) return
+    if (fornecedores.length === 0) {
+      getFornecedores(true).then(setFornecedores).catch(() => {
+        // best-effort: empty fornecedor list still lets the user click "Pedir"
+      })
     }
-  }, [open, fornecedores.length])
+    if (cotacaoLive === null) {
+      getIntegrationsStatus()
+        .then((s) => setCotacaoLive(s.cotacao.connected))
+        .catch(() => {
+          // best-effort: leaving null hides the banner rather than lying
+        })
+    }
+  }, [open, fornecedores.length, cotacaoLive])
 
   const handleSearch = async () => {
     if (!query.trim()) return
@@ -74,6 +94,24 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
           Fechar
         </button>
       </div>
+
+      {cotacaoLive === false && (
+        <div
+          className="flex items-start gap-2 p-2.5 bg-orange-soft border border-orange/20 rounded-md"
+          role="status"
+          aria-live="polite"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="text-orange mt-0.5 shrink-0">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <div className="text-micro text-orange leading-tight">
+            <span className="font-semibold">Modo demonstração:</span>{' '}
+            os resultados são fictícios. Configure <code className="font-mono">ANTHROPIC_API_KEY</code> no servidor para ativar a busca real.
+          </div>
+        </div>
+      )}
 
       <div className="flex gap-2">
         <input

@@ -1054,6 +1054,14 @@ export interface IntegrationsStatus {
     connected: boolean
     key: string | null
   }
+  cotacao: {
+    /** True only when ANTHROPIC_API_KEY is set AND COTACAO_LLM_ENABLED is on.
+     * False = the panel returns 3 hardcoded MecanizouStub rows. */
+    connected: boolean
+    enabled: boolean
+    has_key: boolean
+    mode: 'live' | 'stub'
+  }
 }
 
 export async function getIntegrationsStatus(): Promise<IntegrationsStatus> {

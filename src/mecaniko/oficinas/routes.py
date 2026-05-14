@@ -298,6 +298,8 @@ async def get_integrations_status(
     else:
         nfse_mode = "pending"
 
+    cotacao_enabled = bool(getattr(settings, "cotacao_llm_enabled", True))
+    cotacao_key = bool(getattr(settings, "anthropic_api_key", None))
     return IntegrationsStatusResponse(
         whatsapp={
             "connected": bool(settings.twilio_account_sid),
@@ -315,6 +317,18 @@ async def get_integrations_status(
         pix={
             "connected": bool(row.pix_key),
             "key": row.pix_key,
+        },
+        cotacao={
+            # `connected` means the real LLM client will be used. When False
+            # the stub returns 3 hardcoded rows and workshops can't actually
+            # buy parts — surface this in Configurações so admins notice.
+            "connected": cotacao_enabled and cotacao_key,
+            "enabled": cotacao_enabled,
+            "has_key": cotacao_key,
+            "mode": (
+                "live" if (cotacao_enabled and cotacao_key)
+                else "stub"
+            ),
         },
     )
 
