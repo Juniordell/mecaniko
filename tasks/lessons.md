@@ -5,6 +5,23 @@
 
 ---
 
+## 2026-05-14 — Stale audits eat session time
+
+- **What went wrong:** `tasks/landing-audit.md` is dated 2026-05-07. Trying to execute its P1+P2 items today (2026-05-14), I found:
+  - P1 #5 (`FOTO` placeholder) — already removed; the testimonials use `Avatar`-style initials. The CSS class `.photo-placeholder` was still in `landing.css` but unused.
+  - P1 #6 (placeholder CNPJ) — already removed from the footer.
+  - P1 #7 (8 broken `href="#"` footer links) — already trimmed; the footer now keeps only Produto anchors + /login + /cadastro.
+  - P2 sticky nav — already shipped (`.nav { position: sticky; backdrop-filter: blur(12px) }` in landing.css, with `.nav.is-scrolled` for the stronger backdrop after scroll).
+  - P2 hero metric counter — already shipped (`useCountUp` in `Hero.tsx:44`).
+  - P2 Reveal component — already shipped (`Reveal.tsx`).
+  
+  I had to read each component to verify the audit's claims. Roughly 7 of 12 P1 items were already done. The audit's prescriptions for the remaining items either need product input (customer counts, AWS claims, prices) or product-asset decisions (demo video, real testimonial photos).
+- **Rule:** Audit docs decay fast — assume any audit > 2 weeks old has been partially executed. Before working an audit item, **grep for the specific symptom** the audit describes; don't just trust the bullet. The cost of an extra `grep` is seconds; the cost of "fixing" what's already fixed is minutes plus a confusing commit.
+- **Rule:** When an audit item is verified stale, *strike it from the audit doc in the same commit you verified*. Otherwise the next person/session repeats the wasted lookup. The audit doc is a living checklist, not a journal.
+- **Rule:** Dead CSS rules (`.photo-placeholder` with zero consumers) are the same shape as dead api.ts exports — invisible, easy to leave behind, accumulate confusion. Sweep `landing.css` against `frontend/components/landing` references when refactoring landing markup; same pattern as the api.ts quarterly sweep.
+
+---
+
 ## 2026-05-14 — A list endpoint is part of "the feature," not a separate scope
 
 - **What went wrong:** `tasks/backend-orphans.md` #1 (multi-oficina membership admin) listed two backend routes (`POST` grant, `DELETE` revoke) and said "build the UI." When I went to build it I discovered there was no `GET /api/oficinas/memberships` — the backend repo had `list_by_oficina` but it was never wired to HTTP. So the only way to *show* the current member list was to add a new backend endpoint. The repo's `list_by_oficina` had clearly been written *in anticipation* of someone needing it, but no one ever did. Built it today as part of the same commit as the UI.

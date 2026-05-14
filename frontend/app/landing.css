@@ -209,23 +209,6 @@ a.btn--ghost:hover { border-color: var(--gunmetal); color: var(--gunmetal); }
 /* Cards */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 
-/* Photo placeholder */
-.photo-placeholder {
-  position: relative;
-  background:
-    repeating-linear-gradient(135deg, rgba(28,31,35,0.04) 0 14px, rgba(28,31,35,0.07) 14px 28px),
-    var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--faint);
-  font-size: 11px;
-  text-align: center;
-  padding: 16px;
-}
-
 /* Live dot animation */
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; }

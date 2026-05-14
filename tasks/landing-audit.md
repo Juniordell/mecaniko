@@ -20,25 +20,22 @@ project that would regress live SEO and the trust you've built so far.
 
 ## 🚨 P1 — TRUTH (the only block to launch)
 
-These are claims and links that are factually wrong, placeholder, or
-unverifiable. **Each one must be confirmed or fixed before the next push.**
+> **Verified 2026-05-14:** items 5, 6, 7 already shipped (FOTO placeholder removed, CNPJ removed, footer trimmed to real anchors). Remaining items all require Nelson's input — I can't verify customer counts, AWS plans, or pricing without him.
 
-| # | Where | Claim | Risk |
-|---|---|---|---|
-| 1 | `Hero.Pressure` | "Mais de **23 oficinas em Porto Alegre** já confiam no Mecaniko" + 6 named oficinas | Are these 23 paying users? Real names with consent? **If aspirational, you're misleading prospects.** |
-| 2 | `Features` | "23 oficinas reais" referenced again | Same number — needs to be the real number |
-| 3 | `Roi.ROICalculator` | "Estimativa baseada em 23 oficinas reais" | Same |
-| 4 | `Social.Testimonials` | 3 quoted customers with full names + neighborhoods + specific metrics ("+R$ 11k em 30 dias", "38% retorno", "3 min p/ aprovar") | **Critical: if these aren't real customers with signed consent, this is fabricated social proof — illegal under CDC + LGPD risk** |
-| 5 | `Social.Testimonials` | `<div className="photo-placeholder">FOTO</div>` literally renders the text "FOTO" | Production renders placeholder text |
-| 6 | `End.Footer` | `CNPJ 00.000.000/0001-00` | Placeholder CNPJ |
-| 7 | `End.Footer` | Sobre / Blog / Contato / Carreira / Termos / Privacidade / LGPD / Status — all `href="#"` | 8 broken nav links visible to every visitor |
-| 8 | `Roi.Security` | "AWS São Paulo · failover Rio" + "99.95% uptime" + "DPO próprio · auditoria anual" | Memory says deploy is on Railway. If the AWS claim is aspirational, this is false advertising for a critical-trust section |
-| 9 | `Social.Integrations` | 16 integration tiles shown as if all live. Memory notes Focus NFe is dormant; pluggable storage just shipped | Tiles need an `Available / Em breve` badge or some are pure aspiration |
-| 10 | `Roi.FAQ` | "Adoção média de 92% no segundo dia em piloto" | Same as testimonial metrics — verify |
-| 11 | `End.Pricing` | "Founder R$ 197 · 30 primeiras oficinas / Essencial R$ 497 / Profissional R$ 997" | Are these final prices? Are 30 founder slots a real GTM constraint or just framing? |
-| 12 | `Hero.Hero` | "Onboarding em 8 minutos" | Verifiable claim — measure once with a real new user |
-
-**Action:** I can fix the structural ones (placeholder CNPJ, FOTO div, broken footer links) immediately. The factual claims (#1, #4, #8, #11) require **your input** — I can't verify customer counts or AWS plans without you.
+| # | Where | Claim | Risk | Status |
+|---|---|---|---|---|
+| 1 | `Hero.Pressure` | "Mais de **23 oficinas em Porto Alegre** já confiam no Mecaniko" + 6 named oficinas | If aspirational, misleading | ⏳ needs Nelson |
+| 2 | `Features` | "23 oficinas reais" referenced again | Same number | ⏳ needs Nelson |
+| 3 | `Roi.ROICalculator` | "Estimativa baseada em 23 oficinas reais" | Same | ⏳ needs Nelson |
+| 4 | `Social.Testimonials` | 3 quoted customers with full names + metrics | **CDC + LGPD risk if fabricated** | ⏳ needs Nelson (testimonials currently anonymized to initial+city) |
+| 5 | `Social.Testimonials` | `<div className="photo-placeholder">FOTO</div>` | Placeholder text in production | ✅ shipped (initials in `Avatar`-style gradient circle; dead CSS class removed 2026-05-14) |
+| 6 | `End.Footer` | `CNPJ 00.000.000/0001-00` | Placeholder CNPJ | ✅ shipped (CNPJ removed from footer) |
+| 7 | `End.Footer` | 8 broken `href="#"` links (Sobre/Blog/Contato/etc.) | Broken nav | ✅ shipped (footer now only has real anchors + /login + /cadastro) |
+| 8 | `Roi.Security` | "AWS São Paulo · failover Rio" + "99.95% uptime" | False if actually Railway | ⏳ needs Nelson |
+| 9 | `Social.Integrations` | 16 integration tiles shown as if all live | Some are aspirational | ⏳ needs Nelson (per-tile available/em breve flag) |
+| 10 | `Roi.FAQ` | "Adoção média de 92% no segundo dia em piloto" | Verify | ⏳ needs Nelson |
+| 11 | `End.Pricing` | "Founder R$ 197 · 30 primeiras oficinas / Essencial R$ 497 / Profissional R$ 997" | Verify pricing + founder slots | ⏳ needs Nelson |
+| 12 | `Hero.Hero` | "Onboarding em 8 minutos" | Measure | ⏳ needs Nelson |
 
 ---
 
