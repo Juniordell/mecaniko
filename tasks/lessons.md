@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-14 — A list endpoint is part of "the feature," not a separate scope
+
+- **What went wrong:** `tasks/backend-orphans.md` #1 (multi-oficina membership admin) listed two backend routes (`POST` grant, `DELETE` revoke) and said "build the UI." When I went to build it I discovered there was no `GET /api/oficinas/memberships` — the backend repo had `list_by_oficina` but it was never wired to HTTP. So the only way to *show* the current member list was to add a new backend endpoint. The repo's `list_by_oficina` had clearly been written *in anticipation* of someone needing it, but no one ever did. Built it today as part of the same commit as the UI.
+- **Rule:** When documenting a backend orphan for later UI work, explicitly check that the **listing** endpoint exists alongside the **mutation** endpoints. If you can mutate something but can't list it, you can't build a CRUD admin without round-tripping back to the backend. The grant/revoke pair felt complete on paper but was structurally insufficient.
+- **Rule:** When a repo method has zero callers and looks "pre-built" (no HTTP route exposes it), it's an *unfinished feature*, not a useful primitive. Either wire it up now or delete it — leaving it as a tease for future work mostly produces confusion when someone tries to call it via the API and gets 404.
+- **Rule:** When designing multi-tenant lists (memberships, audit, etc.) attach a discriminator that lets the UI segregate primary-vs-secondary cases. `is_primary` here lets EquipeTab show created-here users in one table and invited guests in another — without it, the page would have to do extra joins client-side or, worse, lump them together (which would confuse the admin about who "owns" each row).
+
+---
+
 ## 2026-05-14 — Lint regex must match the API, not the syntax shorthand
 
 - **What went wrong:** The 2026-05-13 housekeeping commit added a lint blocking `window\.confirm\(|window\.prompt\(` after the ConfirmModal rollout. Today's audit-cleanup work (shipping `resetarSenhaUsuario` UI) found three sites using bare `confirm('...')` that slipped past — two in `UsuariosTab.regen` / `UsuariosTab.remove` (existed before the audit and were never flagged) and one in `components/os/FotoUpload.tsx:35` (which my own 2026-05-12 audit *missed entirely*). The lint caught the literal token `window.confirm` but not the equivalent bare `confirm()` — JS scoping makes them identical, but the regex didn't know that.

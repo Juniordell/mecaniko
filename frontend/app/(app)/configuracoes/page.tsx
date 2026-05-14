@@ -1615,14 +1615,22 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
   // Admin password-reset modal — only opens when admin clicks "Definir senha"
   // on a row. Closes on success/cancel.
   const [resetTarget, setResetTarget] = useState<import('@/lib/api').UsuarioResponse | null>(null)
+  // Guest memberships — users whose primary oficina is elsewhere but have
+  // been granted access here. Empty for solo oficinas.
+  const [guests, setGuests] = useState<import('@/lib/api').MemberEntry[]>([])
+  const [showAddGuest, setShowAddGuest] = useState(false)
 
   const isAdmin = me.user_role === 'admin'
 
   async function refresh() {
     setLoading(true)
     try {
-      const list = await import('@/lib/api').then((m) => m.listarUsuarios())
+      const [list, members] = await Promise.all([
+        import('@/lib/api').then((m) => m.listarUsuarios()),
+        import('@/lib/api').then((m) => m.listarMembros()),
+      ])
       setUsers(list)
+      setGuests(members.filter((m) => !m.is_primary))
     } finally {
       setLoading(false)
     }
@@ -1632,6 +1640,23 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
     if (isAdmin) refresh()
     else setLoading(false)
   }, [isAdmin])
+
+  async function revokeGuest(g: import('@/lib/api').MemberEntry) {
+    const ok = await confirm({
+      title: 'Remover membro',
+      message: `Remover ${g.nome} desta oficina? O acesso à oficina original deste usuário não muda.`,
+      confirmLabel: 'Remover',
+      variant: 'danger',
+    })
+    if (!ok) return
+    try {
+      await import('@/lib/api').then((m) => m.removerMembro(g.user_id))
+      toast.success('Membro removido')
+      await refresh()
+    } catch (e) {
+      toast.error('Falha ao remover', e instanceof Error ? e.message : undefined)
+    }
+  }
 
   if (!isAdmin) {
     return (
@@ -1919,6 +1944,78 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
         </div>
       )}
 
+      {/* Guest memberships — users invited from another oficina */}
+      <div className="pt-4 mt-2 border-t border-line">
+        <div className="flex items-start justify-between gap-4 mb-3">
+          <div>
+            <div className={SECTION_TITLE}>Convidados de outras oficinas</div>
+            <div className={SECTION_SUB}>
+              Adicione um usuário que já tem conta em outra oficina. A senha e
+              o login originais dele continuam valendo — você só dá acesso a
+              esta oficina aqui.
+            </div>
+          </div>
+          <button
+            onClick={() => setShowAddGuest(true)}
+            className="btn btn--ghost btn--sm shrink-0"
+          >
+            + Adicionar membro
+          </button>
+        </div>
+
+        {guests.length === 0 ? (
+          <p className="text-caption text-ink-7">
+            Nenhum convidado. Use o botão acima para dar acesso a um usuário
+            que já trabalha em outra oficina.
+          </p>
+        ) : (
+          <div className="rounded-lg border border-line bg-surface overflow-hidden">
+            <table className="w-full text-caption">
+              <thead className="bg-surface-2 text-ink-7 text-meta uppercase tracking-widest">
+                <tr>
+                  <th className="px-4 py-2.5 text-left font-semibold">Nome</th>
+                  <th className="px-4 py-2.5 text-left font-semibold hidden md:table-cell">Email</th>
+                  <th className="px-4 py-2.5 text-left font-semibold">Papel</th>
+                  <th className="px-4 py-2.5 text-right font-semibold"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {guests.map((g) => (
+                  <tr key={g.user_id} className="border-t border-line-soft">
+                    <td className="px-4 py-3 align-middle">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="avatar avatar--sm t-3">
+                          {(g.nome.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('') || '?').toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-ink-12 truncate">{g.nome}</div>
+                          <div className="text-micro text-ink-7 truncate md:hidden">{g.email}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-ink-9 align-middle hidden md:table-cell">
+                      <span className="truncate inline-block max-w-[220px]">{g.email}</span>
+                    </td>
+                    <td className="px-4 py-3 align-middle text-ink-11">
+                      {ROLE_LABELS[g.role] ?? g.role}
+                    </td>
+                    <td className="px-4 py-3 align-middle text-right">
+                      <button
+                        onClick={() => revokeGuest(g)}
+                        className="h-control-sm px-2.5 text-micro font-medium text-ink-9 rounded-md border border-line bg-surface hover:border-red hover:text-red transition-colors"
+                        title={`Remover ${g.nome}`}
+                      >
+                        Remover
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       <ResetPasswordModal
         target={resetTarget}
         onClose={() => setResetTarget(null)}
@@ -1927,7 +2024,117 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
           toast.success('Senha redefinida')
         }}
       />
+
+      <AddGuestModal
+        open={showAddGuest}
+        onClose={() => setShowAddGuest(false)}
+        onAdded={() => {
+          setShowAddGuest(false)
+          toast.success('Membro adicionado')
+          void refresh()
+        }}
+      />
     </div>
+  )
+}
+
+function AddGuestModal({
+  open,
+  onClose,
+  onAdded,
+}: {
+  open: boolean
+  onClose: () => void
+  onAdded: () => void
+}) {
+  const [email, setEmail] = useState('')
+  const [role, setRole] = useState<import('@/lib/api').UserRole>('mecanico')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setEmail('')
+    setRole('mecanico')
+    setErr(null)
+  }, [open])
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setErr(null)
+    try {
+      await import('@/lib/api').then((m) =>
+        m.adicionarMembro({ email: email.trim().toLowerCase(), role }),
+      )
+      onAdded()
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Adicionar membro"
+      subtitle="O email precisa pertencer a um usuário já cadastrado em outra oficina. Ele continua usando a mesma senha — você só está dando acesso a esta oficina."
+      size="sm"
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold text-ink-12">Email do usuário</label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="joao@oficinatal.com.br"
+            inputMode="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoFocus
+            required
+            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold text-ink-12">Papel</label>
+          <select
+            value={role}
+            onChange={(e) => setRole(e.target.value as import('@/lib/api').UserRole)}
+            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
+          >
+            <option value="mecanico">{ROLE_LABELS.mecanico}</option>
+            <option value="recepcao">{ROLE_LABELS.recepcao}</option>
+            <option value="gerente">{ROLE_LABELS.gerente}</option>
+            <option value="admin">{ROLE_LABELS.admin}</option>
+          </select>
+        </div>
+        {err && (
+          <p className="text-caption text-red" role="alert" aria-live="polite">
+            {err}
+          </p>
+        )}
+        <div className="flex justify-end gap-2 pt-2 border-t border-line-soft">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-control-touch md:h-control px-3 border border-line bg-surface text-caption font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-control-touch md:h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
+          >
+            {busy ? 'Adicionando…' : 'Adicionar membro'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 

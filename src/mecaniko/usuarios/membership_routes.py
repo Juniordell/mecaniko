@@ -32,6 +32,17 @@ class WorkspaceEntry(BaseModel):
     is_default: bool
 
 
+class MemberEntry(BaseModel):
+    user_id: UUID
+    nome: str
+    email: str
+    role: str
+    # True when this is the user's *primary* oficina (created here); False
+    # when they were granted access from elsewhere. The UI uses this to put
+    # primary users in the main "Equipe" tab and guests in a separate list.
+    is_primary: bool
+
+
 class GrantMembershipRequest(BaseModel):
     email: EmailStr
     role: Literal["admin", "gerente", "mecanico", "recepcao"] = "mecanico"
@@ -70,6 +81,48 @@ async def list_my_workspaces(
             is_default=(default_id is not None and m.oficina_id == default_id),
         )
         for m in memberships
+    ]
+
+
+@router.get("/memberships", response_model=list[MemberEntry])
+async def list_memberships(
+    user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """List everyone with access to the current oficina.
+
+    Includes users created here (`is_primary=True`) and users invited
+    from another oficina (`is_primary=False`). The UsuariosTab is built
+    around `usuarios.oficina_id == this`, so it naturally only shows the
+    primary set — the EquipeTab membership panel uses this endpoint to
+    surface the guest set too.
+    """
+    repo = MembershipRepository()
+    memberships = await repo.list_by_oficina(session, user.oficina_id)
+    if not memberships:
+        return []
+
+    user_ids = [m.user_id for m in memberships]
+    rows = (
+        await session.execute(
+            select(UsuariosTable).where(UsuariosTable.id.in_(user_ids))
+        )
+    ).scalars().all()
+    by_id = {r.id: r for r in rows}
+
+    return [
+        MemberEntry(
+            user_id=m.user_id,
+            nome=by_id[m.user_id].nome if m.user_id in by_id else "—",
+            email=by_id[m.user_id].email if m.user_id in by_id else "—",
+            role=m.role,
+            is_primary=(
+                m.user_id in by_id
+                and by_id[m.user_id].oficina_id == user.oficina_id
+            ),
+        )
+        for m in memberships
+        if m.user_id in by_id
     ]
 
 

@@ -1197,6 +1197,53 @@ export async function listarWorkspaces(): Promise<WorkspaceEntry[]> {
   return _json(resp)
 }
 
+export interface MemberEntry {
+  user_id: string
+  nome: string
+  email: string
+  role: UserRole
+  /** True when the user's primary oficina is this one (created here);
+   * false when they were granted access from elsewhere. */
+  is_primary: boolean
+}
+
+/** Everyone with access to the current oficina — primaries + guests. */
+export async function listarMembros(): Promise<MemberEntry[]> {
+  const resp = await fetch(`${API_URL}/api/oficinas/memberships`, {
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+/** Grant an existing usuario (by email) access to the current oficina. */
+export async function adicionarMembro(body: {
+  email: string
+  role: UserRole
+}): Promise<WorkspaceEntry> {
+  const resp = await fetch(`${API_URL}/api/oficinas/memberships`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ..._auth() },
+    body: JSON.stringify(body),
+  })
+  if (!resp.ok) {
+    const detail = await resp.json().catch(() => ({}))
+    throw new Error(detail.detail ?? `${resp.status}`)
+  }
+  return resp.json() as Promise<WorkspaceEntry>
+}
+
+/** Remove a member's access to the current oficina. Cannot revoke self. */
+export async function removerMembro(userId: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/oficinas/memberships/${userId}`, {
+    method: 'DELETE',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) {
+    const detail = await resp.json().catch(() => ({}))
+    throw new Error(detail.detail ?? `${resp.status}`)
+  }
+}
+
 export async function listarAuditLog(opts?: {
   limit?: number
   from?: string

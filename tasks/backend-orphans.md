@@ -9,33 +9,33 @@ Listed in rough product-value order.
 
 ---
 
-## 1. Multi-oficina membership admin
+## 1. Multi-oficina membership admin — ✅ shipped 2026-05-14
 
 **Routes**
-- `POST /api/oficinas/memberships` — add a user to the current oficina
-  with a role (admin/gerente/recepcao/mecanico). Body: `{ email, role }`.
-- `DELETE /api/oficinas/memberships/{user_id}` — remove a user from
-  the current oficina.
+- `GET /api/oficinas/memberships` — list everyone with access to the
+  current oficina (added today). Returns `MemberEntry[]` with
+  `is_primary` to distinguish users created here from invited guests.
+- `POST /api/oficinas/memberships` — admin grants existing user
+  (by email) access.
+- `DELETE /api/oficinas/memberships/{user_id}` — admin revokes.
 
-**What it does today**
-The backend supports the cross-oficina case fully — a single `usuarios`
-row can belong to N oficinas via the `memberships` table, and the
-sidebar already shows the workshop switcher when a user has >1
-membership (uses `GET /api/oficinas/me`). What's missing is the admin
-screen to add or remove members from outside the new-signup flow.
+**Shipped**
+- Backend: new `GET /api/oficinas/memberships` endpoint + `MemberEntry`
+  response model. Joins memberships with `usuarios` to surface
+  nome/email/role + `is_primary` flag.
+- Frontend api.ts: `listarMembros`, `adicionarMembro`, `removerMembro`
+  wrappers. (`adicionarMembro` / `removerMembro` had been deleted as
+  orphans 2026-05-12 — re-added now that the UI ships with them.)
+- UsuariosTab: new "Convidados de outras oficinas" section below the
+  main user table. Shows the `is_primary=false` slice. Empty state
+  explains the feature. "+ Adicionar membro" button opens a modal
+  asking email + role.
+- `AddGuestModal` (built on the Modal primitive): email + role select,
+  proper error display (404 "user not found" / 409 "already a member"
+  come through with their backend message). Form resets per open.
+- Remove uses the same `useConfirm()` flow as the rest of EquipeTab.
 
-**Reason it matters**
-Multi-location chains (anyone who runs >1 oficina) need a way to share
-team members across locations. Today the workaround is to sign up each
-oficina separately with the same email + same password and hope nobody
-notices the gap.
-
-**UI shape**
-Configurações → Equipe gets a "Adicionar membro de outra oficina"
-button. Modal asks for email + role. POST. List existing memberships
-inline with a remove button next to each.
-
-**Est. effort:** ~2-3h (form + table + cache invalidation).
+**Closed.**
 
 ---
 
