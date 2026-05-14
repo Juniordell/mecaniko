@@ -32,10 +32,21 @@ const STATUS_COLOR: Record<AgendamentoStatus, string> = {
   faltou: 'var(--orange)',
 }
 
-const HOUR_HEIGHT = 48 // px per hour
 const HOUR_START = 7
 const HOUR_END = 20
 const HOURS = Array.from({ length: HOUR_END - HOUR_START }, (_, i) => HOUR_START + i)
+
+/** Adaptive row height. On a tall viewport the grid fills the available
+ * space (cap 72px so individual hour slots stay clickable); on a short
+ * viewport it shrinks down to the 48px floor (the original constant) and
+ * the page becomes scrollable. */
+function computeHourHeight(): number {
+  if (typeof window === 'undefined') return 48
+  // Reserve for topbar (52px) + page-header (~80px) + bottom padding (~24px)
+  const reserved = 200
+  const target = Math.floor((window.innerHeight - reserved) / HOURS.length)
+  return Math.min(72, Math.max(48, target))
+}
 const DIAS_PT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 function startOfWeek(d: Date): Date {
@@ -68,6 +79,15 @@ function isoLocal(d: Date) {
 export default function AgendaPage() {
   const confirm = useConfirm()
   const [weekAnchor, setWeekAnchor] = useState(() => startOfWeek(new Date()))
+  // HOUR_HEIGHT is dynamic so the calendar fills the viewport without a
+  // big whitespace strip on tall screens.
+  const [HOUR_HEIGHT, setHourHeight] = useState(48)
+  useEffect(() => {
+    const update = () => setHourHeight(computeHourHeight())
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
   const weekDays = useMemo(
     () => Array.from({ length: 6 }, (_, i) => addDays(weekAnchor, i)),
     [weekAnchor],
@@ -242,6 +262,7 @@ export default function AgendaPage() {
             onSlotClick={handleSlotClick}
             onItemClick={(a) => setEditing(a)}
             isLast={di === 5}
+            hourHeight={HOUR_HEIGHT}
           />
         ))}
       </div>
@@ -293,6 +314,7 @@ export default function AgendaPage() {
             onItemClick={(a) => setEditing(a)}
             isLast
             mobile
+            hourHeight={HOUR_HEIGHT}
           />
         </div>
       </div>
@@ -345,6 +367,7 @@ function DayColumn({
   onItemClick,
   isLast,
   mobile,
+  hourHeight,
 }: {
   day: Date
   items: Agendamento[]
@@ -352,7 +375,9 @@ function DayColumn({
   onItemClick: (a: Agendamento) => void
   isLast: boolean
   mobile?: boolean
+  hourHeight: number
 }) {
+  const HOUR_HEIGHT = hourHeight
   const isToday = day.toDateString() === new Date().toDateString()
   const now = new Date()
   const nowMin = now.getHours() * 60 + now.getMinutes()
