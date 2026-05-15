@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-15 — Naming is the cheapest restructure
+
+- **What went wrong:** Configurações had two tabs that sounded identical to users — "Equipe" (mecanicos with specialty/commission, feeds the OS-assignment dropdown) and "Usuários" (user accounts with role/login). Nelson questioned the split: "make sense we have 'equipe' and 'usuarios'? because every mechanic will have a user". The split was technically justified (different tables, different purposes — a mecânico in the dropdown doesn't need a login, a user with role=mecanico doesn't need a commission record), but the *labels* hid the distinction.
+- **Rule:** When users question whether two tabs should be merged, before merging the data model, **try renaming first**. Most "redundant tab" complaints are actually "ambiguous label" complaints — the conceptual distinction exists, the label doesn't surface it. Cost of rename: minutes. Cost of merge: hours + risk of breaking referenced code (MecanicoSelect on OS detail uses `mecanicos` directly).
+- **Rule:** Rename pattern: pick labels that describe **what's unique** about each tab, not the entities they wrap. "Usuários" → "Equipe" (focus: who can log in / access this oficina). "Equipe" → "Mecânicos" (focus: who can be assigned an OS). Each label is now self-describing.
+- **Rule:** Renames must include backwards-compat for URL params. The new `_initialSection` redirects `?tab=usuarios` → `equipe` so any saved bookmarks or external links from past chats / docs still land on the right tab. The redirect is one line; without it, links rot silently.
+
+---
+
 ## 2026-05-14 — Design lint passes, build still breaks: trust tsc
 
 - **What went wrong:** Shipped `1db7eab` (agenda dynamic row height) — added a `useEffect` for the resize handler, but the existing `import { useState, useMemo } from 'react'` was never extended. Local design lint passed (it doesn't run tsc). Vercel build broke with `Cannot find name 'useEffect'`. Cost: a hotfix commit + brief prod outage on the build pipeline (deploy didn't ship until `8d5d5f4`).

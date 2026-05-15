@@ -32,13 +32,19 @@ import { useConfirm } from '@/components/primitives/Confirm'
 import { Modal } from '@/components/primitives/Modal'
 import { useToast } from '@/components/primitives/Toast'
 
-type Section = 'oficina' | 'fiscal' | 'equipe' | 'usuarios' | 'fornecedores' | 'integracoes' | 'conta' | 'atividade'
+type Section = 'oficina' | 'fiscal' | 'equipe' | 'mecanicos' | 'fornecedores' | 'integracoes' | 'conta' | 'atividade'
 
+// Naming: "Equipe" = logins/roles/access (used to be "Usuários", which was
+// confusingly distinct from the "Equipe" tab). "Mecânicos" = the physical
+// staff list with specialty/commission used to assign OS — different from
+// Equipe because a mecânico in the assignment dropdown doesn't necessarily
+// have an app login, and a user with role=mecânico might exist without a
+// commission record yet.
 const SECTIONS: [Section, string][] = [
   ['oficina', 'Oficina'],
   ['fiscal', 'Fiscal e pagamento'],
   ['equipe', 'Equipe'],
-  ['usuarios', 'Usuários'],
+  ['mecanicos', 'Mecânicos'],
   ['fornecedores', 'Fornecedores'],
   ['integracoes', 'Integrações'],
   ['atividade', 'Atividade'],
@@ -573,7 +579,9 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className={SECTION_TITLE}>Mecânicos</p>
-          <p className={SECTION_SUB}>{mecanicos.length} cadastrado{mecanicos.length !== 1 ? 's' : ''} · marcam mão de obra na OS</p>
+          <p className={SECTION_SUB}>
+            {mecanicos.length} cadastrado{mecanicos.length !== 1 ? 's' : ''} · aparecem no dropdown da OS, com comissão e especialidade. Para gerenciar logins e acessos, vá em <strong>Equipe</strong>.
+          </p>
         </div>
         <button
           onClick={() => setShowForm(v => !v)}
@@ -1733,9 +1741,10 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className={SECTION_TITLE}>Usuários</div>
+          <div className={SECTION_TITLE}>Equipe</div>
           <div className={SECTION_SUB}>
-            Convide sua equipe e defina papéis. Cada usuário tem login próprio.
+            Cada pessoa com login no Mecaniko. Para mecânicos com comissão e
+            especialidade, use a aba <strong>Mecânicos</strong>.
           </div>
         </div>
         <button
@@ -2403,12 +2412,15 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 const SECTIONS_VALID: ReadonlySet<Section> = new Set([
-  'oficina', 'fiscal', 'equipe', 'usuarios', 'fornecedores', 'integracoes', 'conta', 'atividade',
+  'oficina', 'fiscal', 'equipe', 'mecanicos', 'fornecedores', 'integracoes', 'conta', 'atividade',
 ])
 
 function _initialSection(): Section {
   if (typeof window === 'undefined') return 'oficina'
   const tab = new URLSearchParams(window.location.search).get('tab')
+  // Backwards-compat: old `?tab=usuarios` URLs land on the new `equipe`
+  // tab so saved bookmarks / external links keep working.
+  if (tab === 'usuarios') return 'equipe'
   return (tab && SECTIONS_VALID.has(tab as Section) ? tab : 'oficina') as Section
 }
 
@@ -2462,8 +2474,8 @@ export default function ConfiguracoesPage() {
             <>
               {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} />}
               {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
-              {section === 'equipe' && <EquipeTab isAdmin={me.user_role === 'admin'} />}
-              {section === 'usuarios' && <UsuariosTab me={me} />}
+              {section === 'equipe' && <UsuariosTab me={me} />}
+              {section === 'mecanicos' && <EquipeTab isAdmin={me.user_role === 'admin'} />}
               {section === 'atividade' && <AtividadeTab me={me} />}
               {section === 'fornecedores' && <FornecedoresTab />}
               {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => setSection('fiscal')} />}
