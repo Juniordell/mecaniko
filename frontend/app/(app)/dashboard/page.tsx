@@ -287,12 +287,12 @@ export default function DashboardPage() {
             <div>
               <div className="card__title">Faturamento por dia</div>
               <div className="card__sub">
-                Últimos 14 dias · {fmtBR(dailyValues.reduce((s, v) => s + v, 0))} acumulado
+                Últimos 14 dias · {fmtBR(dailyFaturamento.reduce((s, v) => s + v, 0))} acumulado
               </div>
             </div>
           </div>
           <div className="card__body">
-            {dailyValues.every((v) => v === 0) ? (
+            {dailyFaturamento.every((v) => v === 0) ? (
               <EmptyState
                 inline
                 icon={EmptyIcon.activity}
@@ -300,7 +300,7 @@ export default function DashboardPage() {
                 description="Quando uma OS for paga, ela aparece aqui."
               />
             ) : (
-              <BarChart values={dailyValues} dates={data.faturamento_por_dia.map(([d]) => d)} />
+              <BarChart values={dailyFaturamento} dates={data.faturamento_por_dia.map(([d]) => d)} />
             )}
           </div>
         </div>
