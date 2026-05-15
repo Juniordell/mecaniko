@@ -61,6 +61,8 @@ async def get_dashboard(
             for s in data.servicos_mes
         ],
         faturamento_por_dia=data.faturamento_por_dia,
+        os_concluidas_por_dia=data.os_concluidas_por_dia,
+        ticket_medio_por_dia=data.ticket_medio_por_dia,
         faturamento_por_status=data.faturamento_por_status,
         total_despesas_mes=data.total_despesas_mes,
         comissoes_mes=[

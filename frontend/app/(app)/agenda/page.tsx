@@ -182,7 +182,7 @@ export default function AgendaPage() {
               : `${agendamentos.length} agendamento${agendamentos.length === 1 ? '' : 's'} esta semana`}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="flex items-center gap-2">
           {/* Desktop: navegação por semana */}
           <div className="seg hidden md:inline-flex">
             <button onClick={prevWeek} aria-label="Semana anterior">‹</button>

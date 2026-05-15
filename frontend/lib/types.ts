@@ -149,6 +149,8 @@ export interface DashboardResponse {
   top_clientes: { cliente_id: string; cliente_nome: string; total_gasto: string; total_os: number }[]
   servicos_mes: { tipo_servico: string; total_os: number; faturamento: string }[]
   faturamento_por_dia: [string, string][]
+  os_concluidas_por_dia: [string, number][]
+  ticket_medio_por_dia: [string, string][]
   faturamento_por_status: Record<string, string>
   comissoes_mes: ComissaoItem[]
   proximos_retornos: { cliente_nome: string; veiculo_descricao: string; dias_restantes: number }[]

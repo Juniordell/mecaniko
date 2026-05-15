@@ -153,8 +153,14 @@ export default function DashboardPage() {
   const trendPct =
     mesAnt > 0 ? (((mesAtual - mesAnt) / mesAnt) * 100).toFixed(0) : null
 
-  // Generate sparklines from faturamento_por_dia (last 14 days)
-  const dailyValues = data.faturamento_por_dia.map(([, v]) => Number(v))
+  // Sparklines are all derived from backend daily-series — no more
+  // hardcoded mock arrays. Taxa de retorno is a 90-day rolling % so it
+  // doesn't have a meaningful daily timeline; its KPI shows no
+  // sparkline (the Sparkline component falls back to nothing when the
+  // array is empty/single-valued).
+  const dailyFaturamento = data.faturamento_por_dia.map(([, v]) => Number(v))
+  const dailyOSCount = (data.os_concluidas_por_dia ?? []).map(([, v]) => Number(v))
+  const dailyTicket = (data.ticket_medio_por_dia ?? []).map(([, v]) => Number(v))
   const safeSpark = (xs: number[]) => (xs.length > 0 ? xs : [0, 0, 0])
 
   const kpis = [
@@ -168,7 +174,7 @@ export default function DashboardPage() {
           ? `${mesAtual >= mesAnt ? '↑' : '↓'} ${Math.abs(Number(trendPct))}% vs mês anterior`
           : '',
       kind: mesAtual >= mesAnt ? 'up' : 'down',
-      spark: safeSpark(dailyValues),
+      spark: safeSpark(dailyFaturamento),
       color: '#16A34A',
     },
     {
@@ -176,7 +182,7 @@ export default function DashboardPage() {
       value: String(data.os_concluidas_mes),
       delta: '',
       kind: 'up',
-      spark: safeSpark([2, 3, 2, 4, 3, 5, 4, 5, 6, 5, 7, data.os_concluidas_mes]),
+      spark: safeSpark(dailyOSCount),
       color: '#2563EB',
     },
     {
@@ -184,7 +190,7 @@ export default function DashboardPage() {
       value: fmtBR(data.ticket_medio),
       delta: `${data.os_concluidas_mes} OS finalizadas`,
       kind: 'up',
-      spark: safeSpark([7, 6, 7, 5, 6, 4, 5, 5, 4, 3, 4, 3]),
+      spark: safeSpark(dailyTicket),
       color: '#EA580C',
     },
     {
@@ -192,7 +198,9 @@ export default function DashboardPage() {
       value: `${parseFloat(data.taxa_retorno).toFixed(0)}%`,
       delta: data.top_mecanico ? `Top: ${data.top_mecanico.mecanico_nome}` : '',
       kind: 'up',
-      spark: safeSpark([4, 5, 4, 6, 5, 7, 6, 8, 7, 9, 8, 10]),
+      // 90-day rolling metric, no daily series. Leave empty so the
+      // Sparkline component renders nothing (cleaner than a fake line).
+      spark: [] as number[],
       color: '#7C3AED',
     },
   ]
@@ -266,7 +274,7 @@ export default function DashboardPage() {
               </div>
             )}
             <div className="kpi__chart">
-              <Sparkline values={k.spark} color={k.color} />
+              {k.spark.length > 0 && <Sparkline values={k.spark} color={k.color} />}
             </div>
           </div>
         ))}

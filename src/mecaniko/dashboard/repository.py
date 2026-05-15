@@ -29,6 +29,10 @@ class DashboardData:
     top_clientes: list[tuple[UUID, str, Decimal, int]]
     servicos_mes: list[tuple[str | None, int, Decimal]]
     faturamento_por_dia: list[tuple[str, Decimal]]
+    # OS pago count + average ticket per day, same 14-day window as
+    # faturamento_por_dia. Used for sparklines on the dashboard KPIs.
+    os_concluidas_por_dia: list[tuple[str, int]]
+    ticket_medio_por_dia: list[tuple[str, Decimal]]
     faturamento_por_status: dict[str, Decimal]
     total_despesas_mes: Decimal
     comissoes_mes: list[dict]
@@ -255,12 +259,13 @@ class DashboardRepository:
 
         mecanicos_ociosos = [nome for nome in all_nomes if nome not in busy_nomes]
 
-        # Q9: daily revenue — last 14 days
+        # Q9: daily revenue + OS count + ticket médio — last 14 days
         fourteen_days_ago = now - timedelta(days=13)
         q9 = await session.execute(
             select(
                 func.date(OSTable.criado_em),
                 func.coalesce(func.sum(OSTable.total), 0),
+                func.count(OSTable.id),
             )
             .where(
                 OSTable.oficina_id == oficina_id,
@@ -269,16 +274,25 @@ class DashboardRepository:
             )
             .group_by(func.date(OSTable.criado_em))
         )
-        daily_raw = {str(row[0]): Decimal(str(row[1])) for row in q9.all()}
-        faturamento_por_dia = [
-            (
-                str((now - timedelta(days=i)).date()),
-                daily_raw.get(
-                    str((now - timedelta(days=i)).date()), Decimal("0.00")
-                ),
-            )
-            for i in range(13, -1, -1)
-        ]
+        daily_total: dict[str, Decimal] = {}
+        daily_count: dict[str, int] = {}
+        for row in q9.all():
+            day = str(row[0])
+            daily_total[day] = Decimal(str(row[1]))
+            daily_count[day] = int(row[2])
+        # Backfill missing days with 0 so the sparkline has 14 consecutive
+        # points (avoids jagged x-axis when there are no OS on some days).
+        faturamento_por_dia: list[tuple[str, Decimal]] = []
+        os_concluidas_por_dia: list[tuple[str, int]] = []
+        ticket_medio_por_dia: list[tuple[str, Decimal]] = []
+        for i in range(13, -1, -1):
+            day = str((now - timedelta(days=i)).date())
+            total = daily_total.get(day, Decimal("0.00"))
+            count = daily_count.get(day, 0)
+            ticket = (total / Decimal(count)).quantize(Decimal("0.01")) if count else Decimal("0.00")
+            faturamento_por_dia.append((day, total))
+            os_concluidas_por_dia.append((day, count))
+            ticket_medio_por_dia.append((day, ticket))
 
         # Q12: total despesas this month
         from mecaniko.despesas.db import DespesaTable
@@ -369,6 +383,8 @@ class DashboardRepository:
             top_clientes=top_clientes,
             servicos_mes=servicos_mes,
             faturamento_por_dia=faturamento_por_dia,
+            os_concluidas_por_dia=os_concluidas_por_dia,
+            ticket_medio_por_dia=ticket_medio_por_dia,
             faturamento_por_status=faturamento_por_status,
             total_despesas_mes=total_despesas_mes,
             comissoes_mes=comissoes_mes,

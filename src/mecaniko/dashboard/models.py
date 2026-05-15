@@ -54,6 +54,10 @@ class DashboardResponse(BaseModel):
     top_clientes: list[TopCliente]
     servicos_mes: list[TipoServicoItem]
     faturamento_por_dia: list[tuple[str, Decimal]]
+    # Same 14-day window as faturamento_por_dia, used by the sparklines
+    # next to the OS finalizadas / Ticket médio KPIs.
+    os_concluidas_por_dia: list[tuple[str, int]]
+    ticket_medio_por_dia: list[tuple[str, Decimal]]
     faturamento_por_status: dict[str, Decimal]
     total_despesas_mes: Decimal
     comissoes_mes: list[ComissaoItem]
