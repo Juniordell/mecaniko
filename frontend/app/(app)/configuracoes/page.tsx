@@ -32,19 +32,20 @@ import { useConfirm } from '@/components/primitives/Confirm'
 import { Modal } from '@/components/primitives/Modal'
 import { useToast } from '@/components/primitives/Toast'
 
-type Section = 'oficina' | 'fiscal' | 'equipe' | 'mecanicos' | 'fornecedores' | 'integracoes' | 'conta' | 'atividade'
+type Section = 'oficina' | 'fiscal' | 'equipe' | 'fornecedores' | 'integracoes' | 'conta' | 'atividade'
 
-// Naming: "Equipe" = logins/roles/access (used to be "Usuários", which was
-// confusingly distinct from the "Equipe" tab). "Mecânicos" = the physical
-// staff list with specialty/commission used to assign OS — different from
-// Equipe because a mecânico in the assignment dropdown doesn't necessarily
-// have an app login, and a user with role=mecânico might exist without a
-// commission record yet.
+// "Equipe" is the unified team management tab: it handles user accounts
+// (login, role, password) AND, for role=mecânico users, the optional
+// especialidade + comissão fields that previously lived in a separate
+// Mecânicos tab. The backend still has two tables (usuarios + mecanicos)
+// because MecanicoSelect on OS detail reads from `mecanicos` directly —
+// the UI just creates both rows in lockstep when admin adds a mecânico
+// user. Mecânicos table data without paired users becomes invisible to
+// the UI; future cleanup can migrate especialidade+comissão onto usuarios.
 const SECTIONS: [Section, string][] = [
   ['oficina', 'Oficina'],
   ['fiscal', 'Fiscal e pagamento'],
   ['equipe', 'Equipe'],
-  ['mecanicos', 'Mecânicos'],
   ['fornecedores', 'Fornecedores'],
   ['integracoes', 'Integrações'],
   ['atividade', 'Atividade'],
@@ -480,8 +481,13 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
   )
 }
 
-// ─── Equipe tab ──────────────────────────────────────────────────────────────
-
+// ─── DEAD: old standalone Mecanicos manager ──────────────────────────────────
+// This component was the old Mecânicos tab content. After the 2026-05-15
+// merge, mecânicos data is created/edited via UsuariosTab's invite form
+// (when role=mecanico) and the dedicated section in nav is gone. Kept for
+// one cycle in case we need to restore the standalone view; remove in the
+// next cleanup pass if nothing references it.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
   const [mecanicos, setMecanicos] = useState<MecanicoResponse[]>([])
   const [loading, setLoading] = useState(true)
@@ -1617,9 +1623,17 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [role, setRole] = useState<import('@/lib/api').UserRole>('mecanico')
+  // Mecanico-only fields. Shown when role === 'mecanico'. Behind the
+  // scenes these write to the separate `mecanicos` table (which feeds
+  // MecanicoSelect on OS detail) so the dropdown stays populated.
+  const [especialidade, setEspecialidade] = useState('')
+  const [comissaoPct, setComissaoPct] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [createdKey, setCreatedKey] = useState<string | null>(null)
+  // name (lowercase) → mecanico row, so we can show comissão/especialidade
+  // inline next to mecânico users in the table.
+  const [mecByNome, setMecByNome] = useState<Record<string, MecanicoResponse>>({})
   // Admin password-reset modal — only opens when admin clicks "Definir senha"
   // on a row. Closes on success/cancel.
   const [resetTarget, setResetTarget] = useState<import('@/lib/api').UsuarioResponse | null>(null)
@@ -1633,12 +1647,18 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
   async function refresh() {
     setLoading(true)
     try {
-      const [list, members] = await Promise.all([
+      const [list, members, mecanicos] = await Promise.all([
         import('@/lib/api').then((m) => m.listarUsuarios()),
         import('@/lib/api').then((m) => m.listarMembros()),
+        getMecanicos().catch(() => [] as MecanicoResponse[]),
       ])
       setUsers(list)
       setGuests(members.filter((m) => !m.is_primary))
+      const byNome: Record<string, MecanicoResponse> = {}
+      for (const mec of mecanicos) {
+        if (mec.nome) byNome[mec.nome.trim().toLowerCase()] = mec
+      }
+      setMecByNome(byNome)
     } finally {
       setLoading(false)
     }
@@ -1683,10 +1703,34 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
         m.criarUsuario({ nome, email, senha, role }),
       )
       setCreatedKey(created.api_key)
+
+      // For mecânicos, also create the paired mecanicos row so they show
+      // up in the OS-assignment dropdown (MecanicoSelect queries the
+      // mecanicos table, not usuarios). Especialidade + comissão are
+      // optional — empty values just mean "no specialty/no commission."
+      if (role === 'mecanico') {
+        try {
+          const pct = comissaoPct.trim() ? Number(comissaoPct) : null
+          await criarMecanico({
+            nome: nome.trim(),
+            especialidade: especialidade.trim() || undefined,
+            comissao_pct: pct !== null && Number.isFinite(pct) ? pct : null,
+          })
+        } catch (mecErr: unknown) {
+          // User row already exists; surface the secondary failure but
+          // don't roll back — the admin can manage the mecanico data
+          // later if creation fails.
+          const mecMessage = mecErr instanceof Error ? mecErr.message : String(mecErr)
+          toast.error('Usuário criado, mas falha ao registrar mecânico', mecMessage)
+        }
+      }
+
       setNome('')
       setEmail('')
       setSenha('')
       setRole('mecanico')
+      setEspecialidade('')
+      setComissaoPct('')
       setShowInvite(false)
       await refresh()
     } catch (err: unknown) {
@@ -1743,8 +1787,9 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
         <div>
           <div className={SECTION_TITLE}>Equipe</div>
           <div className={SECTION_SUB}>
-            Cada pessoa com login no Mecaniko. Para mecânicos com comissão e
-            especialidade, use a aba <strong>Mecânicos</strong>.
+            Cada pessoa com login no Mecaniko. Mecânicos podem ter comissão e
+            especialidade configuradas no cadastro — eles aparecem no dropdown
+            ao atribuir uma OS.
           </div>
         </div>
         <button
@@ -1830,6 +1875,40 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
               </select>
             </div>
           </div>
+          {role === 'mecanico' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-line-soft">
+              <div>
+                <label className={LABEL}>
+                  Especialidade <span className="text-ink-7 font-normal">(opcional)</span>
+                </label>
+                <input
+                  className={INPUT}
+                  value={especialidade}
+                  onChange={(e) => setEspecialidade(e.target.value)}
+                  placeholder="Motor, freios, elétrica…"
+                />
+              </div>
+              <div>
+                <label className={LABEL}>
+                  Comissão % <span className="text-ink-7 font-normal">(opcional)</span>
+                </label>
+                <input
+                  className={INPUT}
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  max="100"
+                  step="0.5"
+                  value={comissaoPct}
+                  onChange={(e) => setComissaoPct(e.target.value)}
+                  placeholder="Ex: 15"
+                />
+                <p className="text-micro text-ink-7 mt-1">
+                  Aparece no dropdown da OS para atribuir mão de obra.
+                </p>
+              </div>
+            </div>
+          )}
           {error && <div className="text-caption text-red" role="alert" aria-live="polite">{error}</div>}
           <div className="flex justify-end">
             <button
@@ -1883,6 +1962,19 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
                       <div className="min-w-0">
                         <div className="font-semibold text-ink-12 truncate">{u.nome}</div>
                         <div className="text-micro text-ink-7 truncate md:hidden">{u.email}</div>
+                        {(() => {
+                          const mec = mecByNome[u.nome.trim().toLowerCase()]
+                          if (!mec) return null
+                          const bits: string[] = []
+                          if (mec.especialidade) bits.push(mec.especialidade)
+                          if (mec.comissao_pct !== null && mec.comissao_pct !== undefined) {
+                            bits.push(`${mec.comissao_pct}%`)
+                          }
+                          if (!bits.length) return null
+                          return (
+                            <div className="text-micro text-ink-7 truncate">{bits.join(' · ')}</div>
+                          )
+                        })()}
                       </div>
                     </div>
                   </td>
@@ -2412,15 +2504,16 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 const SECTIONS_VALID: ReadonlySet<Section> = new Set([
-  'oficina', 'fiscal', 'equipe', 'mecanicos', 'fornecedores', 'integracoes', 'conta', 'atividade',
+  'oficina', 'fiscal', 'equipe', 'fornecedores', 'integracoes', 'conta', 'atividade',
 ])
 
 function _initialSection(): Section {
   if (typeof window === 'undefined') return 'oficina'
   const tab = new URLSearchParams(window.location.search).get('tab')
-  // Backwards-compat: old `?tab=usuarios` URLs land on the new `equipe`
-  // tab so saved bookmarks / external links keep working.
-  if (tab === 'usuarios') return 'equipe'
+  // Backwards-compat: old `?tab=usuarios` and `?tab=mecanicos` URLs land
+  // on the new unified `equipe` tab so saved bookmarks / external links
+  // keep working.
+  if (tab === 'usuarios' || tab === 'mecanicos') return 'equipe'
   return (tab && SECTIONS_VALID.has(tab as Section) ? tab : 'oficina') as Section
 }
 
@@ -2475,7 +2568,6 @@ export default function ConfiguracoesPage() {
               {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} />}
               {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
               {section === 'equipe' && <UsuariosTab me={me} />}
-              {section === 'mecanicos' && <EquipeTab isAdmin={me.user_role === 'admin'} />}
               {section === 'atividade' && <AtividadeTab me={me} />}
               {section === 'fornecedores' && <FornecedoresTab />}
               {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => setSection('fiscal')} />}
