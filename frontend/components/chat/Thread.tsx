@@ -85,10 +85,13 @@ export function Thread({ clienteId, onBack }: Props) {
     }
   }
 
-  async function handleSendTemplate(templateKey: string) {
+  async function handleSendTemplate(
+    templateKey: string,
+    variables: Record<string, string>,
+  ) {
     setError(null)
     try {
-      await sendChatTemplate(clienteId!, templateKey)
+      await sendChatTemplate(clienteId!, templateKey, variables)
       await mutateChatThread(clienteId!)
       void mutateChatInbox()
     } catch (e) {

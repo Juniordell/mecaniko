@@ -1,76 +1,123 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal } from '@/components/primitives/Modal'
 import { Button } from '@/components/primitives/Button'
+
+interface TemplateVar {
+  key: string  // matches placeholder index in _MESSAGES: '1', '2', '3'…
+  label: string
+  placeholder?: string
+}
 
 interface Template {
   key: string
   label: string
-  preview: string  // example rendering with placeholder values
+  preview: string
+  vars: TemplateVar[]
 }
 
-// Mirror of _MESSAGES in src/mecaniko/whatsapp.py — kept here as display
-// metadata. The actual body is rendered server-side from variables,
-// so the preview is illustrative only.
+// Mirror of _MESSAGES in src/mecaniko/whatsapp.py. The `vars` list describes
+// each placeholder the template has, in order. Backend's _render_body
+// substitutes `{N}` from the variables map; an empty map leaves the
+// placeholder literal, which is what the customer ends up seeing in
+// WhatsApp — so we collect inputs for each var here before sending.
 const TEMPLATES: Template[] = [
   {
     key: 'os_chegada_confirmada',
     label: 'Chegada confirmada',
-    preview: 'Olá! Confirmamos a chegada do seu veículo na oficina. Em breve iniciaremos o diagnóstico. 🔧',
-  },
-  {
-    key: 'os_aprovacao_link',
-    label: 'Enviar orçamento (link de aprovação)',
-    preview: 'Seu orçamento está pronto. Acesse o link para aprovar item por item.',
+    preview: 'Olá! Confirmamos a chegada do {2} na {1}. Em breve iniciaremos o diagnóstico. 🔧',
+    vars: [
+      { key: '1', label: 'Nome da oficina', placeholder: 'Oficina do Zé' },
+      { key: '2', label: 'Veículo', placeholder: 'Fiat Uno ABC-1234' },
+    ],
   },
   {
     key: 'os_aprovacao_confirmada',
     label: 'Aprovação confirmada',
-    preview: 'Orçamento aprovado! ✅ Vamos iniciar o serviço.',
+    preview: 'Orçamento aprovado! ✅ Vamos iniciar o serviço no {1}. Total aprovado: {2}.',
+    vars: [
+      { key: '1', label: 'Veículo', placeholder: 'Fiat Uno' },
+      { key: '2', label: 'Total aprovado', placeholder: 'R$ 450,00' },
+    ],
   },
   {
     key: 'os_diagnostico_iniciado',
     label: 'Serviço iniciado',
-    preview: 'Serviço iniciado pelo mecânico. Avisaremos quando concluído. 🔧',
+    preview: 'Serviço iniciado no {1} pelo mecânico {2}. Avisaremos quando concluído. 🔧',
+    vars: [
+      { key: '1', label: 'Veículo', placeholder: 'Fiat Uno' },
+      { key: '2', label: 'Mecânico', placeholder: 'João' },
+    ],
   },
   {
     key: 'os_veiculo_pronto',
     label: 'Veículo pronto',
-    preview: 'Seu veículo está pronto! 🎉 Pode buscar quando quiser.',
+    preview: 'Seu {1} está pronto! 🎉 Total: {2}. Pode buscar quando quiser.',
+    vars: [
+      { key: '1', label: 'Veículo', placeholder: 'Fiat Uno' },
+      { key: '2', label: 'Total', placeholder: 'R$ 450,00' },
+    ],
   },
   {
     key: 'os_pagamento_confirmado',
     label: 'Pagamento confirmado',
-    preview: 'Pagamento confirmado. ✅ Obrigado pela confiança!',
+    preview: 'Pagamento de {1} confirmado. ✅ Obrigado pela confiança! Até a próxima.',
+    vars: [
+      { key: '1', label: 'Valor pago', placeholder: 'R$ 450,00' },
+    ],
   },
   {
     key: 'os_lembrete_revisao',
     label: 'Lembrete de revisão',
-    preview: 'Já faz alguns dias desde a última visita. Que tal agendar uma revisão preventiva? 🔧',
+    preview: 'Olá! Já faz {2} dias desde a última visita do seu {1}. Que tal agendar uma revisão preventiva? 🔧',
+    vars: [
+      { key: '1', label: 'Veículo', placeholder: 'Fiat Uno' },
+      { key: '2', label: 'Dias desde a última visita', placeholder: '90' },
+    ],
   },
 ]
 
 interface Props {
   open: boolean
   onClose: () => void
-  onSend: (templateKey: string) => Promise<void> | void
+  onSend: (templateKey: string, variables: Record<string, string>) => Promise<void> | void
 }
 
 export function TemplatePicker({ open, onClose, onSend }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
+  const [vars, setVars] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
 
+  // Reset transient state when the modal is reopened for a new flow.
+  useEffect(() => {
+    if (!open) {
+      setSelected(null)
+      setVars({})
+      setSending(false)
+    }
+  }, [open])
+
+  const selectedTemplate = selected ? TEMPLATES.find((t) => t.key === selected) : null
+  const requiredVars = selectedTemplate?.vars ?? []
+  const allFilled = requiredVars.every((v) => (vars[v.key] ?? '').trim().length > 0)
+
   async function confirm() {
-    if (!selected || sending) return
+    if (!selected || !allFilled || sending) return
     setSending(true)
     try {
-      await onSend(selected)
+      await onSend(selected, vars)
       setSelected(null)
+      setVars({})
       onClose()
     } finally {
       setSending(false)
     }
+  }
+
+  function selectTemplate(key: string) {
+    setSelected(key)
+    setVars({})
   }
 
   return (
@@ -78,6 +125,7 @@ export function TemplatePicker({ open, onClose, onSend }: Props) {
       open={open}
       onClose={() => {
         setSelected(null)
+        setVars({})
         onClose()
       }}
       title="Enviar template aprovado"
@@ -91,7 +139,7 @@ export function TemplatePicker({ open, onClose, onSend }: Props) {
             variant="primary"
             type="button"
             onClick={confirm}
-            disabled={!selected || sending}
+            disabled={!selected || !allFilled || sending}
             loading={sending}
           >
             Enviar
@@ -115,7 +163,7 @@ export function TemplatePicker({ open, onClose, onSend }: Props) {
               name="template"
               value={t.key}
               checked={selected === t.key}
-              onChange={() => setSelected(t.key)}
+              onChange={() => selectTemplate(t.key)}
               className="mt-0.5 cursor-pointer"
             />
             <div className="flex-1 min-w-0">
@@ -125,6 +173,26 @@ export function TemplatePicker({ open, onClose, onSend }: Props) {
           </label>
         ))}
       </div>
+
+      {selectedTemplate && requiredVars.length > 0 && (
+        <div className="mt-4 pt-4 border-t border-line-soft space-y-3">
+          <p className="text-caption font-semibold text-ink-12">
+            Preencha os valores antes de enviar:
+          </p>
+          {requiredVars.map((v) => (
+            <div key={v.key} className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-ink-12">{v.label}</label>
+              <input
+                value={vars[v.key] ?? ''}
+                onChange={(e) => setVars((prev) => ({ ...prev, [v.key]: e.target.value }))}
+                placeholder={v.placeholder}
+                className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
+                required
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </Modal>
   )
 }
