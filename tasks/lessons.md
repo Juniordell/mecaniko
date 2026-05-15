@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-14 — Design lint passes, build still breaks: trust tsc
+
+- **What went wrong:** Shipped `1db7eab` (agenda dynamic row height) — added a `useEffect` for the resize handler, but the existing `import { useState, useMemo } from 'react'` was never extended. Local design lint passed (it doesn't run tsc). Vercel build broke with `Cannot find name 'useEffect'`. Cost: a hotfix commit + brief prod outage on the build pipeline (deploy didn't ship until `8d5d5f4`).
+- **Rule:** The design lint is necessary but not sufficient. Any commit that adds a new React hook / imported symbol must also pass `tsc --noEmit` locally before push. On this slow filesystem `tsc` takes a few minutes; the cost of the check is much smaller than the cost of a hotfix-cycle round-trip + the customer-facing "deploy failed" Slack ping.
+- **Rule:** When adding a hook in a file that already imports from `react`, treat the import line as part of the change. Two seconds of editor-assisted "extend the import" saves the round-trip. Same shape as forgetting `import re` after using `re.compile` in `storage.py` (caught during the security sweep — 2026-05-11).
+- **Rule:** Hotfix commits should reference the SHA of the breaking commit in the message. `fix(agenda): import useEffect to unbreak the build (1db7eab)` lets git log / blame find the cause quickly. Don't rely on commit chronology — the next bisect won't.
+
+---
+
 ## 2026-05-14 — Chat bodies match WhatsApp conventions, not markdown standard
 
 - **What went wrong:** Templates (e.g. "*Oficina do Zé (Teste)*") used single-asterisk bold — the WhatsApp convention. The chat thread rendered the body via plain `{m.body}` so users saw literal `*Oficina do Zé (Teste)*` instead of bold. WhatsApp clients render single-asterisk bold; standard markdown uses `**bold**` (double). The team's templates rightly use the WhatsApp shape, but the in-app mirror was rendering them as Markdown text.
