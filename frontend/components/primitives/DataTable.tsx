@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 export interface Column<Row> {
@@ -16,17 +17,27 @@ interface DataTableProps<Row> {
   columns: Column<Row>[]
   rows: Row[]
   getRowKey: (row: Row) => string
-  /** Mobile (<768px) card for one row. Falls back to stacked label/value. */
+  /**
+   * Row navigation target. When set, every desktop row and mobile card
+   * is a Next `<Link>` (right/middle-click, keyboard, prefetch all work)
+   * — preferred over onRowClick for navigation.
+   */
+  getRowHref?: (row: Row) => string
+  onRowClick?: (row: Row) => void
+  /**
+   * Mobile (<768px) card body for one row. The consumer fully owns this
+   * markup (no wrapper card is added). Falls back to a stacked
+   * label/value `.card` when omitted.
+   */
   renderCard?: (row: Row) => ReactNode
   /** Shown (replacing the whole table) when `rows` is empty. */
   empty?: ReactNode
-  onRowClick?: (row: Row) => void
   className?: string
 }
 
 /**
  * Phase 1 primitive (design rewrite 2026-05-16). Desktop: a `.list`
- * grid with a `.list__row--head` header. Mobile: a card per row. Both
+ * grid with a `.list__row--head` header. Mobile: one card per row. Both
  * derive from the same `columns` so headers/cells never drift.
  *
  * Replaces the per-screen inline `gridTemplateColumns` lists the audit
@@ -37,9 +48,10 @@ export function DataTable<Row>({
   columns,
   rows,
   getRowKey,
+  getRowHref,
+  onRowClick,
   renderCard,
   empty,
-  onRowClick,
   className = '',
 }: DataTableProps<Row>) {
   if (rows.length === 0 && empty) return <>{empty}</>
@@ -47,6 +59,14 @@ export function DataTable<Row>({
   const template = columns.map((c) => c.width ?? '1fr').join(' ')
   const alignCls = (a?: Column<Row>['align']) =>
     a === 'right' ? 'text-right' : a === 'center' ? 'text-center' : ''
+  const interactive = !!(getRowHref || onRowClick)
+
+  const cells = (row: Row) =>
+    columns.map((c) => (
+      <div key={c.key} role="cell" className={alignCls(c.align)}>
+        {c.render(row)}
+      </div>
+    ))
 
   return (
     <>
@@ -63,38 +83,50 @@ export function DataTable<Row>({
             </div>
           ))}
         </div>
-        {rows.map((row) => (
-          <div
-            key={getRowKey(row)}
-            role="row"
-            className="list__row"
-            style={{
-              gridTemplateColumns: template,
-              cursor: onRowClick ? 'pointer' : undefined,
-            }}
-            onClick={onRowClick ? () => onRowClick(row) : undefined}
-          >
-            {columns.map((c) => (
-              <div key={c.key} role="cell" className={alignCls(c.align)}>
-                {c.render(row)}
-              </div>
-            ))}
-          </div>
-        ))}
+        {rows.map((row) => {
+          const style = {
+            gridTemplateColumns: template,
+            cursor: interactive ? 'pointer' : undefined,
+          }
+          if (getRowHref) {
+            return (
+              <Link
+                key={getRowKey(row)}
+                href={getRowHref(row)}
+                role="row"
+                className="list__row"
+                style={style}
+              >
+                {cells(row)}
+              </Link>
+            )
+          }
+          return (
+            <div
+              key={getRowKey(row)}
+              role="row"
+              className="list__row"
+              style={style}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+            >
+              {cells(row)}
+            </div>
+          )
+        })}
       </div>
 
       {/* Mobile cards */}
       <div className="md:hidden flex flex-col gap-2">
-        {rows.map((row) => (
-          <div
-            key={getRowKey(row)}
-            className="card card__body"
-            onClick={onRowClick ? () => onRowClick(row) : undefined}
-            style={{ cursor: onRowClick ? 'pointer' : undefined }}
-          >
-            {renderCard ? (
-              renderCard(row)
-            ) : (
+        {rows.map((row) => {
+          const key = getRowKey(row)
+          const inner = renderCard ? (
+            renderCard(row)
+          ) : (
+            <div
+              className="card card__body"
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              style={{ cursor: interactive ? 'pointer' : undefined }}
+            >
               <dl className="flex flex-col gap-1.5">
                 {columns.map((c) => (
                   <div key={c.key} className="flex justify-between gap-3">
@@ -105,9 +137,16 @@ export function DataTable<Row>({
                   </div>
                 ))}
               </dl>
-            )}
-          </div>
-        ))}
+            </div>
+          )
+          return getRowHref ? (
+            <Link key={key} href={getRowHref(row)} className="block">
+              {inner}
+            </Link>
+          ) : (
+            <div key={key}>{inner}</div>
+          )
+        })}
       </div>
     </>
   )

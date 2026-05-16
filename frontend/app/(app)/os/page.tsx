@@ -2,18 +2,28 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import type { OrdemServico, OSStatus } from '@/lib/types'
+import type { OrdemServico } from '@/lib/types'
 import { useOSList } from '@/lib/cache'
 import { OSCard } from '@/components/os/OSCard'
 import { SkeletonBoard, SkeletonList } from '@/components/primitives/Skeleton'
 import { KanbanBoard } from '@/components/os/KanbanBoard'
 import { OSDrawer } from '@/components/os/OSDrawer'
 import { OnboardingChecklist } from '@/components/onboarding/OnboardingChecklist'
-import { Icon, StatusBadge, fmtBR, fmtBRshort } from '@/components/primitives/Design'
-import { priorityFor, priorityColor } from '@/lib/os-format'
+import { Icon, StatusBadge, Avatar, fmtBR, fmtBRshort } from '@/components/primitives/Design'
+import { Segmented, SearchInput } from '@/components/primitives/Layout'
+import { DataTable, type Column } from '@/components/primitives/DataTable'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { StatusDot, type DotTone } from '@/components/primitives/StatusDot'
+import { priorityFor, type Priority } from '@/lib/os-format'
 
 const VIEW_KEY = 'mecaniko_os_view'
 type View = 'board' | 'list'
+
+const PRIORITY_DOT: Record<Priority, { tone: DotTone; label: string }> = {
+  hi: { tone: 'danger', label: 'Alta' },
+  md: { tone: 'warn', label: 'Média' },
+  lo: { tone: 'neutral', label: 'Baixa' },
+}
 
 export default function OSListPage() {
   const { data: orders = [], isLoading, error: loadError } = useOSList()
@@ -62,6 +72,92 @@ export default function OSListPage() {
   const totalSemana = concluidos.reduce((s, o) => s + Number(o.total), 0)
   const ticketMedio = ativos.length > 0 ? totalAberto / ativos.length : 0
 
+  const columns: Column<OrdemServico>[] = [
+    {
+      key: 'numero',
+      header: 'OS',
+      width: '90px',
+      render: (o) => (
+        <span className="num text-caption font-semibold text-ink-9">{o.numero}</span>
+      ),
+    },
+    {
+      key: 'cliente',
+      header: 'Cliente · veículo',
+      width: '1.4fr',
+      render: (o) => (
+        <>
+          <div className="text-body font-semibold text-ink-12">
+            {o.cliente_nome ?? '—'}
+          </div>
+          <div className="text-micro text-ink-7">
+            {[o.veiculo_marca, o.veiculo_modelo, o.veiculo_ano].filter(Boolean).join(' ')}{' '}
+            · <span className="num">{o.veiculo_placa ?? ''}</span>
+          </div>
+        </>
+      ),
+    },
+    {
+      key: 'servico',
+      header: 'Serviço',
+      width: '1.6fr',
+      render: (o) => (
+        <span className="text-caption text-ink-10">
+          <div className="font-medium">{o.descricao_estruturada ?? '—'}</div>
+          {o.tipo_servico && (
+            <div className="flex gap-1 mt-1">
+              <span className="tag tag--mute">{o.tipo_servico.replace(/_/g, ' ')}</span>
+            </div>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '130px',
+      render: (o) => <StatusBadge status={o.status} />,
+    },
+    {
+      key: 'mecanico',
+      header: 'Mecânico',
+      width: '90px',
+      render: (o) =>
+        o.mecanico_nome ? (
+          <div className="avatar-stack">
+            <Avatar name={o.mecanico_nome} size="xs" />
+          </div>
+        ) : (
+          <span className="text-ink-6">—</span>
+        ),
+    },
+    {
+      key: 'prioridade',
+      header: 'Prioridade',
+      width: '70px',
+      align: 'center',
+      render: (o) => {
+        const p = PRIORITY_DOT[priorityFor(o.status)]
+        return (
+          <StatusDot tone={p.tone} srOnlyLabel>
+            Prioridade {p.label}
+          </StatusDot>
+        )
+      },
+    },
+    {
+      key: 'valor',
+      header: 'Valor',
+      width: '100px',
+      align: 'right',
+      render: (o) => (
+        <span className="num text-body font-semibold text-ink-12">
+          {fmtBR(Number(o.total))}
+        </span>
+      ),
+    },
+  ]
+
   return (
     <div className="board-wrap">
       <OnboardingChecklist />
@@ -94,22 +190,15 @@ export default function OSListPage() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="seg">
-            <button
-              type="button"
-              className={view === 'board' ? 'is-active' : ''}
-              onClick={() => setView('board')}
-            >
-              {Icon.board(12)} Board
-            </button>
-            <button
-              type="button"
-              className={view === 'list' ? 'is-active' : ''}
-              onClick={() => setView('list')}
-            >
-              {Icon.list(12)} Lista
-            </button>
-          </div>
+          <Segmented<View>
+            label="Alternar visualização"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'board', label: <>{Icon.board(12)} Board</>, ariaLabel: 'Ver como board' },
+              { value: 'list', label: <>{Icon.list(12)} Lista</>, ariaLabel: 'Ver como lista' },
+            ]}
+          />
           <Link href="/os/novo" className="btn btn--primary btn--sm">
             {Icon.plus(12)} Nova OS
           </Link>
@@ -118,28 +207,12 @@ export default function OSListPage() {
 
       {/* TOOLBAR */}
       <div className="board-toolbar">
-        <div className="inline-flex items-center gap-2 h-7 px-2.5 bg-surface border border-line rounded-md text-caption text-ink-7 shadow-xs min-w-[200px] max-w-[360px]">
-          <span className="flex shrink-0" aria-hidden>
-            <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-              <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
-              <line
-                x1="9.2"
-                y1="9.2"
-                x2="12"
-                y2="12"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-          <input
-            type="text"
-            placeholder="Buscar OS, cliente, placa…"
+        <div className="min-w-[200px] max-w-[360px] w-full md:w-auto">
+          <SearchInput
+            label="Filtrar OS nesta tela"
+            placeholder="Filtrar OS, cliente, placa…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Buscar OS, cliente ou placa"
-            className="flex-1 min-w-0 border-0 bg-transparent outline-none text-caption text-ink-11 font-sans"
+            onChange={setSearch}
           />
         </div>
         <div className="flex-1" />
@@ -178,97 +251,31 @@ export default function OSListPage() {
 
       {!loading && !error && view === 'list' && (
         <div className="p-4 overflow-auto">
-          {filtered.length === 0 ? (
-            <div className="empty">Nenhuma OS encontrada.</div>
-          ) : (
-            <>
-              {/* Desktop list — matches design ListView (cliente, serviço+tags, status, equipe, prioridade, valor) */}
-              <div className="list hidden md:block">
-                <div
-                  className="list__row list__row--head"
-                  style={{ gridTemplateColumns: '90px 1.4fr 1.6fr 130px 90px 70px 100px' }}
-                >
-                  <span>OS</span>
-                  <span>Cliente · veículo</span>
-                  <span>Serviço</span>
-                  <span>Status</span>
-                  <span>Mecânico</span>
-                  <span className="text-center">Prioridade</span>
-                  <span className="text-right">Valor</span>
-                </div>
-                {filtered.map((o) => {
-                  const priority = priorityFor(o.status)
-                  const colorVar = priorityColor(priority)
-                  return (
-                    <Link
-                      key={o.id}
-                      href={`/os/${o.id}`}
-                      className="list__row cursor-pointer"
-                      style={{ gridTemplateColumns: '90px 1.4fr 1.6fr 130px 90px 70px 100px' }}
-                    >
-                      <span className="num text-caption font-semibold text-ink-9">
-                        {o.numero}
-                      </span>
-                      <span>
-                        <div className="text-body font-semibold text-ink-12">
-                          {o.cliente_nome ?? '—'}
-                        </div>
-                        <div className="text-micro text-ink-7">
-                          {[o.veiculo_marca, o.veiculo_modelo, o.veiculo_ano]
-                            .filter(Boolean)
-                            .join(' ')}{' '}
-                          · <span className="num">{o.veiculo_placa ?? ''}</span>
-                        </div>
-                      </span>
-                      <span className="text-caption text-ink-10">
-                        <div className="font-medium">{o.descricao_estruturada ?? '—'}</div>
-                        {o.tipo_servico && (
-                          <div className="flex gap-1 mt-1">
-                            <span className="tag tag--mute">
-                              {o.tipo_servico.replace(/_/g, ' ')}
-                            </span>
-                          </div>
-                        )}
-                      </span>
-                      <span>
-                        <StatusBadge status={o.status} />
-                      </span>
-                      <span className="text-caption text-ink-9">
-                        {o.mecanico_nome ? (
-                          <div className="avatar-stack">
-                            <div className={'avatar avatar--xs ' + (o.mecanico_nome ? 't-' + ((o.mecanico_nome.length + o.mecanico_nome.charCodeAt(0)) % 7 + 1) : 't-1')}>
-                              {o.mecanico_nome.split(' ').map((p) => p[0]).slice(0, 2).join('')}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-ink-6">—</span>
-                        )}
-                      </span>
-                      <span className="text-center">
-                        <span
-                          aria-label={`Prioridade ${priority}`}
-                          className="inline-block w-2 h-2 rounded-full"
-                          style={{ background: colorVar }}
-                        />
-                      </span>
-                      <span className="num text-body font-semibold text-ink-12 text-right">
-                        {fmtBR(Number(o.total))}
-                      </span>
+          <DataTable<OrdemServico>
+            columns={columns}
+            rows={filtered}
+            getRowKey={(o) => o.id}
+            getRowHref={(o) => `/os/${o.id}`}
+            renderCard={(o) => <OSCard os={o} />}
+            empty={
+              <EmptyState
+                icon={EmptyIcon.wrench}
+                title="Nenhuma OS encontrada"
+                description={
+                  search.trim()
+                    ? 'Nenhum resultado para esse filtro. Tente outro termo.'
+                    : 'Crie a primeira ordem de serviço pra começar o fluxo.'
+                }
+                action={
+                  search.trim() ? undefined : (
+                    <Link href="/os/novo" className="btn btn--primary btn--sm">
+                      {Icon.plus(12)} Nova OS
                     </Link>
                   )
-                })}
-              </div>
-
-              {/* Mobile cards */}
-              <div className="md:hidden flex flex-col gap-2">
-                {filtered.map((os) => (
-                  <Link key={os.id} href={`/os/${os.id}`}>
-                    <OSCard os={os} />
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
+                }
+              />
+            }
+          />
         </div>
       )}
     </div>

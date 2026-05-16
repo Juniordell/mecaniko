@@ -474,3 +474,14 @@
 - **What went wrong (lint would have gone red on existing screens):** the report's Phase 1 lint rules (`rounded-xl`, page-local `INPUT/inputCls`, raw status hex) match dozens of lines in screens not yet migrated; turning them on as hard failures would break the "lint stays green" acceptance gate immediately.
 - **Why:** a regression-blocking rule introduced before the cleanup it enforces will fail on the existing debt.
 - **How to apply:** introduce ratchet rules with a `PENDING_FILES` allow-list filtered by fixed-string match on the `path:line:` grep prefix (paths contain `(app)`/`[id]` → use `grep -vF`, not `-E`). Each rewrite phase deletes the entries for the screens it migrates, so the rule tightens automatically. Negative-test that the filter removes *real* hits (rule is a live ratchet, not a no-op).
+
+---
+
+## 2026-05-16 — Design rewrite Phase 2 (revenue workflow)
+
+- **What went wrong:** after migrating `/os/[id]` off `rounded-xl` and removing it from the lint `PENDING_FILES`, lint went red on a *code comment* that literally said "no more bespoke rounded-xl fork". The ban regex matched its own explanation.
+- **Why:** `lint-design.sh` greps `.tsx/.ts` text; it can't tell code from comments. Any banned token named literally in a comment in an enforced file is a hit.
+- **How to apply:** never write the banned literal (`rounded-xl`, `text-[Npx]`, legacy alias names, etc.) in comments/docstrings of linted files — describe it ("the old bespoke fork", "arbitrary px") instead. This also applies when documenting a removal.
+
+- **What went right (keep doing):** the OS detail rewrite is the riskiest, runtime-unverifiable change in the project. Preserving EVERY handler, state shape, status branch, child-component call, and smoke-critical string verbatim — changing only presentation containers + extracting `LineItemEditor` as pure presentation driven by the page's existing state/handlers — kept behavior provably identical by inspection. When you can't run it, make the diff reviewable: structure/classes only, logic byte-identical.
+- **How to apply:** for revenue-critical screens with no runtime check, split the phase — checkpoint the core (OS list + detail) on its own small commit before touching adjacent screens (customer detail, approval). Smaller diffs for riskier code.

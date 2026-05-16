@@ -42,9 +42,10 @@ check() {
 # This is NOT a permanent allow-list: each rewrite phase deletes the
 # entries for the screens it migrates, so the new rules below tighten
 # automatically. When this list is empty, drop check_pending.
+# Phase 2 (2026-05-16) migrated & removed: app/(app)/os/page.tsx,
+# app/(app)/os/[id]/page.tsx (now compose primitives — ratchet tightened).
 PENDING_FILES='app/(app)/pedidos/page.tsx
 app/(app)/dashboard/page.tsx
-app/(app)/os/[id]/page.tsx
 app/(app)/os/novo/page.tsx
 app/(app)/clientes/page.tsx
 app/(app)/clientes/[id]/page.tsx

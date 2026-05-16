@@ -50,11 +50,33 @@ green at every checkpoint.
 - NOTE: tsc/next build not run locally — slow-fs blocker; trust CI per
   lessons.md 2026-05-02. New TS reviewed against existing patterns.
 
-## Phase 2 — Revenue Workflow Rewrite
-- [ ] OS list (DataTable, FilterBar, StatusDot, empty state)
-- [ ] OS detail (two-column desktop workspace, LineItemEditor, ActionPanel)
-- [ ] Customer detail (CustomerProfile)
-- [ ] Public approval page
+## Phase 2 — Revenue Workflow Rewrite (in progress)
+- [x] OS list (`/os`): board/list toggle → `Segmented`, hand-rolled search
+      → `SearchInput` (relabelled "Filtrar OS nesta tela" per report),
+      desktop inline-grid + mobile + raw `.empty` → `DataTable`
+      (+`getRowHref` so rows stay real `<Link>`) + `EmptyState`, banned
+      hand-rolled avatar → `Avatar`, color-only priority → `StatusDot`
+      (srOnly label). `.board-wrap`/Kanban/Drawer/SWR/`mecaniko_os_view`
+      preserved verbatim.
+- [x] OS detail (`/os/[id]`): single `max-w-2xl` column → two-column
+      desktop workspace (`lg:grid` left content / 360px sticky right via
+      `ActionPanel`), single column on mobile. Local `inputCls` removed;
+      local `Card` rebased on `.card` (no bespoke fork); all `rounded-xl`
+      → `rounded-mk-lg/md`; add/edit forms → `LineItemEditor`
+      (FormField/FieldGrid/FormAlert); empty items → `EmptyState`.
+      EVERY handler, status branch, API call, MecanicoSelect/CotacaoPanel/
+      Foto/Voz/Lembrete/Pix/Desconto/DocumentosRow + smoke-critical
+      strings ("Nova linha", placeholders, "Salvar", "+ Adicionar item",
+      "Enviar para aprovação", "Baixar orçamento (PDF)" disabled gate)
+      preserved verbatim.
+- [x] Lint ratchet tightened: `os/page.tsx` + `os/[id]/page.tsx` removed
+      from `PENDING_FILES` (now enforced; caught a self-referential
+      comment, fixed). `bash scripts/lint-design.sh` green.
+- [ ] Customer detail (`/clientes` + `/clientes/[id]`) — CustomerProfile
+- [ ] Public approval (`/aprovacao/[token]` / AprovacaoView)
+- NOTE: revenue-core (OS list + detail) checkpointed first by design —
+  smaller reviewable diffs for the riskiest, runtime-unverifiable code.
+  Customer detail + approval are the remaining Phase 2 items.
 
 ## Phase 3 — Daily Operations
 - [ ] Agenda (CalendarGrid, CalendarSlot, AppointmentBlock)
