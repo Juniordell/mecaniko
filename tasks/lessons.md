@@ -458,3 +458,19 @@
 - **What went wrong (env blocker, recurring):** `uv run uvicorn …` never finished cold-start within ~15 min on Nelson's machine, so live e2e/screenshots could not run — same wall the report's author hit.
 - **Why:** Known slow .venv filesystem (see project memory `feedback_filesystem_timeouts`).
 - **How to apply:** Don't block a session waiting on the local stack. Ship e2e as runnable code + a documented manual-verification checklist; the acceptance criteria explicitly allow "tests OR documented manual verification". Also: git `index.lock` writes can time out here — retry staging in smaller batches with a longer Bash timeout.
+
+---
+
+## 2026-05-16 — Design rewrite Phase 1 (design-system hardening)
+
+- **What went wrong (latent a11y bug found):** `FormField` rendered `<label>` and the control as siblings with no `htmlFor`/`id`, so the label was never programmatically associated. Screen readers and `page.getByLabel` couldn't link them, despite "every field uses FormField" being the rule.
+- **Why:** the primitive looked complete but only handled layout, not association.
+- **How to apply:** `FormField` now clones a single element child to inject `id` + `aria-describedby` + `aria-invalid` and sets the label's `htmlFor`. Use `Children.toArray` (NOT `Children.only` — it throws on a lone string child). Keep the no-op fallback for ≠1 child / non-element so no existing call site regresses.
+
+- **What went wrong (would have broken `npm run test` if missed):** new primitives reference new CSS classes (`.kpi__source`, `.mk-dot*`, `.mk-action-panel`, `.kpi--link`, `.mk-pageshell__sticky`). Easy to ship the TSX without the CSS.
+- **Why:** primitives that "reuse the CSS layer" still occasionally need a small new class; the dependency is invisible until render.
+- **How to apply:** when a primitive needs new CSS, add it to `globals.css` under a dated, commented section in the SAME change, and document the primitive in `primitives/README.md`. globals.css is not linted (lint scans .tsx/.ts only), so there's no automated catch — it's on the author.
+
+- **What went wrong (lint would have gone red on existing screens):** the report's Phase 1 lint rules (`rounded-xl`, page-local `INPUT/inputCls`, raw status hex) match dozens of lines in screens not yet migrated; turning them on as hard failures would break the "lint stays green" acceptance gate immediately.
+- **Why:** a regression-blocking rule introduced before the cleanup it enforces will fail on the existing debt.
+- **How to apply:** introduce ratchet rules with a `PENDING_FILES` allow-list filtered by fixed-string match on the `path:line:` grep prefix (paths contain `(app)`/`[id]` → use `grep -vF`, not `-E`). Each rewrite phase deletes the entries for the screens it migrates, so the rule tightens automatically. Negative-test that the filter removes *real* hits (rule is a live ratchet, not a no-op).

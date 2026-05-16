@@ -1208,3 +1208,62 @@ button, a, [role="button"], input, select, textarea, label[for] {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+/* ===========================================================================
+   PHASE 1 PRIMITIVES (design rewrite 2026-05-16)
+   New classes backing components/primitives/{MetricCard,StatusDot,Layout}.
+   Everything else in those primitives reuses pre-existing classes/tokens.
+   =========================================================================== */
+
+/* MetricCard extras (rest reuses .kpi*) */
+.kpi__source {
+  margin-top: 6px; font-size: 10.5px; color: var(--ink-7);
+  letter-spacing: 0.01em;
+}
+.kpi--link {
+  display: block; width: 100%; text-align: left;
+  font: inherit; color: inherit; cursor: pointer;
+  text-decoration: none; appearance: none;
+}
+.kpi--link:hover { border-color: var(--ink-4); box-shadow: var(--shadow-sm); }
+.kpi--link:focus-visible {
+  outline: none; border-color: var(--ink-11);
+  box-shadow: 0 0 0 3px rgba(28,31,35,0.06);
+}
+
+/* StatusDot — dot is decorative, label carries meaning (WCAG 1.4.1) */
+.mk-dot { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.mk-dot__dot {
+  width: 7px; height: 7px; border-radius: var(--r-pill);
+  flex-shrink: 0; background: var(--ink-6);
+}
+.mk-dot__label {
+  font-size: 12px; color: var(--ink-9);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mk-dot--neutral  { background: var(--ink-6); }
+.mk-dot--info     { background: var(--blue); }
+.mk-dot--success  { background: var(--green); }
+.mk-dot--warn     { background: var(--accent); }
+.mk-dot--danger   { background: var(--red); }
+.mk-dot--progress { background: var(--blue); }
+.mk-dot--violet   { background: var(--violet); }
+.mk-dot--orange   { background: var(--orange); }
+
+/* PageShell mobile sticky action bar (opt-in via stickyAction prop) */
+.mk-pageshell__sticky {
+  position: sticky; bottom: 0; z-index: 20;
+  margin: 16px -16px -16px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ActionPanel — sticky rail for two-column workspaces (Phase 2) */
+.mk-action-panel {
+  display: flex; flex-direction: column; gap: 12px;
+}
+@media (min-width: 768px) {
+  .mk-action-panel { position: sticky; top: 16px; }
+}

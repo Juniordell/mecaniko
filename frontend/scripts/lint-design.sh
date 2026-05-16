@@ -38,6 +38,46 @@ check() {
   fi
 }
 
+# Files still carrying pre-rewrite patterns (design rewrite 2026-05-16).
+# This is NOT a permanent allow-list: each rewrite phase deletes the
+# entries for the screens it migrates, so the new rules below tighten
+# automatically. When this list is empty, drop check_pending.
+PENDING_FILES='app/(app)/pedidos/page.tsx
+app/(app)/dashboard/page.tsx
+app/(app)/os/[id]/page.tsx
+app/(app)/os/novo/page.tsx
+app/(app)/clientes/page.tsx
+app/(app)/clientes/[id]/page.tsx
+app/(app)/configuracoes/page.tsx
+components/auth/AuthPanel.tsx
+components/aprovacao/AprovacaoView.tsx
+components/layout/CommandSearch.tsx
+components/layout/NotificationBell.tsx
+components/os/PixModal.tsx
+components/os/CotacaoPanel.tsx'
+
+# Like check(), but also filters PENDING_FILES (fixed-string match on the
+# `path:line:` prefix grep emits — paths contain (app)/[id], so -F not -E).
+check_pending() {
+  local pattern="$1"
+  local label="$2"
+  local hits
+  hits=$(grep -rEn "$pattern" $DIRS --include="*.tsx" --include="*.ts" 2>/dev/null \
+    | grep -vE "$ALLOW" \
+    | grep -vF -f <(printf '%s\n' "$PENDING_FILES") || true)
+  if [ -n "$hits" ]; then
+    echo ""
+    echo "✗ $label"
+    echo "$hits" | head -10
+    local count
+    count=$(echo "$hits" | wc -l | tr -d ' ')
+    if [ "$count" -gt 10 ]; then echo "  … and $((count - 10)) more"; fi
+    EXIT=1
+  else
+    echo "✓ $label (pending allow-list active)"
+  fi
+}
+
 echo "Design-system lint"
 echo "=================="
 
@@ -72,6 +112,12 @@ check 'rounded-\[[0-9]+px\]' 'rounded-[Npx] arbitrary (use rounded-mk-sm/mk-md/m
 
 # Hex literals in className escapes
 check 'text-\[#[0-9A-Fa-f]{6}\]|bg-\[#[0-9A-Fa-f]{6}\]|border-\[#[0-9A-Fa-f]{6}\]' 'hex literal in className (use a token)'
+
+# --- Phase 1 rewrite rules (allow-listed on not-yet-migrated screens) ---
+# A page must compose primitives, not fork a private design system.
+check_pending 'rounded-xl([^a-z0-9-]|$)' 'rounded-xl in app (use rounded-mk-md/mk-lg or DataTable/Modal/SettingsCard)'
+check_pending 'const +(INPUT|LABEL|inputCls|INPUT_CLS|inputClass)\b' 'page-local input/label fork (use FormField + .input/.select/.textarea)'
+check_pending "\b(dot|color) *: *['\"]#[0-9A-Fa-f]{6}" 'raw status hex in JS (use StatusDot/MetricCard tones + tokens)'
 
 # Arbitrary focus ring widths — the design system uses 2/3px consistently
 # via tokens. Tailwind's ring-2 / ring-1 work for that.

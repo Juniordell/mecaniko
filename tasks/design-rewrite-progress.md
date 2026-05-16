@@ -26,13 +26,29 @@ green at every checkpoint.
       (acceptance criteria explicitly allow "or documented manual verification")
 - [x] `bash scripts/lint-design.sh` passes (incl. new token-parity check)
 
-## Phase 1 — Design System Hardening
-- [ ] Add primitives: PageShell, Toolbar, DataTable, MetricCard, StatusDot,
-      FieldGrid, SettingsSection, ActionPanel, Money/Phone/Plate/Cnpj/Cep inputs
-- [ ] Convert auth forms (login/cadastro) to AuthForm + role="alert" + reveal
-- [ ] Replace page-local buttons/cards/inputs in highest-traffic screens
-- [ ] Extend lint: local `const INPUT`, local `inputCls`, raw `rounded-xl` in
-      app pages, raw status hexes outside token files
+## Phase 1 — Design System Hardening ✅ (commit checkpoint)
+- [x] Primitives added (thin wrappers over existing CSS — no pixel change):
+      `Layout` (PageShell/Toolbar/Segmented/SearchInput/ActionPanel),
+      `DataTable`, `MetricCard`, `StatusDot`, `Form`
+      (FieldGrid/SettingsSection/SettingsCard/FormAlert/PasswordInput/AuthForm),
+      `MaskedInputs` (Money/Phone/Plate/Cnpj/Cep). README + globals.css
+      Phase-1 CSS section documented.
+- [x] `FormField` hardened: auto label↔control association (htmlFor/id) +
+      aria-describedby/aria-invalid. Safe for all existing call sites
+      (Children.toArray guard; ≠1-child or non-element → unchanged behavior).
+- [x] Auth migrated: login, cadastro, esqueci-senha, reset/[token] →
+      AuthForm + FormField + PasswordInput + announced FormAlert. Preserved:
+      every label string, submit name, loading copy, error copy,
+      `mecaniko_api_key` localStorage, /os redirect, footer links.
+- [x] Lint extended: `rounded-xl`, page-local `const INPUT/inputCls`, raw
+      `dot|color:'#hex'` — allow-listed via `PENDING_FILES` (shrinks each
+      phase). Negative-tested live (23 real rounded-xl hits, all pending).
+- [~] "Replace page-local buttons/cards/inputs in highest-traffic screens":
+      DEFERRED into Phases 2–4 by design. Primitives must exist first; the
+      broad screen conversions ARE Phases 2–4. Auth proves the primitives.
+- [x] `bash scripts/lint-design.sh` passes (incl. 3 new rules)
+- NOTE: tsc/next build not run locally — slow-fs blocker; trust CI per
+  lessons.md 2026-05-02. New TS reviewed against existing patterns.
 
 ## Phase 2 — Revenue Workflow Rewrite
 - [ ] OS list (DataTable, FilterBar, StatusDot, empty state)

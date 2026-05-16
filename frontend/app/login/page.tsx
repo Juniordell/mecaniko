@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { loginOficina } from '@/lib/api'
 import { AuthPanel } from '@/components/auth/AuthPanel'
+import { AuthForm, PasswordInput } from '@/components/primitives/Form'
+import { FormField } from '@/components/primitives/FormField'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -33,63 +35,52 @@ export default function LoginPage() {
       <AuthPanel />
 
       <div className="auth__form-wrap">
-        <div className="auth__card">
-          <h1 className="auth__title">Entrar</h1>
-          <p className="auth__sub">Bem-vindo de volta. Acesse sua oficina.</p>
+        <AuthForm
+          title="Entrar"
+          subtitle="Bem-vindo de volta. Acesse sua oficina."
+          onSubmit={handleSubmit}
+          error={error || undefined}
+          submitLabel="Entrar"
+          loadingLabel="Entrando…"
+          loading={loading}
+          footer={
+            <>
+              <p className="text-caption text-ink-7">
+                <Link href="/esqueci-senha" className="hover:text-ink-12 hover:underline">
+                  Esqueci minha senha
+                </Link>
+              </p>
+              <p className="text-body text-ink-7 mt-3">
+                Não tem conta?{' '}
+                <Link href="/cadastro" className="text-ink-12 font-semibold hover:underline">
+                  Criar conta
+                </Link>
+              </p>
+            </>
+          }
+        >
+          <FormField label="Email">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="zé@oficina.com.br"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              className="input"
+            />
+          </FormField>
 
-          <form onSubmit={handleSubmit} className="space-y-3.5">
-            <div className="field">
-              <label htmlFor="email" className="field__label">Email</label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="zé@oficina.com.br"
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                className="input"
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="senha" className="field__label">Senha</label>
-              <input
-                id="senha"
-                type="password"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="current-password"
-                className="input"
-              />
-            </div>
-
-            {error && <p className="field__error">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn btn--primary btn--lg btn--block mt-2"
-            >
-              {loading ? 'Entrando…' : 'Entrar'}
-            </button>
-          </form>
-
-          <p className="text-caption text-ink-7 mt-3 text-center">
-            <Link href="/esqueci-senha" className="hover:text-ink-12 hover:underline">
-              Esqueci minha senha
-            </Link>
-          </p>
-
-          <p className="text-body text-ink-7 mt-6 text-center">
-            Não tem conta?{' '}
-            <Link href="/cadastro" className="text-ink-12 font-semibold hover:underline">
-              Criar conta
-            </Link>
-          </p>
-        </div>
+          <FormField label="Senha">
+            <PasswordInput
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="current-password"
+            />
+          </FormField>
+        </AuthForm>
       </div>
     </div>
   )
