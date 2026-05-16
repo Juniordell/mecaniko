@@ -442,3 +442,19 @@
 
 - **What went wrong (route conflict):** Flat `app/os/` pages conflict with `app/(app)/os/` after adding the route group. Old pages must be deleted when moving into a group.
 - **Rule:** When creating an `(app)` route group, explicitly delete the old flat pages in the same step.
+
+---
+
+## 2026-05-16 — Design rewrite Phase 0 (safety rails)
+
+- **What went wrong (token drift):** `--ink-6`/`--ink-7` had three different values across `app/globals.css` (source of truth), `tailwind.config.ts` (mirror), and `primitives/README.md` (docs). Design review, Tailwind classes, and docs disagreed silently.
+- **Why:** Nothing enforced parity between the CSS `:root` variables and their Tailwind mirror; the README was hand-maintained.
+- **How to apply:** `globals.css :root` is the single source of truth. `tailwind.config.ts` mirrors it; the README mirrors it. `scripts/lint-design.sh` now has a token-parity check (portable, no gawk-only `match(,,arr)`) that fails CI on any tailwind↔globals mismatch. When changing a color/shadow token, change `globals.css` first, then mirror.
+
+- **What went wrong (vitest sweeps spec files):** Adding Playwright specs under `frontend/e2e/*.spec.ts` would have broken `npm run test` — vitest's default glob is repo-wide `**/*.{test,spec}.ts`, so it would try to import `@playwright/test` and clash with vitest globals. `tsconfig.json` `include: **/*.ts` would also type-check them and fail on the missing module.
+- **Why:** vitest and tsconfig both default to broad globs; a second test runner's files are not automatically isolated.
+- **How to apply:** When introducing a non-vitest runner, exclude its dir in BOTH places: `test.exclude: [...configDefaults.exclude, 'e2e/**']` in `vitest.config.ts`, and add the dir to `tsconfig.json` `exclude`.
+
+- **What went wrong (env blocker, recurring):** `uv run uvicorn …` never finished cold-start within ~15 min on Nelson's machine, so live e2e/screenshots could not run — same wall the report's author hit.
+- **Why:** Known slow .venv filesystem (see project memory `feedback_filesystem_timeouts`).
+- **How to apply:** Don't block a session waiting on the local stack. Ship e2e as runnable code + a documented manual-verification checklist; the acceptance criteria explicitly allow "tests OR documented manual verification". Also: git `index.lock` writes can time out here — retry staging in smaller batches with a longer Bash timeout.

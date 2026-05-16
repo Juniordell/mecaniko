@@ -90,6 +90,32 @@ check 'catch \{ /\* silent \*/ \}|catch \{ // silent \}' 'silent error catch (to
 # Lying UI hints — black hover with warm app
 check 'hover:bg-black\b' 'hover:bg-black (warm app uses hover:bg-ink-12)'
 
+# Token parity: tailwind.config.ts mirrors globals.css :root. The 2026-05-16
+# audit found ink-6/ink-7 drift across the two (and the README). globals.css
+# is the source of truth; this guards the mirror from re-drifting.
+# Portable (no gawk-only match(,,arr)); uppercases only the hex, not names.
+norm_globals() {
+  grep -oE -- '--[A-Za-z0-9_-]+:[[:space:]]*#[0-9A-Fa-f]{6}' app/globals.css \
+    | sed -E 's/^--//; s/:[[:space:]]*/ /' \
+    | awk '{print $1, toupper($2)}' | sort -u
+}
+norm_tailwind() {
+  grep -oE "'?[A-Za-z0-9_-]+'?:[[:space:]]*'#[0-9A-Fa-f]{6}'" tailwind.config.ts \
+    | tr -d "'" \
+    | sed -E 's/:[[:space:]]*/ /' \
+    | awk '{print $1, toupper($2)}' | sort -u
+}
+token_drift=$(join <(norm_globals) <(norm_tailwind) \
+  | awk '$2 != $3 { print "  " $1 ": globals " $2 " != tailwind " $3 }')
+if [ -n "$token_drift" ]; then
+  echo ""
+  echo "✗ token parity (tailwind.config.ts must mirror globals.css :root)"
+  echo "$token_drift"
+  EXIT=1
+else
+  echo "✓ token parity (tailwind ↔ globals.css)"
+fi
+
 # Re-fork detection: the dead StatusBadge under /os/ should never come back
 if [ -f components/os/StatusBadge.tsx ]; then
   echo ""

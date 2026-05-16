@@ -18,7 +18,9 @@ const config: Config = {
         'ink-9':  '#4A5159',
         'ink-8':  '#5A626A',
         'ink-7':  '#5F6470',
-        'ink-6':  '#9AA0A6',
+        // Source of truth: globals.css :root --ink-6 (#8A9099, bumped from
+        // #9AA0A6). Keep this mirror in sync — see primitives/README.md.
+        'ink-6':  '#8A9099',
         'ink-5':  '#B8BCC2',
         'ink-4':  '#D2D0CA',
         'ink-3':  '#E1DFD9',

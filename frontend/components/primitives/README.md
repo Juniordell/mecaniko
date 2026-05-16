@@ -26,10 +26,15 @@ All visual properties live in `app/globals.css :root` and are mirrored in `tailw
 /* Ink scale (warm, paper-tinted) */
 --ink-12 #1C1F23 → primary text
 --ink-9  #4A5159 → body text
---ink-7  #6B7280 → secondary text (AA-compliant 4.59:1)
---ink-6  #9AA0A6 → borders, dots only (FAILS AA for text)
+--ink-7  #5F6470 → secondary text (AA-compliant ≈5.6:1 on #FAF9F5)
+--ink-6  #8A9099 → borders, dots only (FAILS AA for text)
 --ink-3  #E1DFD9 → strong dividers
 --ink-1  #F4F2EC → subtle bg
+
+<!-- Token source of truth: app/globals.css :root. tailwind.config.ts
+     mirrors it. This table mirrors it. All three must agree — the
+     2026-05-16 audit found ink-6/ink-7 drift across all three. -->
+
 
 /* Surfaces */
 --bg         #FAF9F5 → app body
