@@ -11,6 +11,11 @@ import { useEstoque, mutateEstoque } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { fmtBR, Icon } from '@/components/primitives/Design'
+import { Toolbar } from '@/components/primitives/Layout'
+import { FieldGrid, FormAlert } from '@/components/primitives/Form'
+import { FormField } from '@/components/primitives/FormField'
+import { Button } from '@/components/primitives/Button'
+import { StockAdjuster } from '@/components/estoque/StockAdjuster'
 import { useConfirm } from '@/components/primitives/Confirm'
 import type { Peca, PecaCategoria } from '@/lib/types'
 
@@ -90,7 +95,7 @@ export default function EstoquePage() {
           <p className="page-sub">
             {pecas.length} {pecas.length === 1 ? 'peça' : 'peças'}
             {baixoCount > 0 && (
-              <span style={{ color: 'var(--orange)', marginLeft: 8, fontWeight: 600 }}>
+              <span className="text-orange ml-2 font-semibold">
                 · {baixoCount} em baixa
               </span>
             )}
@@ -108,11 +113,12 @@ export default function EstoquePage() {
       </div>
 
       {/* Filtros */}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
+      <Toolbar>
         <button
           type="button"
           onClick={() => setApenasBaixo((v) => !v)}
           className={'chip' + (apenasBaixo ? ' chip--filter' : '')}
+          aria-pressed={apenasBaixo}
         >
           {apenasBaixo ? '✓ ' : ''}Estoque baixo
           {apenasBaixo && <span className="chip__x">×</span>}
@@ -120,15 +126,15 @@ export default function EstoquePage() {
         <select
           value={categoria}
           onChange={(e) => setCategoria(e.target.value as PecaCategoria | '')}
-          className="chip"
-          style={{ paddingRight: 24, height: 28 }}
+          className="select max-w-[200px]"
+          aria-label="Filtrar por categoria"
         >
           <option value="">Todas categorias</option>
           {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
             <option key={k} value={k}>{l}</option>
           ))}
         </select>
-      </div>
+      </Toolbar>
 
       {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {error}</p>}
 
@@ -153,13 +159,9 @@ export default function EstoquePage() {
             title="Tudo abastecido"
             description="Nenhuma peça está abaixo do estoque mínimo neste momento."
             action={
-              <button
-                type="button"
-                onClick={() => setApenasBaixo(false)}
-                className="btn btn--ghost btn--sm"
-              >
+              <Button variant="ghost" size="sm" onClick={() => setApenasBaixo(false)}>
                 Ver todas as peças
-              </button>
+              </Button>
             }
           />
         ) : (
@@ -168,13 +170,13 @@ export default function EstoquePage() {
             title="Comece a controlar seu estoque"
             description="Cadastre filtros, óleos, freios e peças que você usa todo dia. A gente avisa quando o estoque ficar baixo."
             action={
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => { setEditing(null); setShowForm(true) }}
-                className="btn btn--primary btn--sm"
               >
                 {Icon.plus(12)} Cadastrar primeira peça
-              </button>
+              </Button>
             }
           />
         )
@@ -190,10 +192,10 @@ export default function EstoquePage() {
             >
               <span>Descrição · SKU · marca</span>
               <span>Categoria</span>
-              <span style={{ textAlign: 'center' }}>Qtd</span>
-              <span style={{ textAlign: 'right' }}>Custo</span>
-              <span style={{ textAlign: 'right' }}>Venda</span>
-              <span style={{ textAlign: 'right' }}>Ações</span>
+              <span className="text-center">Qtd</span>
+              <span className="text-right">Custo</span>
+              <span className="text-right">Venda</span>
+              <span className="text-right">Ações</span>
             </div>
             {pecas.map((p) => (
               <div
@@ -220,7 +222,7 @@ export default function EstoquePage() {
                     <span className="text-micro text-ink-7">—</span>
                   )}
                 </span>
-                <span style={{ textAlign: 'center' }}>
+                <span className="text-center">
                   <span
                     className={
                       'num text-section font-bold ' +
@@ -242,22 +244,15 @@ export default function EstoquePage() {
                   {p.valor_venda ? fmtBR(Number(p.valor_venda)) : '—'}
                 </span>
                 <span className="flex gap-1 justify-end">
-                  <button
-                    onClick={() => adjust(p, -1)}
-                    disabled={busyId === p.id || p.quantidade === 0}
-                    className="h-control-sm w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-mk-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
-                    title="Diminuir"
-                  >
-                    −
-                  </button>
-                  <button
-                    onClick={() => adjust(p, 1)}
-                    disabled={busyId === p.id}
-                    className="h-control-sm w-7 text-caption font-semibold border border-line bg-surface text-ink-7 rounded-mk-md hover:border-ink-12 hover:text-ink-12 transition-colors disabled:opacity-40"
-                    title="Adicionar"
-                  >
-                    +
-                  </button>
+                  <StockAdjuster
+                    quantidade={p.quantidade}
+                    minima={p.quantidade_minima}
+                    baixo={p.estoque_baixo}
+                    busy={busyId === p.id}
+                    onDec={() => adjust(p, -1)}
+                    onInc={() => adjust(p, 1)}
+                    size="sm"
+                  />
                   <button
                     onClick={() => { setEditing(p); setShowForm(true) }}
                     className="h-control-sm px-2 text-micro text-ink-7 rounded-mk-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
@@ -310,39 +305,15 @@ export default function EstoquePage() {
 
                 <div className="flex items-center gap-3 pt-2 border-t border-line-soft">
                   {/* Qty + adjust — biggest tap target */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => adjust(p, -1)}
-                      disabled={busyId === p.id || p.quantidade === 0}
-                      className="h-control-touch w-control-touch text-h2 font-semibold border border-line bg-surface text-ink-9 rounded-mk-md hover:border-ink-12 disabled:opacity-40"
-                      aria-label="Diminuir 1"
-                    >
-                      −
-                    </button>
-                    <div className="text-center min-w-[44px]">
-                      <div
-                        className={
-                          'num text-h3 font-bold ' +
-                          (p.estoque_baixo ? 'text-orange' : 'text-ink-12')
-                        }
-                      >
-                        {p.quantidade}
-                      </div>
-                      {p.quantidade_minima > 0 && (
-                        <div className="num text-meta text-ink-7 leading-none">
-                          /{p.quantidade_minima}
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => adjust(p, 1)}
-                      disabled={busyId === p.id}
-                      className="h-control-touch w-control-touch text-h2 font-semibold border border-line bg-surface text-ink-9 rounded-mk-md hover:border-ink-12 disabled:opacity-40"
-                      aria-label="Adicionar 1"
-                    >
-                      +
-                    </button>
-                  </div>
+                  <StockAdjuster
+                    quantidade={p.quantidade}
+                    minima={p.quantidade_minima}
+                    baixo={p.estoque_baixo}
+                    busy={busyId === p.id}
+                    onDec={() => adjust(p, -1)}
+                    onInc={() => adjust(p, 1)}
+                    size="touch"
+                  />
 
                   {/* Pricing — right-aligned */}
                   <div className="flex-1 text-right">
@@ -438,70 +409,75 @@ function PecaForm({
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="bg-surface border border-line rounded-lg p-4 mb-4 space-y-3"
-    >
+    <form onSubmit={submit} className="card p-4 mb-4 space-y-3">
       <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">
         {isEdit ? 'Editar peça' : 'Nova peça'}
       </p>
-      <div className="grid grid-cols-1 md:grid-cols-[2fr_120px_140px_120px] gap-3">
+
+      <FormField label="Descrição">
         <input
           autoFocus
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           placeholder="Descrição (ex: Filtro de óleo)"
-          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+          className="input"
           required
         />
-        <input
-          value={sku}
-          onChange={(e) => setSku(e.target.value)}
-          placeholder="SKU"
-          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 font-mono uppercase focus:outline-none focus:border-ink-12"
-        />
-        <input
-          value={marca}
-          onChange={(e) => setMarca(e.target.value)}
-          placeholder="Marca (Bosch, MANN…)"
-          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
-        />
-        <select
-          value={categoria}
-          onChange={(e) => setCategoria(e.target.value as PecaCategoria | '')}
-          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
-        >
-          <option value="">Categoria</option>
-          {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
-            <option key={k} value={k}>{l}</option>
-          ))}
-        </select>
-      </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      </FormField>
+
+      <FieldGrid cols={3}>
+        <FormField label="SKU" optional>
+          <input
+            value={sku}
+            onChange={(e) => setSku(e.target.value)}
+            placeholder="SKU"
+            className="input font-mono uppercase"
+          />
+        </FormField>
+        <FormField label="Marca" optional>
+          <input
+            value={marca}
+            onChange={(e) => setMarca(e.target.value)}
+            placeholder="Marca (Bosch, MANN…)"
+            className="input"
+          />
+        </FormField>
+        <FormField label="Categoria" optional>
+          <select
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value as PecaCategoria | '')}
+            className="select"
+          >
+            <option value="">Categoria</option>
+            {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
+              <option key={k} value={k}>{l}</option>
+            ))}
+          </select>
+        </FormField>
+      </FieldGrid>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4">
         {!isEdit && (
-          <div className="flex flex-col gap-1">
-            <label className="text-micro text-ink-7">Estoque inicial</label>
+          <FormField label="Estoque inicial">
             <input
               type="number"
               min="0"
               value={quantidade}
               onChange={(e) => setQuantidade(e.target.value)}
-              className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+              className="input"
             />
-          </div>
+          </FormField>
         )}
-        <div className="flex flex-col gap-1">
-          <label className="text-micro text-ink-7">Mínimo (alerta)</label>
+        <FormField label="Mínimo (alerta)">
           <input
             type="number"
             min="0"
             value={quantidadeMinima}
             onChange={(e) => setQuantidadeMinima(e.target.value)}
-            className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+            className="input"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-micro text-ink-7">Valor de compra (R$)</label>
+        </FormField>
+        <FormField label="Valor de compra (R$)">
           <input
             type="number"
             min="0"
@@ -509,11 +485,10 @@ function PecaForm({
             value={valorCompra ?? ''}
             onChange={(e) => setValorCompra(e.target.value)}
             placeholder="0,00"
-            className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+            className="input"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-micro text-ink-7">Valor de venda (R$)</label>
+        </FormField>
+        <FormField label="Valor de venda (R$)">
           <input
             type="number"
             min="0"
@@ -521,26 +496,20 @@ function PecaForm({
             value={valorVenda ?? ''}
             onChange={(e) => setValorVenda(e.target.value)}
             placeholder="0,00"
-            className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
+            className="input"
           />
-        </div>
+        </FormField>
       </div>
-      {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
+
+      {error && <FormAlert tone="error">{error}</FormAlert>}
+
       <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
-        >
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" variant="primary" loading={saving}>
           {saving ? 'Salvando…' : isEdit ? 'Salvar' : 'Adicionar'}
-        </button>
+        </Button>
       </div>
     </form>
   )

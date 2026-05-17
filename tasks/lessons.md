@@ -489,3 +489,14 @@
 - **What was non-obvious (Phase 2 cont.):** the banned hand-rolled modal pattern `fixed inset-0 z-50 bg-black/40` (NewClienteModal) is documented as a "banned alternative" in primitives/README.md but is NOT enforced by `lint-design.sh` — no rule matches it. Same for hand-rolled `<form>`/card structures.
 - **Why:** the lint catches token/class regressions, not structural primitive-bypass; a screen can be lint-green and still fork the modal/card system.
 - **How to apply:** primitive adoption (Modal/FormField/SettingsCard) is a per-screen manual audit during its rewrite phase, not something CI guarantees. When migrating a screen, grep it for `fixed inset-0`, `bg-black/`, hand-rolled `<label>`+`<input>` pairs, and replace with `Modal`/`FormField` even though lint won't flag them.
+
+---
+
+## 2026-05-17 — Design rewrite Phase 3 (daily operations)
+
+- **Judgment call (not a mistake — record the reasoning):** the report asked to extract CalendarGrid/CalendarSlot/AppointmentBlock from `/agenda`. I deferred it. `git log` showed `0482de1 fix(agenda): revert dynamic row height + remove maxWidth` had *just* landed — the calendar layout math was a freshly-fixed bug area. The file is 646 lines of unverifiable (no local runtime) calendar math, already on the design system (Modal/Button/FormField/Confirm/EmptyState), with no lint debt.
+- **Why defer:** a pure component-extraction that must keep markup/math byte-identical is highest-risk exactly where a regression was just fixed, for marginal gain. The report itself says "keep the current model" for agenda.
+- **How to apply:** before rewriting a screen, `git log -- <file>` it. If a fix/revert landed in the last few commits in the exact area the rewrite would touch, and you cannot run the app, prefer a documented deferral over re-litigating a just-closed bug. Distinguish report *directions* ("extract X") from report *hard acceptance* ("keep functionality identical / keep the model") — when they conflict on unverifiable code, acceptance wins.
+
+- **What was non-obvious:** smoke tests pin user-visible strings AND aria-labels across BOTH desktop and mobile branches. Estoque's `getByRole('button',{name:'Adicionar 1'})` resolves to the *desktop* control at the 1440 Playwright viewport (mobile branch is `md:hidden` → out of the a11y tree). When extracting a shared control (`StockAdjuster`), the aria-labels must stay identical in both size variants, and the desktop delete must keep the exact `aria-label="Apagar"` (the bare-string match the spec uses before the Confirm dialog's "Apagar").
+- **How to apply:** when extracting a primitive used in responsive-twin branches, grep the e2e spec for every `getByRole`/`getByPlaceholder`/`getByText` touching that screen and preserve those strings in *every* branch the primitive renders.

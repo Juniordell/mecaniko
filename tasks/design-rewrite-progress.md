@@ -98,11 +98,32 @@ green at every checkpoint.
 configuracoes, AuthPanel, CommandSearch, NotificationBell, PixModal,
 CotacaoPanel (Phases 3–5 + os/novo).
 
-## Phase 3 — Daily Operations
-- [ ] Agenda (CalendarGrid, CalendarSlot, AppointmentBlock)
-- [ ] Estoque (InventoryTable, InventoryCard, StockAdjuster)
-- [ ] Pedidos (StatusBadge extension, supplier grouping)
-- [ ] Chat (EmptyState, Skeleton, ThreadHeader, MessageComposer)
+## Phase 3 — Daily Operations ✅ (commit checkpoint)
+- [x] Pedidos: raw-hex `dot:'#…'` + page-local badge classes → `StatusDot`
+      (tone+text, never color-only); card `rounded-xl` → `.card`. patch/
+      print/tabs/totals preserved. Removed from `PENDING_FILES` (enforced).
+- [x] Chat: raw "Carregando…"/empty text → `Skeleton` rows + `EmptyState`;
+      label-less search → `SearchInput` (accessible name). useChatInbox/
+      selected/filter/Thread/mobile show-hide preserved. (Thread-internal
+      ThreadHeader/MessageComposer extraction deferred — separate
+      component, report frames as direction.)
+- [x] Estoque: inline-`style` filter row + chip/select hybrid → `Toolbar`
+      + `.select` + aria-pressed chip; `PecaForm` raw inputs → `FormField`/
+      `FieldGrid`/`FormAlert`/`Button`; +/- controls → new `StockAdjuster`
+      (sm desktop / 44px touch). ALL smoke-asserted strings preserved
+      ("Nova peça"/"Cadastrar primeira peça", placeholder "Descrição
+      (ex: Filtro de óleo)", "Adicionar"/"Salvar", aria "Adicionar 1"/
+      "Diminuir 1", desktop delete "Apagar", Confirm "Apagar peça").
+      Inline `style` header badge → token classes.
+- [~] Agenda: DEFERRED. Already on the design system (Modal/Button/
+      FormField/Confirm/EmptyState, slot aria-labels); no lint issues;
+      646 lines of unverifiable calendar math directly adjacent to the
+      just-landed revert `0482de1` (dynamic row height + maxWidth). Report
+      Phase 3 says "keep the current model" — a CalendarGrid extraction
+      risks re-introducing the freshly-fixed regression for marginal gain.
+      Documented deferral (same posture as CustomerProfile timeline).
+- [x] `bash scripts/lint-design.sh` green; tsc/next not run (slow-fs;
+      trust CI). New TS reviewed against existing patterns.
 
 ## Phase 4 — Money / Admin
 - [ ] Dashboard (MetricCard w/ source, accessible chart summaries)

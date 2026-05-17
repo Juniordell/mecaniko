@@ -44,10 +44,10 @@ check() {
 # automatically. When this list is empty, drop check_pending.
 # Phase 2 (2026-05-16/17) migrated & removed: app/(app)/os/page.tsx,
 # app/(app)/os/[id]/page.tsx, app/(app)/clientes/page.tsx,
-# app/(app)/clientes/[id]/page.tsx, components/aprovacao/AprovacaoView.tsx
-# (now compose primitives — ratchet tightened).
-PENDING_FILES='app/(app)/pedidos/page.tsx
-app/(app)/dashboard/page.tsx
+# app/(app)/clientes/[id]/page.tsx, components/aprovacao/AprovacaoView.tsx.
+# Phase 3 (2026-05-17) migrated & removed: app/(app)/pedidos/page.tsx
+# (StatusDot + .card — no more raw status hex / rounded-xl).
+PENDING_FILES='app/(app)/dashboard/page.tsx
 app/(app)/os/novo/page.tsx
 app/(app)/configuracoes/page.tsx
 components/auth/AuthPanel.tsx

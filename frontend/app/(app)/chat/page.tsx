@@ -4,6 +4,9 @@ import { useState } from 'react'
 import { useChatInbox } from '@/lib/cache'
 import { ConversationRow } from '@/components/chat/ConversationRow'
 import { Thread } from '@/components/chat/Thread'
+import { SearchInput } from '@/components/primitives/Layout'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { Skeleton } from '@/components/primitives/Skeleton'
 
 export default function ChatPage() {
   const { data: inbox = [], isLoading } = useChatInbox()
@@ -33,30 +36,32 @@ export default function ChatPage() {
       >
         <div className="p-3 border-b border-line">
           <h1 className="text-h3 font-bold text-ink-12 mb-2">Conversas</h1>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+          <SearchInput
+            label="Buscar conversa por cliente ou número"
             placeholder="Buscar cliente ou número"
-            className="input"
+            value={query}
+            onChange={setQuery}
           />
         </div>
 
         <div className="flex-1 overflow-y-auto">
           {isLoading && (
-            <div className="p-4 text-caption text-ink-7">Carregando…</div>
+            <div className="p-3 space-y-2" aria-busy="true" aria-label="Carregando conversas">
+              {Array.from({ length: 7 }).map((_, i) => (
+                <Skeleton key={i} height={52} rounded="md" />
+              ))}
+            </div>
           )}
           {!isLoading && filtered.length === 0 && (
-            <div className="p-6 text-center">
-              <div className="text-body text-ink-12 font-semibold">
-                {query ? 'Nada encontrado' : 'Nenhuma conversa ainda'}
-              </div>
-              <div className="text-caption text-ink-7 mt-1">
-                {query
+            <EmptyState
+              icon={EmptyIcon.inbox}
+              title={query ? 'Nada encontrado' : 'Nenhuma conversa ainda'}
+              description={
+                query
                   ? 'Tente outro termo de busca.'
-                  : 'Quando você enviar o primeiro orçamento ou o cliente responder, aparece aqui.'}
-              </div>
-            </div>
+                  : 'Quando você enviar o primeiro orçamento ou o cliente responder, aparece aqui.'
+              }
+            />
           )}
           {filtered.map((entry) => (
             <ConversationRow
