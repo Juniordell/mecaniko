@@ -500,3 +500,15 @@
 
 - **What was non-obvious:** smoke tests pin user-visible strings AND aria-labels across BOTH desktop and mobile branches. Estoque's `getByRole('button',{name:'Adicionar 1'})` resolves to the *desktop* control at the 1440 Playwright viewport (mobile branch is `md:hidden` → out of the a11y tree). When extracting a shared control (`StockAdjuster`), the aria-labels must stay identical in both size variants, and the desktop delete must keep the exact `aria-label="Apagar"` (the bare-string match the spec uses before the Confirm dialog's "Apagar").
 - **How to apply:** when extracting a primitive used in responsive-twin branches, grep the e2e spec for every `getByRole`/`getByPlaceholder`/`getByText` touching that screen and preserve those strings in *every* branch the primitive renders.
+
+---
+
+## 2026-05-17 — Design rewrite Phase 4 (money / admin)
+
+- **Judgment call (documented, not skipped):** the report asked to split `/configuracoes` (2,581 lines) into per-tab modules + wrap in SettingsSection/SettingsCard. I did only the safe slice — replaced the `INPUT`/`LABEL` className fork (65 uses) with the canonical `.input`/`.field__label` classes and the one `rounded-xl` with a token (pure className swap, zero logic) — and deferred the structural module-split.
+- **Why:** the report's own "Do Not Do" calls Configuracoes "not the revenue-critical path" and de-prioritizes it; a file-split that must keep behavior identical genuinely needs runtime verification, which isn't available here. The de-fork alone clears the lint debt and the report's primary complaint ("raw INPUT, repeated labels").
+- **How to apply:** separate a screen's *lint/fork debt* (mechanical, safe to clear blind) from its *structural redesign* (needs a runtime). Clear the debt now; defer the redesign with rationale. A className-only swap to an existing equivalent class is the lowest-risk migration and is always worth doing.
+
+- **What was non-obvious (money parsing):** Caixa's submit does `parseFloat(valor)` on a raw numeric `<input type=number>`. Swapping in the `MoneyInput` primitive (masks to "1.234,56") would make `parseFloat` return `1.234` — a silent money-corruption bug NOT caught by the smoke test (it asserts the row label, not the amount).
+- **Why:** masked-input primitives change the value *format*; any consumer that parses the raw value must change its parser in lockstep.
+- **How to apply:** before adopting `MoneyInput`/`PhoneInput`/etc. on an existing form, trace what reads the value. If a parser/`Number()`/`parseFloat` depends on the old format and you can't run the app, keep the existing input inside a `FormField` (gets the label/a11y win) and defer the mask swap. Never trade a verifiable numeric contract for cosmetics on unrunnable code.

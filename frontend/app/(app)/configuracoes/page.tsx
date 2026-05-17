@@ -52,8 +52,9 @@ const SECTIONS: [Section, string][] = [
   ['conta', 'Conta'],
 ]
 
-const INPUT = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
-const LABEL = 'text-xs font-semibold text-ink-12'
+// Design-rewrite Phase 4: the local INPUT/LABEL fork was replaced by the
+// canonical `.input` / `.field__label` design-system classes (the same
+// ones FormField emits). SECTION_TITLE kept — it's a heading, not a fork.
 const SECTION_TITLE = 'text-section font-semibold text-ink-12'
 const SECTION_SUB = 'text-caption text-ink-7 mt-0.5'
 
@@ -251,18 +252,18 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
         <p className={SECTION_SUB}>Aparecem no orçamento e nas mensagens ao cliente.</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className={LABEL}>Nome da oficina</label>
-        <input value={nome} onChange={e => setNome(e.target.value)} className={INPUT} required />
+        <label className="field__label">Nome da oficina</label>
+        <input value={nome} onChange={e => setNome(e.target.value)} className="input" required />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className={LABEL}>CNPJ</label>
+        <label className="field__label">CNPJ</label>
         <input
           value={cnpj}
           onChange={e => setCnpj(e.target.value)}
           placeholder="11.999.999/0001-00"
           inputMode="numeric"
           autoComplete="off"
-          className={INPUT}
+          className="input"
         />
       </div>
 
@@ -273,33 +274,33 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
         <p className={SECTION_SUB}>Usado em recibos, NFS-e e templates de WhatsApp.</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className={LABEL}>Logradouro e número</label>
-        <input value={endereco} onChange={e => setEndereco(e.target.value)} placeholder="Rua das Pedras, 123 — Centro" className={INPUT} />
+        <label className="field__label">Logradouro e número</label>
+        <input value={endereco} onChange={e => setEndereco(e.target.value)} placeholder="Rua das Pedras, 123 — Centro" className="input" />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-3">
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>Cidade</label>
+          <label className="field__label">Cidade</label>
           <input
             value={cidade}
             onChange={e => setCidade(e.target.value)}
             placeholder="Porto Alegre"
             autoComplete="address-level2"
-            className={INPUT}
+            className="input"
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>UF</label>
+          <label className="field__label">UF</label>
           <input
             value={estado}
             onChange={e => setEstado(e.target.value.toUpperCase().slice(0, 2))}
             placeholder="RS"
             maxLength={2}
             autoComplete="address-level1"
-            className={INPUT + ' uppercase'}
+            className="input uppercase"
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>CEP</label>
+          <label className="field__label">CEP</label>
           <input
             value={cep}
             onChange={e => setCep(e.target.value)}
@@ -307,7 +308,7 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
             maxLength={9}
             inputMode="numeric"
             autoComplete="postal-code"
-            className={INPUT}
+            className="input"
           />
         </div>
       </div>
@@ -323,26 +324,26 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
       </div>
       <div className="grid grid-cols-2 gap-3 max-w-[300px]">
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>Abre às</label>
+          <label className="field__label">Abre às</label>
           <input
             type="time"
             value={horarioInicio}
             onChange={(e) => setHorarioInicio(e.target.value)}
-            className={INPUT}
+            className="input"
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>Fecha às</label>
+          <label className="field__label">Fecha às</label>
           <input
             type="time"
             value={horarioFim}
             onChange={(e) => setHorarioFim(e.target.value)}
-            className={INPUT}
+            className="input"
           />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className={LABEL}>Dias de funcionamento</label>
+        <label className="field__label">Dias de funcionamento</label>
         <div className="inline-flex flex-wrap gap-1.5">
           {DIA_LABELS.map(([num, label]) => {
             const active = diasSet.has(num)
@@ -414,8 +415,8 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
         <p className={SECTION_SUB}>Chave Pix usada para gerar cobranças.</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className={LABEL}>Chave Pix</label>
-        <input value={pixKey} onChange={e => setPixKey(e.target.value)} placeholder="CPF, CNPJ, e-mail ou telefone" className={INPUT} />
+        <label className="field__label">Chave Pix</label>
+        <input value={pixKey} onChange={e => setPixKey(e.target.value)} placeholder="CPF, CNPJ, e-mail ou telefone" className="input" />
         <span className="text-micro text-ink-7">CPF, CNPJ, e-mail, telefone ou chave aleatória.</span>
       </div>
       <hr className="border-line-soft" />
@@ -424,8 +425,8 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
         <p className={SECTION_SUB}>Dados fiscais necessários para emitir NFS-e via Focus NFe.</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className={LABEL}>Provedor NFSe</label>
-        <select value={nfse} onChange={e => setNfse(e.target.value)} className={INPUT + ' cursor-pointer'}>
+        <label className="field__label">Provedor NFSe</label>
+        <select value={nfse} onChange={e => setNfse(e.target.value)} className="input cursor-pointer">
           {NFSE_OPTIONS.map(o => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
@@ -433,24 +434,24 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>Inscrição Municipal</label>
+          <label className="field__label">Inscrição Municipal</label>
           <input
             value={inscricao}
             onChange={e => setInscricao(e.target.value)}
             placeholder="999999"
             inputMode="numeric"
             autoComplete="off"
-            className={INPUT}
+            className="input"
           />
           <span className="text-micro text-ink-7">Número da IM emitido pela prefeitura.</span>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>Código IBGE do município</label>
+          <label className="field__label">Código IBGE do município</label>
           <input
             value={ibge}
             onChange={e => setIbge(e.target.value)}
             placeholder="4314902 (Porto Alegre)"
-            className={INPUT}
+            className="input"
             inputMode="numeric"
             autoComplete="off"
             maxLength={7}
@@ -619,15 +620,15 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
           <p className="text-body font-semibold text-ink-12">Novo mecânico</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className={LABEL}>Nome *</label>
-              <input value={newNome} onChange={e => setNewNome(e.target.value)} placeholder="Ex: João Silva" className={INPUT} required />
+              <label className="field__label">Nome *</label>
+              <input value={newNome} onChange={e => setNewNome(e.target.value)} placeholder="Ex: João Silva" className="input" required />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className={LABEL}>Especialidade</label>
-              <input value={newEsp} onChange={e => setNewEsp(e.target.value)} placeholder="Ex: Motor, Elétrica…" className={INPUT} />
+              <label className="field__label">Especialidade</label>
+              <input value={newEsp} onChange={e => setNewEsp(e.target.value)} placeholder="Ex: Motor, Elétrica…" className="input" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className={LABEL}>Comissão (%)</label>
+              <label className="field__label">Comissão (%)</label>
               <input
                 type="number"
                 min="0"
@@ -636,7 +637,7 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
                 value={newComissao}
                 onChange={e => setNewComissao(e.target.value)}
                 placeholder="30"
-                className={INPUT}
+                className="input"
               />
               <span className="text-micro text-ink-7">% da mão de obra paga ao mecânico.</span>
             </div>
@@ -656,7 +657,7 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
               {criarLogin && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className={LABEL}>Email *</label>
+                    <label className="field__label">Email *</label>
                     <input
                       type="email"
                       value={newEmail}
@@ -665,19 +666,19 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
                       inputMode="email"
                       autoComplete="email"
                       autoCapitalize="none"
-                      className={INPUT}
+                      className="input"
                       required={criarLogin}
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className={LABEL}>Senha temporária *</label>
+                    <label className="field__label">Senha temporária *</label>
                     <input
                       type="text"
                       value={newSenha}
                       onChange={e => setNewSenha(e.target.value)}
                       placeholder="Ex: troca-isso-123"
                       minLength={6}
-                      className={INPUT}
+                      className="input"
                       required={criarLogin}
                     />
                     <span className="text-micro text-ink-7">
@@ -724,8 +725,8 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
               {editId === m.id ? (
                 <div className="space-y-2">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                    <input value={editNome} onChange={e => setEditNome(e.target.value)} className={INPUT} placeholder="Nome" />
-                    <input value={editEsp} onChange={e => setEditEsp(e.target.value)} className={INPUT} placeholder="Especialidade" />
+                    <input value={editNome} onChange={e => setEditNome(e.target.value)} className="input" placeholder="Nome" />
+                    <input value={editEsp} onChange={e => setEditEsp(e.target.value)} className="input" placeholder="Especialidade" />
                     <input
                       type="number"
                       min="0"
@@ -733,7 +734,7 @@ function EquipeTab({ isAdmin }: { isAdmin: boolean }) {
                       step="0.5"
                       value={editComissao}
                       onChange={e => setEditComissao(e.target.value)}
-                      className={INPUT}
+                      className="input"
                       placeholder="Comissão %"
                     />
                   </div>
@@ -888,35 +889,35 @@ function FornecedoresTab() {
           <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">Novo fornecedor</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className={LABEL}>Nome</label>
+              <label className="field__label">Nome</label>
               <input
                 value={newNome}
                 onChange={(e) => setNewNome(e.target.value)}
                 placeholder="AutoPeças BR"
-                className={INPUT}
+                className="input"
                 autoFocus
                 required
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className={LABEL}>WhatsApp</label>
+              <label className="field__label">WhatsApp</label>
               <input
                 value={newWhatsapp}
                 onChange={(e) => setNewWhatsapp(e.target.value)}
                 placeholder="+5511999999999"
-                className={INPUT}
+                className="input"
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
               />
             </div>
             <div className="flex flex-col gap-1 md:col-span-2">
-              <label className={LABEL}>Especialidade <span className="text-ink-7 font-normal">(opcional)</span></label>
+              <label className="field__label">Especialidade <span className="text-ink-7 font-normal">(opcional)</span></label>
               <input
                 value={newEsp}
                 onChange={(e) => setNewEsp(e.target.value)}
                 placeholder="Filtros, freios, suspensão…"
-                className={INPUT}
+                className="input"
               />
             </div>
           </div>
@@ -966,19 +967,19 @@ function FornecedoresTab() {
                   <input
                     value={editing.nome}
                     onChange={(e) => setEditing({ ...editing, nome: e.target.value })}
-                    className={INPUT}
+                    className="input"
                     placeholder="Nome"
                   />
                   <input
                     value={editing.whatsapp ?? ''}
                     onChange={(e) => setEditing({ ...editing, whatsapp: e.target.value })}
-                    className={INPUT}
+                    className="input"
                     placeholder="WhatsApp"
                   />
                   <input
                     value={editing.especialidade ?? ''}
                     onChange={(e) => setEditing({ ...editing, especialidade: e.target.value })}
-                    className={INPUT}
+                    className="input"
                     placeholder="Especialidade"
                   />
                   <div className="flex justify-end gap-2">
@@ -1064,7 +1065,7 @@ function IntegrationCard({
   const isMuted = status === 'soon'
   return (
     <div
-      className={`bg-surface border border-line rounded-xl p-4 ${
+      className={`bg-surface border border-line rounded-mk-lg p-4 ${
         isMuted ? 'opacity-70' : ''
       }`}
     >
@@ -1153,7 +1154,7 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
           onChange={(e) => setTelefone(e.target.value)}
           inputMode="tel"
           autoComplete="tel"
-          className={INPUT + ' flex-1'}
+          className="input flex-1"
         />
         <button
           onClick={send}
@@ -1539,7 +1540,7 @@ function ContaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficina
           <p className={SECTION_SUB}>Usado para login na plataforma.</p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>E-mail</label>
+          <label className="field__label">E-mail</label>
           <input
             type="email"
             value={email}
@@ -1547,7 +1548,7 @@ function ContaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficina
             inputMode="email"
             autoComplete="email"
             autoCapitalize="none"
-            className={INPUT}
+            className="input"
             required
           />
         </div>
@@ -1563,37 +1564,37 @@ function ContaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficina
           <p className={SECTION_SUB}>Mínimo de 8 caracteres.</p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className={LABEL}>Senha atual</label>
+          <label className="field__label">Senha atual</label>
           <input
             type="password"
             value={senhaAtual}
             onChange={e => setSenhaAtual(e.target.value)}
             autoComplete="current-password"
-            className={INPUT}
+            className="input"
             required
           />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className={LABEL}>Nova senha</label>
+            <label className="field__label">Nova senha</label>
             <input
               type="password"
               value={novaSenha}
               onChange={e => setNovaSenha(e.target.value)}
               autoComplete="new-password"
-              className={INPUT}
+              className="input"
               required
               minLength={8}
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className={LABEL}>Confirmar nova senha</label>
+            <label className="field__label">Confirmar nova senha</label>
             <input
               type="password"
               value={confirmar}
               onChange={e => setConfirmar(e.target.value)}
               autoComplete="new-password"
-              className={INPUT}
+              className="input"
               required
             />
           </div>
@@ -1828,9 +1829,9 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className={LABEL}>Nome</label>
+              <label className="field__label">Nome</label>
               <input
-                className={INPUT}
+                className="input"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 required
@@ -1838,9 +1839,9 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
               />
             </div>
             <div>
-              <label className={LABEL}>Email</label>
+              <label className="field__label">Email</label>
               <input
-                className={INPUT}
+                className="input"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -1851,9 +1852,9 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
               />
             </div>
             <div>
-              <label className={LABEL}>Senha temporária</label>
+              <label className="field__label">Senha temporária</label>
               <input
-                className={INPUT}
+                className="input"
                 type="text"
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
@@ -1862,9 +1863,9 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
               />
             </div>
             <div>
-              <label className={LABEL}>Papel</label>
+              <label className="field__label">Papel</label>
               <select
-                className={INPUT}
+                className="input"
                 value={role}
                 onChange={(e) => setRole(e.target.value as import('@/lib/api').UserRole)}
               >
@@ -1878,22 +1879,22 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
           {role === 'mecanico' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-line-soft">
               <div>
-                <label className={LABEL}>
+                <label className="field__label">
                   Especialidade <span className="text-ink-7 font-normal">(opcional)</span>
                 </label>
                 <input
-                  className={INPUT}
+                  className="input"
                   value={especialidade}
                   onChange={(e) => setEspecialidade(e.target.value)}
                   placeholder="Motor, freios, elétrica…"
                 />
               </div>
               <div>
-                <label className={LABEL}>
+                <label className="field__label">
                   Comissão % <span className="text-ink-7 font-normal">(opcional)</span>
                 </label>
                 <input
-                  className={INPUT}
+                  className="input"
                   type="number"
                   inputMode="decimal"
                   min="0"

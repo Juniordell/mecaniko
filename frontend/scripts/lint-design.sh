@@ -45,11 +45,12 @@ check() {
 # Phase 2 (2026-05-16/17) migrated & removed: app/(app)/os/page.tsx,
 # app/(app)/os/[id]/page.tsx, app/(app)/clientes/page.tsx,
 # app/(app)/clientes/[id]/page.tsx, components/aprovacao/AprovacaoView.tsx.
-# Phase 3 (2026-05-17) migrated & removed: app/(app)/pedidos/page.tsx
-# (StatusDot + .card — no more raw status hex / rounded-xl).
-PENDING_FILES='app/(app)/dashboard/page.tsx
-app/(app)/os/novo/page.tsx
-app/(app)/configuracoes/page.tsx
+# Phase 3 (2026-05-17) migrated & removed: app/(app)/pedidos/page.tsx.
+# Phase 4 (2026-05-17) migrated & removed: app/(app)/dashboard/page.tsx
+# (MetricCard/StatusDot — token sparkline colors, no raw hex),
+# app/(app)/configuracoes/page.tsx (INPUT/LABEL fork → .input/
+# .field__label, rounded-xl → token).
+PENDING_FILES='app/(app)/os/novo/page.tsx
 components/auth/AuthPanel.tsx
 components/layout/CommandSearch.tsx
 components/layout/NotificationBell.tsx

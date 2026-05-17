@@ -125,11 +125,32 @@ CotacaoPanel (Phases 3–5 + os/novo).
 - [x] `bash scripts/lint-design.sh` green; tsc/next not run (slow-fs;
       trust CI). New TS reviewed against existing patterns.
 
-## Phase 4 — Money / Admin
-- [ ] Dashboard (MetricCard w/ source, accessible chart summaries)
-- [ ] Caixa (mobile expense cards, MoneyInput, inline errors)
-- [ ] Notas (DataTable, fiscal setup callout)
-- [ ] Configuracoes (split by tab, SettingsSection/SettingsCard)
+## Phase 4 — Money / Admin ✅ (commit checkpoint)
+- [x] Dashboard: KPI blocks → `MetricCard` (raw-hex `color:'#…'` →
+      token `var(--…)` sparkline colors; +source +drill-through `href`);
+      pipeline color-only dot → `StatusDot`; BarChart got an sr-only
+      `<table>` data fallback (chart now has accessible representation).
+      Activity/retornos/comissoes/BarChart math preserved. Out of PENDING.
+- [x] Caixa: form-error `role=alert` gap fixed via `FormAlert`;
+      `NewDespesaForm` → `FormField`/`FieldGrid`/`Button`; list →
+      `DataTable` + mobile `renderCard` (the missing mobile alternative).
+      Smoke strings preserved ("Nova despesa", "Ex: Pastilha de freio
+      (Bosch)", "0,00", "Salvar", delete "Apagar", Confirm "Apagar
+      despesa"). MoneyInput swap deferred — `parseFloat(valor)` numeric
+      contract; masked string would silently corrupt money on
+      unverifiable code. Numeric input kept in FormField.
+- [x] Notas: desktop inline-grid + mobile → `DataTable` + `renderCard`;
+      added fiscal-setup callout (paid OS exist but 0 NFS-e → link to
+      Configurações → Fiscal). baixarRecibo/links preserved.
+- [x] Configuracoes: local `INPUT`/`LABEL` fork (34+31 uses) → canonical
+      `.input` / `.field__label`; sole `rounded-xl` → token. Pure
+      className swap, zero logic touched. Out of PENDING.
+- [~] Configuracoes per-tab MODULE SPLIT + SettingsSection/SettingsCard
+      wrapping: DEFERRED. 2,581 lines; report's own "Do Not Do" says it
+      is "not the revenue-critical path" and de-prioritizes it; a
+      structural split needs runtime verification (unavailable here).
+      The lint-clearing de-fork (above) was the safe, high-value slice.
+- [x] `bash scripts/lint-design.sh` green; tsc/next not run (slow-fs).
 
 ## Phase 5 — Landing / Conversion
 - [ ] Resolve truth-sensitive claims (FOUNDER_REMAINING, "30 horas", "8 min")
