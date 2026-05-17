@@ -1,20 +1,21 @@
 'use client'
 
 import { useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { updateCliente, criarVeiculo } from '@/lib/api'
 import { useCliente, useOSList, mutateOSList } from '@/lib/cache'
 import { Skeleton } from '@/components/primitives/Skeleton'
 import { Avatar, fmtPhone, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
+import { SettingsCard, FieldGrid, FormAlert } from '@/components/primitives/Form'
+import { FormField } from '@/components/primitives/FormField'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { Button } from '@/components/primitives/Button'
 import { useToast } from '@/components/primitives/Toast'
 import type { ClienteDetalhe, OrdemServico } from '@/lib/types'
 
-const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
-
 export default function ClienteDetailPage() {
   const params = useParams()
-  const router = useRouter()
   const id = params.id as string
   const toast = useToast()
 
@@ -35,56 +36,58 @@ export default function ClienteDetailPage() {
   }
 
   if (loading) return (
-    <div className="p-4 md:p-7 max-w-2xl space-y-6">
-      <div className="flex items-center gap-4">
-        <Skeleton height={48} width={48} rounded="pill" />
-        <div className="flex-1">
-          <Skeleton height={20} width="60%" />
-          <div className="h-2" />
-          <Skeleton height={12} width="40%" />
+    <div className="content">
+      <div className="max-w-2xl mx-auto space-y-6">
+        <div className="flex items-center gap-4">
+          <Skeleton height={48} width={48} rounded="pill" />
+          <div className="flex-1">
+            <Skeleton height={20} width="60%" />
+            <div className="h-2" />
+            <Skeleton height={12} width="40%" />
+          </div>
         </div>
+        <Skeleton height={120} rounded="lg" />
+        <Skeleton height={180} rounded="lg" />
       </div>
-      <Skeleton height={120} rounded="lg" />
-      <Skeleton height={180} rounded="lg" />
     </div>
   )
   if (error) return <div className="p-8 text-sm text-red">Erro: {error}</div>
   if (!cliente) return null
 
   return (
-    <div className="p-4 md:p-7 max-w-2xl space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Avatar name={cliente.nome} size="xl" />
-        <div>
-          <h1 className="text-h1 font-bold text-ink-12 tracking-tight">{cliente.nome}</h1>
-          <p className="text-body text-ink-7 font-mono">{fmtPhone(cliente.telefone)}</p>
-        </div>
-      </div>
-
-      {/* Dados */}
-      <div className="bg-surface border border-line rounded-lg p-6">
-        <div className="text-section font-semibold text-ink-12 mb-4">Dados do cliente</div>
-        <div className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Nome</label>
-            <input className={inputCls} defaultValue={cliente.nome} onBlur={(e) => handleBlur('nome', e.target.value)} />
+    <div className="content">
+      <div className="max-w-2xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-4">
+          <Avatar name={cliente.nome} size="xl" />
+          <div>
+            <h1 className="text-h1 font-bold text-ink-12 tracking-tight">{cliente.nome}</h1>
+            <p className="text-body text-ink-7 font-mono">{fmtPhone(cliente.telefone)}</p>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Telefone</label>
+        </div>
+
+        {/* Dados */}
+        <SettingsCard title="Dados do cliente">
+          <FormField label="Nome">
             <input
-              className={inputCls}
+              className="input"
+              defaultValue={cliente.nome}
+              onBlur={(e) => handleBlur('nome', e.target.value)}
+            />
+          </FormField>
+          <FormField label="Telefone">
+            <input
+              className="input"
               defaultValue={cliente.telefone}
               onBlur={(e) => handleBlur('telefone', e.target.value)}
               type="tel"
               inputMode="tel"
               autoComplete="tel-national"
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Email</label>
+          </FormField>
+          <FormField label="Email">
             <input
-              className={inputCls}
+              className="input"
               defaultValue={cliente.email ?? ''}
               onBlur={(e) => handleBlur('email', e.target.value)}
               placeholder="—"
@@ -93,24 +96,24 @@ export default function ClienteDetailPage() {
               autoComplete="email"
               autoCapitalize="none"
             />
-          </div>
-        </div>
-      </div>
+          </FormField>
+        </SettingsCard>
 
-      {/* Veículos */}
-      <VeiculosCard
-        cliente={cliente}
-        allOs={allOs}
-        onAdded={(v) => {
-          // Optimistic update + revalidate from server. mutateOSList ensures
-          // any other page watching the OS list refreshes too.
-          void mutateThis({
-            ...cliente,
-            veiculos: [...cliente.veiculos, { ...v, total_os: 0, ultima_visita: null }],
-          }, { revalidate: true })
-          void mutateOSList()
-        }}
-      />
+        {/* Veículos */}
+        <VeiculosCard
+          cliente={cliente}
+          allOs={allOs}
+          onAdded={(v) => {
+            // Optimistic update + revalidate from server. mutateOSList ensures
+            // any other page watching the OS list refreshes too.
+            void mutateThis({
+              ...cliente,
+              veiculos: [...cliente.veiculos, { ...v, total_os: 0, ultima_visita: null }],
+            }, { revalidate: true })
+            void mutateOSList()
+          }}
+        />
+      </div>
     </div>
   )
 }
@@ -127,18 +130,19 @@ function VeiculosCard({
   const [showForm, setShowForm] = useState(false)
   const [openVeiculoId, setOpenVeiculoId] = useState<string | null>(null)
   return (
-    <div className="bg-surface border border-line rounded-lg p-6">
-      <div className="flex items-center justify-between mb-4">
-        <div className="text-section font-semibold text-ink-12">Veículos</div>
-        {!showForm && (
+    <SettingsCard
+      title="Veículos"
+      action={
+        !showForm ? (
           <button
             onClick={() => setShowForm(true)}
             className="text-caption font-medium text-blue hover:text-blue-deep"
           >
             + Veículo
           </button>
-        )}
-      </div>
+        ) : undefined
+      }
+    >
       <div className="space-y-2.5">
         {cliente.veiculos.map((v) => {
           const isOpen = openVeiculoId === v.id
@@ -146,7 +150,7 @@ function VeiculosCard({
             .filter((o) => o.veiculo_id === v.id)
             .sort((a, b) => (b.criado_em > a.criado_em ? 1 : -1))
           return (
-            <div key={v.id} className="bg-surface-2 border border-line-soft rounded-md overflow-hidden">
+            <div key={v.id} className="bg-surface-2 border border-line-soft rounded-mk-md overflow-hidden">
               <button
                 type="button"
                 onClick={() => setOpenVeiculoId(isOpen ? null : v.id)}
@@ -183,7 +187,7 @@ function VeiculosCard({
           )
         })}
         {cliente.veiculos.length === 0 && !showForm && (
-          <p className="text-body text-ink-7 text-center py-4">Nenhum veículo.</p>
+          <EmptyState inline icon={EmptyIcon.truck} title="Nenhum veículo" />
         )}
 
         {showForm && (
@@ -197,7 +201,7 @@ function VeiculosCard({
           />
         )}
       </div>
-    </div>
+    </SettingsCard>
   )
 }
 
@@ -232,7 +236,7 @@ function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
   return (
     <div className="px-4 pb-4 pt-1 space-y-3">
       {warrantyActive.length > 0 && (
-        <div className="rounded-md bg-green-soft border border-green/20 px-3 py-2">
+        <div className="rounded-mk-md bg-green-soft border border-green/20 px-3 py-2">
           <p className="text-meta font-semibold uppercase tracking-widest text-green-deep mb-1.5">
             Garantia ativa
           </p>
@@ -251,7 +255,7 @@ function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
           <Link
             key={o.id}
             href={`/os/${o.id}`}
-            className="block bg-surface border border-line-soft rounded-md p-3 hover:border-line transition-colors"
+            className="block bg-surface border border-line-soft rounded-mk-md p-3 hover:border-line transition-colors"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-micro font-semibold text-ink-9">{o.numero}</span>
@@ -314,67 +318,69 @@ function NewVeiculoForm({
   return (
     <form
       onSubmit={submit}
-      className="bg-surface-2 border border-line rounded-md p-4 space-y-3"
+      className="bg-surface-2 border border-line rounded-mk-md p-4 space-y-3"
     >
       <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">Novo veículo</p>
-      <div className="grid grid-cols-2 gap-2">
-        <input
-          value={placa}
-          onChange={(e) => setPlaca(e.target.value)}
-          placeholder="ABC-1234"
-          className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 font-mono uppercase tracking-wider"
-          required
-          autoComplete="off"
-          autoCapitalize="characters"
-          aria-label="Placa do veículo"
-        />
-        <input
-          value={ano}
-          onChange={(e) => setAno(Number(e.target.value) || ano)}
-          type="number"
-          min="1950"
-          max="2030"
-          placeholder="Ano"
-          className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
-          required
-        />
-        <input
-          value={marca}
-          onChange={(e) => setMarca(e.target.value)}
-          placeholder="Marca"
-          className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
-          required
-        />
-        <input
-          value={modelo}
-          onChange={(e) => setModelo(e.target.value)}
-          placeholder="Modelo"
-          className="h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
-          required
-        />
+      <FieldGrid cols={2}>
+        <FormField label="Placa">
+          <input
+            value={placa}
+            onChange={(e) => setPlaca(e.target.value)}
+            placeholder="ABC-1234"
+            className="input font-mono uppercase tracking-wider"
+            required
+            autoComplete="off"
+            autoCapitalize="characters"
+            aria-label="Placa do veículo"
+          />
+        </FormField>
+        <FormField label="Ano">
+          <input
+            value={ano}
+            onChange={(e) => setAno(Number(e.target.value) || ano)}
+            type="number"
+            min="1950"
+            max="2030"
+            placeholder="Ano"
+            className="input"
+            required
+          />
+        </FormField>
+        <FormField label="Marca">
+          <input
+            value={marca}
+            onChange={(e) => setMarca(e.target.value)}
+            placeholder="Marca"
+            className="input"
+            required
+          />
+        </FormField>
+        <FormField label="Modelo">
+          <input
+            value={modelo}
+            onChange={(e) => setModelo(e.target.value)}
+            placeholder="Modelo"
+            className="input"
+            required
+          />
+        </FormField>
+      </FieldGrid>
+      <FormField label="Cor" optional>
         <input
           value={cor}
           onChange={(e) => setCor(e.target.value)}
           placeholder="Cor (opcional)"
-          className="col-span-2 h-control-lg px-2.5 bg-surface border border-line rounded-md text-sm text-ink-12"
+          className="input"
         />
-      </div>
-      {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
+      </FormField>
+      {error && <FormAlert tone="error">{error}</FormAlert>}
       <div className="flex gap-2 justify-end">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="h-control-touch md:h-control px-3 text-caption text-ink-7 hover:text-ink-12"
-        >
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className="h-control-touch md:h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" variant="primary" loading={saving}>
           {saving ? 'Salvando…' : 'Salvar'}
-        </button>
+        </Button>
       </div>
     </form>
   )

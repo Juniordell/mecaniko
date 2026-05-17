@@ -72,11 +72,31 @@ green at every checkpoint.
 - [x] Lint ratchet tightened: `os/page.tsx` + `os/[id]/page.tsx` removed
       from `PENDING_FILES` (now enforced; caught a self-referential
       comment, fixed). `bash scripts/lint-design.sh` green.
-- [ ] Customer detail (`/clientes` + `/clientes/[id]`) — CustomerProfile
-- [ ] Public approval (`/aprovacao/[token]` / AprovacaoView)
-- NOTE: revenue-core (OS list + detail) checkpointed first by design —
-  smaller reviewable diffs for the riskiest, runtime-unverifiable code.
-  Customer detail + approval are the remaining Phase 2 items.
+- [x] Customer list (`/clientes`): inline-grid list + mobile + raw
+      `.empty` → `DataTable` + `EmptyState`; hand-rolled
+      `fixed inset-0 bg-black/40` NewClienteModal → `Modal` primitive +
+      `FormField` + `FormAlert` + `Button` (kills banned modal + rounded-xl
+      + raw label/inputs). Tabs/SWR/loading states preserved.
+- [x] Customer detail (`/clientes/[id]`): local `inputCls` removed;
+      Dados + Veículos panels → `SettingsCard`; all forms → `FormField`/
+      `FieldGrid`/`FormAlert`/`Button`; empty veículos → `EmptyState`;
+      `rounded-md`→`rounded-mk-md`. Uncontrolled defaultValue+onBlur
+      autosave, accordion, warranty calc, SWR mutate preserved verbatim.
+- [x] Public approval (`AprovacaoView`): all `rounded-xl` → tokens;
+      off-palette Tailwind colors (gray-50, green-500/600/700,
+      red-600) → design tokens; signature field → `FormField` + `.input`,
+      error → `FormAlert`. Item-selection state, total calc,
+      submitAprovacao, PDF link, done/error states preserved verbatim.
+- [x] Lint ratchet tightened again: clientes/page, clientes/[id],
+      AprovacaoView removed from `PENDING_FILES` (now enforced).
+- NOTE: revenue-core checkpointed separately first (smaller reviewable
+  diffs for the riskiest code). CustomerProfile relationship-timeline
+  redesign deferred — report frames it as direction; acceptance is
+  "keep functionality identical", honored here.
+
+**Phase 2 complete.** Remaining PENDING: pedidos, dashboard, os/novo,
+configuracoes, AuthPanel, CommandSearch, NotificationBell, PixModal,
+CotacaoPanel (Phases 3–5 + os/novo).
 
 ## Phase 3 — Daily Operations
 - [ ] Agenda (CalendarGrid, CalendarSlot, AppointmentBlock)

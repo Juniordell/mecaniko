@@ -485,3 +485,7 @@
 
 - **What went right (keep doing):** the OS detail rewrite is the riskiest, runtime-unverifiable change in the project. Preserving EVERY handler, state shape, status branch, child-component call, and smoke-critical string verbatim — changing only presentation containers + extracting `LineItemEditor` as pure presentation driven by the page's existing state/handlers — kept behavior provably identical by inspection. When you can't run it, make the diff reviewable: structure/classes only, logic byte-identical.
 - **How to apply:** for revenue-critical screens with no runtime check, split the phase — checkpoint the core (OS list + detail) on its own small commit before touching adjacent screens (customer detail, approval). Smaller diffs for riskier code.
+
+- **What was non-obvious (Phase 2 cont.):** the banned hand-rolled modal pattern `fixed inset-0 z-50 bg-black/40` (NewClienteModal) is documented as a "banned alternative" in primitives/README.md but is NOT enforced by `lint-design.sh` — no rule matches it. Same for hand-rolled `<form>`/card structures.
+- **Why:** the lint catches token/class regressions, not structural primitive-bypass; a screen can be lint-green and still fork the modal/card system.
+- **How to apply:** primitive adoption (Modal/FormField/SettingsCard) is a per-screen manual audit during its rewrite phase, not something CI guarantees. When migrating a screen, grep it for `fixed inset-0`, `bg-black/`, hand-rolled `<label>`+`<input>` pairs, and replace with `Modal`/`FormField` even though lint won't flag them.

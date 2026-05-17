@@ -1,11 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { getClientes, getClientesRetorno, criarCliente, downloadClientesCSV } from '@/lib/api'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { LoadingDots } from '@/components/primitives/Spinner'
-import { Avatar, Icon, fmtBR, fmtBRshort, fmtPhone } from '@/components/primitives/Design'
+import { Avatar, Icon, fmtBRshort, fmtPhone } from '@/components/primitives/Design'
+import { DataTable, type Column } from '@/components/primitives/DataTable'
+import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { Modal } from '@/components/primitives/Modal'
+import { FormField } from '@/components/primitives/FormField'
+import { FormAlert } from '@/components/primitives/Form'
+import { Button } from '@/components/primitives/Button'
 import { useToast } from '@/components/primitives/Toast'
 import type { ClienteListItem } from '@/lib/types'
 
@@ -41,6 +46,65 @@ export default function ClientesPage() {
   }, [tab])
 
   const ltvTotal = clientes.reduce((s, c) => s + Number(c.total_gasto), 0)
+
+  const columns: Column<ClienteListItem>[] = [
+    { key: 'avatar', header: '', width: '40px', render: (c) => <Avatar name={c.nome} size="sm" /> },
+    {
+      key: 'nome',
+      header: 'Nome',
+      width: '1.2fr',
+      render: (c) => (
+        <span>
+          <div className="text-body font-semibold text-ink-12">{c.nome}</div>
+          {tab === 'retorno' && <span className="tag tag--amber mt-1">Retorno em atraso</span>}
+          {tab === 'novos' && <span className="tag tag--green mt-1">Cliente novo</span>}
+        </span>
+      ),
+    },
+    {
+      key: 'whatsapp',
+      header: 'WhatsApp',
+      width: '1fr',
+      render: (c) => <span className="num text-caption text-ink-9">{fmtPhone(c.telefone)}</span>,
+    },
+    {
+      key: 'veiculos',
+      header: 'Veículos',
+      width: '70px',
+      align: 'center',
+      render: (c) => (
+        <span className="num text-caption text-ink-9">{c.total_veiculos ?? '—'}</span>
+      ),
+    },
+    {
+      key: 'os',
+      header: 'OS',
+      width: '70px',
+      align: 'center',
+      render: (c) => <span className="num text-caption text-ink-9">{c.total_os}</span>,
+    },
+    {
+      key: 'ultima',
+      header: 'Última visita',
+      width: '1fr',
+      render: (c) => (
+        <span className={`text-caption ${tab === 'retorno' ? 'text-orange' : 'text-ink-7'}`}>
+          {c.ultima_visita ?? '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'ltv',
+      header: 'LTV',
+      width: '110px',
+      align: 'right',
+      render: (c) => (
+        <span className="num text-body font-semibold text-ink-12">
+          {fmtBRshort(Number(c.total_gasto))}
+        </span>
+      ),
+    },
+  ]
 
   return (
     <div className="content">
@@ -134,102 +198,47 @@ export default function ClientesPage() {
         </p>
       )}
 
-      {initialized && !loading && !error && clientes.length === 0 && (
-        <div className="empty">Nenhum cliente.</div>
-      )}
-
-      {/* Desktop list */}
-      {clientes.length > 0 && (
+      {initialized && !loading && !error && (
         <div
-          className={`list hidden md:block transition-opacity duration-150 ${
-            loading ? 'opacity-50' : 'opacity-100'
-          }`}
+          className={`transition-opacity duration-150 ${loading ? 'opacity-50' : 'opacity-100'}`}
         >
-          <div
-            className="list__row list__row--head"
-            style={{ gridTemplateColumns: '40px 1.2fr 1fr 70px 70px 1fr 110px' }}
-          >
-            <span></span>
-            <span>Nome</span>
-            <span>WhatsApp</span>
-            <span className="text-center">Veículos</span>
-            <span className="text-center">OS</span>
-            <span>Última visita</span>
-            <span className="text-right">LTV</span>
-          </div>
-          {clientes.map((c) => {
-            return (
-              <Link
-                key={c.id}
-                href={`/clientes/${c.id}`}
-                className="list__row cursor-pointer"
-                style={{ gridTemplateColumns: '40px 1.2fr 1fr 70px 70px 1fr 110px' }}
-              >
-                <Avatar name={c.nome} size="sm" />
-                <span>
-                  <div className="text-body font-semibold text-ink-12">
-                    {c.nome}
+          <DataTable<ClienteListItem>
+            columns={columns}
+            rows={clientes}
+            getRowKey={(c) => c.id}
+            getRowHref={(c) => `/clientes/${c.id}`}
+            renderCard={(c) => (
+              <div className="card p-3.5 flex items-center gap-3">
+                <Avatar name={c.nome} size="md" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-body font-semibold text-ink-12">{c.nome}</div>
+                  <div className="num text-caption text-ink-7 mt-0.5">{c.telefone}</div>
+                  <div className="text-micro text-ink-7 mt-1">
+                    {c.total_os} OS · LTV {fmtBRshort(Number(c.total_gasto))}
                   </div>
-                  {tab === 'retorno' && (
-                    <span className="tag tag--amber mt-1">
-                      Retorno em atraso
-                    </span>
-                  )}
-                  {tab === 'novos' && (
-                    <span className="tag tag--green mt-1">
-                      Cliente novo
-                    </span>
-                  )}
-                </span>
-                <span className="num text-caption text-ink-9">
-                  {fmtPhone(c.telefone)}
-                </span>
-                <span className="num text-caption text-ink-9 text-center">
-                  {c.total_veiculos ?? '—'}
-                </span>
-                <span className="num text-caption text-ink-9 text-center">
-                  {c.total_os}
-                </span>
-                <span className={`text-caption ${tab === 'retorno' ? 'text-orange' : 'text-ink-7'}`}>
-                  {c.ultima_visita ?? '—'}
-                </span>
-                <span className="num text-body font-semibold text-ink-12 text-right">
-                  {fmtBRshort(Number(c.total_gasto))}
-                </span>
-              </Link>
-            )
-          })}
-        </div>
-      )}
-
-      {/* Mobile cards */}
-      {clientes.length > 0 && (
-        <div
-          className={`md:hidden flex flex-col gap-2 transition-opacity duration-150 ${
-            loading ? 'opacity-50' : 'opacity-100'
-          }`}
-        >
-          {clientes.map((c) => (
-            <Link
-              key={c.id}
-              href={`/clientes/${c.id}`}
-              className="card p-3.5 flex items-center gap-3"
-            >
-              <Avatar name={c.nome} size="md" />
-              <div className="flex-1 min-w-0">
-                <div className="text-body font-semibold text-ink-12">
-                  {c.nome}
                 </div>
-                <div className="num text-caption text-ink-7 mt-0.5">
-                  {c.telefone}
-                </div>
-                <div className="text-micro text-ink-7 mt-1">
-                  {c.total_os} OS · LTV {fmtBRshort(Number(c.total_gasto))}
-                </div>
+                {Icon.chev(12, 'right')}
               </div>
-              {Icon.chev(12, 'right')}
-            </Link>
-          ))}
+            )}
+            empty={
+              <EmptyState
+                icon={EmptyIcon.users}
+                title="Nenhum cliente"
+                description={
+                  tab === 'todos'
+                    ? 'Cadastre um cliente ou crie uma OS pra começar a base.'
+                    : 'Nenhum cliente neste filtro.'
+                }
+                action={
+                  tab === 'todos' ? (
+                    <Button variant="primary" size="sm" onClick={() => setShowNew(true)}>
+                      {Icon.plus(12)} Novo cliente
+                    </Button>
+                  ) : undefined
+                }
+              />
+            }
+          />
         </div>
       )}
 
@@ -278,31 +287,24 @@ function NewClienteModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
-      onClick={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      title="Novo cliente"
+      subtitle="Cadastre um cliente sem precisar criar uma OS."
     >
-      <form
-        onSubmit={submit}
-        onClick={(e) => e.stopPropagation()}
-        className="bg-surface border border-line rounded-xl max-w-md w-full p-5 space-y-3"
-      >
-        <h2 className="text-lead font-semibold text-ink-12">Novo cliente</h2>
-        <p className="text-caption text-ink-7">Cadastre um cliente sem precisar criar uma OS.</p>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">Nome</label>
+      <form onSubmit={submit} className="space-y-3">
+        <FormField label="Nome">
           <input
             value={nome}
             onChange={(e) => setNome(e.target.value)}
             placeholder="João da Silva"
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 w-full"
+            className="input"
             autoFocus
             required
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">WhatsApp</label>
+        </FormField>
+        <FormField label="WhatsApp">
           <input
             value={telefone}
             onChange={(e) => setTelefone(e.target.value)}
@@ -310,12 +312,11 @@ function NewClienteModal({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 w-full"
+            className="input"
             required
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">Email <span className="text-ink-7 font-normal">(opcional)</span></label>
+        </FormField>
+        <FormField label="Email" optional>
           <input
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -324,27 +325,19 @@ function NewClienteModal({
             inputMode="email"
             autoComplete="email"
             autoCapitalize="none"
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 w-full"
+            className="input"
           />
-        </div>
-        {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
+        </FormField>
+        {error && <FormAlert tone="error">{error}</FormAlert>}
         <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
-          >
+          <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
-          >
+          </Button>
+          <Button type="submit" variant="primary" loading={saving}>
             {saving ? 'Criando…' : 'Criar cliente'}
-          </button>
+          </Button>
         </div>
       </form>
-    </div>
+    </Modal>
   )
 }
