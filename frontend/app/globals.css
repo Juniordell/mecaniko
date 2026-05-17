@@ -5,23 +5,24 @@
 @tailwind utilities;
 
 :root {
-  /* Ink scale — warm/paper hue (matches landing's gunmetal #1C1F23)
-     Cool→warm migration 2026-05-07 (Sprint 2.1). Each step shifted
-     less-blue/more-yellow-grey so the app shares temperature with
-     the landing without changing relative contrast steps. */
-  --ink-12: #1C1F23;
-  --ink-11: #2A2E34;
-  --ink-10: #3B3F45;
-  --ink-9:  #4A5159;
-  --ink-8:  #5A626A;
-  --ink-7:  #5F6470; /* bumped from #6B7280 to clear AA 4.5:1 on warm bg #FAF9F5 */
-  --ink-6:  #8A9099; /* bumped from #9AA0A6 — borderline-decorative use only */
-  --ink-5:  #B8BCC2;
-  --ink-4:  #D2D0CA;
-  --ink-3:  #E1DFD9;
-  --ink-2:  #ECEAE3;
-  --ink-1:  #F4F2EC;
-  --ink-0:  #FAF9F5;
+  /* Ink scale — "Clean Operational" redesign 2026-05-17.
+     Cool near-neutral, deepened top end for real contrast (was warm
+     low-contrast paper-grey). ink-12 is near-black for primary text;
+     ink-9 body; ink-7 secondary (AA on the new cool bg); ink-6 = the
+     decorative/border floor (still fails AA for text by design). */
+  --ink-12: #0B0C0E;
+  --ink-11: #16181C;
+  --ink-10: #232629;
+  --ink-9:  #33373D;
+  --ink-8:  #474C53;
+  --ink-7:  #5B616B; /* secondary text — clears AA 4.5:1 on bg #F6F7F8 */
+  --ink-6:  #8B919B; /* borders, dots only — FAILS AA for text (intended) */
+  --ink-5:  #B4B9C0;
+  --ink-4:  #D0D3D8;
+  --ink-3:  #E1E3E7;
+  --ink-2:  #ECEEF1;
+  --ink-1:  #F4F5F7;
+  --ink-0:  #FAFBFC;
 
   /* Brand */
   --accent: #E5B935;
@@ -44,13 +45,14 @@
   --orange: #EA580C;
   --orange-soft: #FFEDD5;
 
-  /* Surfaces — paper-warm */
-  --bg: #FAF9F5;
+  /* Surfaces — "Clean Operational": crisp cool light, not warm paper.
+     This is the headline shift — every screen reads cleaner instantly. */
+  --bg: #F6F7F8;
   --surface: #FFFFFF;
-  --surface-2: #F4F2EC;
-  --surface-3: #EBE9E0;
-  --line: #E6E4DE;
-  --line-soft: #EFEDE7;
+  --surface-2: #F1F3F5;
+  --surface-3: #E8EBED;
+  --line: #E3E5E9;
+  --line-soft: #ECEEF1;
 
   /* Sidebar — same warm gunmetal as landing's --dark-bg */
   --sidebar-bg: #1C1F23;
@@ -60,20 +62,23 @@
   --sidebar-mute: #6B7280;
   --sidebar-faint: #5A626A;
 
-  --shadow-xs: 0 1px 2px rgba(28,31,35,0.04);
-  --shadow-sm: 0 1px 3px rgba(28,31,35,0.06), 0 1px 2px rgba(28,31,35,0.04);
-  --shadow-md: 0 4px 12px -4px rgba(28,31,35,0.10), 0 2px 4px -2px rgba(28,31,35,0.05);
-  --shadow-lg: 0 12px 28px -8px rgba(28,31,35,0.18), 0 4px 8px -4px rgba(28,31,35,0.08);
-  --shadow-xl: 0 24px 48px -12px rgba(28,31,35,0.25);
+  /* Flatter + crisper (redesign 2026-05-17): lean on 1px borders, not
+     soft halos. Shadow ink uses the new near-black (11,12,14). */
+  --shadow-xs: 0 1px 1px rgba(11,12,14,0.04);
+  --shadow-sm: 0 1px 2px rgba(11,12,14,0.06);
+  --shadow-md: 0 2px 8px -2px rgba(11,12,14,0.10);
+  --shadow-lg: 0 8px 20px -6px rgba(11,12,14,0.14);
+  --shadow-xl: 0 16px 36px -10px rgba(11,12,14,0.20);
 
-  /* 3-step + pill (Sprint 2.2):
+  /* 3-step + pill — tightened in the redesign (8/6/4 → 6/5/3) for a
+     sharper, less "soft SaaS" feel.
      --r-sm: chips, tags, badges, kbd, status pills
      --r-md: buttons, inputs, segmented controls, icon-btn
      --r-lg: cards, modals, lists, kanban cards, KPIs
      --r-pill: avatars, fully rounded shapes */
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 8px;
+  --r-sm: 3px;
+  --r-md: 5px;
+  --r-lg: 6px;
   --r-pill: 999px;
 
   --sans: 'Inter', sans-serif;

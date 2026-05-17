@@ -12,21 +12,22 @@ const config: Config = {
         // Ink scale — warm/paper hue (matches landing's gunmetal #1C1F23).
         // Migrated 2026-05-07 (Sprint 2.1) from the cool palette so app
         // shares temperature with the landing.
-        'ink-12': '#1C1F23',
-        'ink-11': '#2A2E34',
-        'ink-10': '#3B3F45',
-        'ink-9':  '#4A5159',
-        'ink-8':  '#5A626A',
-        'ink-7':  '#5F6470',
-        // Source of truth: globals.css :root --ink-6 (#8A9099, bumped from
-        // #9AA0A6). Keep this mirror in sync — see primitives/README.md.
-        'ink-6':  '#8A9099',
-        'ink-5':  '#B8BCC2',
-        'ink-4':  '#D2D0CA',
-        'ink-3':  '#E1DFD9',
-        'ink-2':  '#ECEAE3',
-        'ink-1':  '#F4F2EC',
-        'ink-0':  '#FAF9F5',
+        // "Clean Operational" redesign 2026-05-17. MIRROR of
+        // globals.css :root (source of truth) — token-parity lint
+        // enforces these stay byte-equal. See primitives/README.md.
+        'ink-12': '#0B0C0E',
+        'ink-11': '#16181C',
+        'ink-10': '#232629',
+        'ink-9':  '#33373D',
+        'ink-8':  '#474C53',
+        'ink-7':  '#5B616B',
+        'ink-6':  '#8B919B',
+        'ink-5':  '#B4B9C0',
+        'ink-4':  '#D0D3D8',
+        'ink-3':  '#E1E3E7',
+        'ink-2':  '#ECEEF1',
+        'ink-1':  '#F4F5F7',
+        'ink-0':  '#FAFBFC',
 
         // Brand
         accent: '#E5B935',
@@ -42,13 +43,13 @@ const config: Config = {
         'sidebar-mute':  '#6B7280',
         'sidebar-faint': '#5A626A',
 
-        // Surfaces — paper-warm
-        bg:           '#FAF9F5',
+        // Surfaces — crisp cool light (mirror of globals.css :root)
+        bg:           '#F6F7F8',
         surface:      '#FFFFFF',
-        'surface-2':  '#F4F2EC',
-        'surface-3':  '#EBE9E0',
-        line:         '#E6E4DE',
-        'line-soft':  '#EFEDE7',
+        'surface-2':  '#F1F3F5',
+        'surface-3':  '#E8EBED',
+        line:         '#E3E5E9',
+        'line-soft':  '#ECEEF1',
 
         // Semantic
         green: '#16A34A',
@@ -70,17 +71,19 @@ const config: Config = {
         mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
       },
       boxShadow: {
-        'mk-xs': '0 1px 2px rgba(28,31,35,0.04)',
-        'mk-sm': '0 1px 3px rgba(28,31,35,0.06), 0 1px 2px rgba(28,31,35,0.04)',
-        'mk-md': '0 4px 12px -4px rgba(28,31,35,0.10), 0 2px 4px -2px rgba(28,31,35,0.05)',
-        'mk-lg': '0 12px 28px -8px rgba(28,31,35,0.18), 0 4px 8px -4px rgba(28,31,35,0.08)',
-        'mk-xl': '0 24px 48px -12px rgba(28,31,35,0.25)',
+        // Mirror of globals.css --shadow-* (redesign 2026-05-17):
+        // flatter + crisper, near-black ink.
+        'mk-xs': '0 1px 1px rgba(11,12,14,0.04)',
+        'mk-sm': '0 1px 2px rgba(11,12,14,0.06)',
+        'mk-md': '0 2px 8px -2px rgba(11,12,14,0.10)',
+        'mk-lg': '0 8px 20px -6px rgba(11,12,14,0.14)',
+        'mk-xl': '0 16px 36px -10px rgba(11,12,14,0.20)',
       },
       borderRadius: {
-        // 3-step scale (Sprint 2.2): chip/tag/badge < button/control < card/modal
-        'mk-sm': '4px',
-        'mk-md': '6px',
-        'mk-lg': '8px',
+        // Tightened in the redesign (8/6/4 → 6/5/3): chip < control < card
+        'mk-sm': '3px',
+        'mk-md': '5px',
+        'mk-lg': '6px',
         'mk-pill': '999px',
       },
       fontSize: {

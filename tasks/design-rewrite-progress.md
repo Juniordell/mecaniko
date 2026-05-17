@@ -195,3 +195,31 @@ source-derived selector, lock the baseline.
 
 ## Notes / Decisions
 - (log per-phase decisions and blockers here)
+
+---
+
+## POST-AUDIT: Visual redesign — "Clean Operational" (2026-05-17)
+
+New scope (Nelson wanted a *noticeably different* look; delegated the
+aesthetic call). The audit rewrite was deliberately visual-preserving;
+this is the redesign on top of it.
+
+- **Decision:** "Clean Operational" — crisp cool-light surfaces (warm
+  beige paper → #F6F7F8 / white), near-black ink (deeper contrast),
+  cool hairlines, tighter radii (8/6/4 → 6/5/3), flatter+crisper
+  shadows. Kept the two identity anchors: **gold accent** + **gunmetal
+  chrome** (sidebar/topbar). Honors the audit's stated target ("warm
+  industrial admin → more white/surface contrast"), executed decisively.
+- **Leverage realized:** the Phase-1 token+primitive consolidation paid
+  off — the whole-app reskin is a **3-file token change**
+  (`globals.css :root`, `tailwind.config.ts` mirror, README doc), zero
+  screen/component files touched. It propagates via `var(--…)` + the
+  shared component classes. Lint + token-parity green; behavior 100%
+  untouched.
+- **Open loop (honest):** inherently visual, and the local stack still
+  can't run here (slow-fs). Values are conservative + reasoned but need
+  a real visual pass / Nelson's eye. Landing has its own scoped
+  `landing.css` palette — NOT changed by this; a landing reskin is a
+  separate follow-up.
+- Next candidates if continuing: bolder gold on primary `.btn`, crisper
+  focus rings, the landing palette, optional dark mode.

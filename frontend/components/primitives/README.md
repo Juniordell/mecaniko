@@ -49,24 +49,24 @@ All visual properties live in `app/globals.css :root` and are mirrored in `tailw
 
 ```css
 /* Ink scale (warm, paper-tinted) */
---ink-12 #1C1F23 → primary text
---ink-9  #4A5159 → body text
---ink-7  #5F6470 → secondary text (AA-compliant ≈5.6:1 on #FAF9F5)
---ink-6  #8A9099 → borders, dots only (FAILS AA for text)
---ink-3  #E1DFD9 → strong dividers
---ink-1  #F4F2EC → subtle bg
+--ink-12 #0B0C0E → primary text (near-black)
+--ink-9  #33373D → body text
+--ink-7  #5B616B → secondary text (AA-compliant ≈5.6:1 on #F6F7F8)
+--ink-6  #8B919B → borders, dots only (FAILS AA for text)
+--ink-3  #E1E3E7 → strong dividers
+--ink-1  #F4F5F7 → subtle bg
 
 <!-- Token source of truth: app/globals.css :root. tailwind.config.ts
      mirrors it. This table mirrors it. All three must agree — the
      2026-05-16 audit found ink-6/ink-7 drift across all three. -->
 
 
-/* Surfaces */
---bg         #FAF9F5 → app body
+/* Surfaces — "Clean Operational" (crisp cool light, redesign 2026-05-17) */
+--bg         #F6F7F8 → app body
 --surface    #FFFFFF → cards
---surface-2  #F4F2EC → secondary surface
---line       #E6E4DE → borders
---line-soft  #EFEDE7 → subtle dividers
+--surface-2  #F1F3F5 → secondary surface
+--line       #E3E5E9 → borders
+--line-soft  #ECEEF1 → subtle dividers
 
 /* Brand */
 --accent       #E5B935 → reserved: active state, current location
@@ -92,9 +92,9 @@ All visual properties live in `app/globals.css :root` and are mirrored in `tailw
 ### Border radii
 
 ```css
---r-sm: 4px    → chip, tag, badge, kbd, pill
---r-md: 6px    → button, input, segmented, icon-btn
---r-lg: 8px    → card, modal, list, KPI, kanban card
+--r-sm: 3px    → chip, tag, badge, kbd, pill
+--r-md: 5px    → button, input, segmented, icon-btn
+--r-lg: 6px    → card, modal, list, KPI, kanban card
 --r-pill: 999px → avatar, fully rounded
 ```
 

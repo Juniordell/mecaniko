@@ -523,3 +523,11 @@
 
 - **What was non-obvious:** softening one instance of a repeated claim makes the site self-contradict. The "8 minutos" claim lived in 5 files; fixing only the Hero would leave Features/Compare/FAQ louder than the hero. I aligned the *parallel prominent* surface (Features Pillars card) for consistency and punchlisted the rest, rather than either gutting all 5 (overreach) or fixing one (contradiction).
 - **How to apply:** grep the whole surface for a flagged claim before editing; fix the prominent parallel instances together for consistency, punchlist the positioning-laden ones (comparison tables, FAQ) as a set.
+
+---
+
+## 2026-05-17 — Visual redesign rode on the refactor (the payoff)
+
+- **What worked:** a full-app visual reskin ("Clean Operational") was a 3-file token change (`globals.css :root` + `tailwind.config.ts` mirror + README), zero screen/component files touched, lint + token-parity green, behavior untouched. Proof the Phase-1 "consolidate onto tokens + primitives" investment was worth it.
+- **Why:** every screen had been routed through `var(--…)` tokens and shared component classes (`.card`/`.btn`/`.input`/`.list`/`.kpi`/…). One styling surface ⇒ one place to restyle.
+- **How to apply:** when a stakeholder says "looks the same" after a refactor, that's the *enabler* talking, not wasted work — the next visual ask is now cheap. Sell the refactor as "the redesign is now a token edit." And always update all three token sources together (globals = source of truth, tailwind mirror, README doc) or the parity lint (rightly) fails.
