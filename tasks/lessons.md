@@ -512,3 +512,14 @@
 - **What was non-obvious (money parsing):** Caixa's submit does `parseFloat(valor)` on a raw numeric `<input type=number>`. Swapping in the `MoneyInput` primitive (masks to "1.234,56") would make `parseFloat` return `1.234` — a silent money-corruption bug NOT caught by the smoke test (it asserts the row label, not the amount).
 - **Why:** masked-input primitives change the value *format*; any consumer that parses the raw value must change its parser in lockstep.
 - **How to apply:** before adopting `MoneyInput`/`PhoneInput`/etc. on an existing form, trace what reads the value. If a parser/`Number()`/`parseFloat` depends on the old format and you can't run the app, keep the existing input inside a `FormField` (gets the label/a11y win) and defer the mask swap. Never trade a verifiable numeric contract for cosmetics on unrunnable code.
+
+---
+
+## 2026-05-17 — Design rewrite Phase 5 (landing / conversion)
+
+- **Judgment boundary (record the reasoning):** the audit flagged "trust-sensitive claims." I split them in two: (1) unambiguous *integrity* violations — a hardcoded fake live counter (`FOUNDER_REMAINING = 27 // TODO`) presented as real scarcity, an unverified stat ("30 horas/mês") stated as fact, mock dashboard numbers shown as real — fixed in code; (2) *positioning/GTM* claims (competitive "8 min" table, FAQ copy, real media, consented testimonials) — flagged in `tasks/landing-copy-review.md` for Nelson, not silently rewritten.
+- **Why:** marketing voice/positioning is the owner's call; code-quality work shouldn't quietly restate the product's go-to-market. But a fabricated live number with a `TODO` is not a positioning choice — it's a defect.
+- **How to apply:** when an audit says "soften claims," fix only what is provably false-as-presented; punchlist the rest with the file:line and the decision needed. Distinguish "this asserts a fake fact" (fix) from "this is an aggressive but ownable claim" (ask).
+
+- **What was non-obvious:** softening one instance of a repeated claim makes the site self-contradict. The "8 minutos" claim lived in 5 files; fixing only the Hero would leave Features/Compare/FAQ louder than the hero. I aligned the *parallel prominent* surface (Features Pillars card) for consistency and punchlisted the rest, rather than either gutting all 5 (overreach) or fixing one (contradiction).
+- **How to apply:** grep the whole surface for a flagged claim before editing; fix the prominent parallel instances together for consistency, punchlist the positioning-laden ones (comparison tables, FAQ) as a set.

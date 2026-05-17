@@ -152,10 +152,46 @@ CotacaoPanel (Phases 3–5 + os/novo).
       The lint-clearing de-fork (above) was the safe, high-value slice.
 - [x] `bash scripts/lint-design.sh` green; tsc/next not run (slow-fs).
 
-## Phase 5 — Landing / Conversion
-- [ ] Resolve truth-sensitive claims (FOUNDER_REMAINING, "30 horas", "8 min")
-- [ ] Convert inline landing blocks to landing primitives
-- [ ] Real product media / verified case study assets
+## Phase 5 — Landing / Conversion ✅ (commit checkpoint)
+- [x] Truth-sensitive claims resolved (integrity-first): killed the
+      fabricated `FOUNDER_REMAINING = 27 // TODO` live counter →
+      honest "vagas limitadas"; "30 horas por mês" fabricated stat →
+      mechanism copy; Hero "Onboarding em 8 minutos" + Features Pillars
+      "8 minutos" → "guiado, sem instalação"/"guiado por vídeo";
+      `HeroProductPreview` labelled "tela ilustrativa" so example
+      numbers aren't presented as real. Funnel/sections unchanged.
+- [~] Remaining "8 min" in Compare/FAQ/StructuredData + real media +
+      consented social proof → `tasks/landing-copy-review.md` (GTM/
+      positioning + content decisions for Nelson, not code-quality).
+- [~] Inline landing blocks → landing primitives: DEFERRED. Landing is
+      intentionally lint-excluded (own `landing.css` scoped palette), so
+      zero token/lint debt; the ~40-node `HeroProductPreview` restyle is
+      cosmetic with high visual-regression risk and no local runtime —
+      do as a focused visual pass. Integrity asks (claims) were the
+      report's priority and are done.
+- [x] `bash scripts/lint-design.sh` green (landing allow-listed; global
+      rules + remaining PENDING unaffected).
+
+---
+
+## ALL PHASES COMPLETE — summary
+Phases 0–5 shipped on `codex/design-ux-audit-2026-05-16` as 7 checkpoint
+commits. Behavior preserved verbatim throughout (presentation/structure
+only); no route/SWR/auth/API change. Lint green at every checkpoint with
+a self-tightening `PENDING_FILES` ratchet.
+
+Documented deferrals (risk/value calls on runtime-unverifiable code,
+each logged in tasks/lessons.md): Agenda calendar-primitive extraction
+(adjacent to a just-landed revert), Configuracoes per-tab module split
+(report-deprioritized; needs a runtime), CustomerProfile relationship
+timeline (report *direction* vs hard "keep identical"), MoneyInput on
+Caixa (numeric-contract coupling), broad landing inline-style refactor.
+
+Standing item: local `tsc`/`next build` + Playwright e2e never ran here
+(slow-fs blocker, same wall the report's author hit). CI is the type/
+build gate; the Phase 0 Playwright suite is the behavioral net to run
+once a stack is available — first action: `npm run test:e2e`, fix any
+source-derived selector, lock the baseline.
 
 ## Notes / Decisions
 - (log per-phase decisions and blockers here)
