@@ -58,7 +58,7 @@ export function LineItemEditor({
 }: LineItemEditorProps) {
   return (
     <div className="border-t border-line-soft p-4 bg-surface-2 space-y-3">
-      <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest">
+      <p className="text-meta font-semibold text-ink-7 uppercasest">
         {title}
       </p>
 

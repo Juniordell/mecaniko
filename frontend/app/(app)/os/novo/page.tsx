@@ -107,7 +107,7 @@ export default function NovaOSPage() {
       </button>
 
       <div className="mb-6">
-        <h1 className="text-h1 font-bold text-ink-12 tracking-tight">Nova Ordem de Serviço</h1>
+        <h1 className="text-h1 font-bold text-ink-12">Nova Ordem de Serviço</h1>
         <p className="text-body text-ink-7 mt-1">Preencha os dados do cliente e do veículo. Você adiciona itens depois.</p>
       </div>
 
@@ -115,7 +115,7 @@ export default function NovaOSPage() {
         <div className="bg-surface border border-line rounded-lg p-6 md:p-7 space-y-4">
 
           {/* Cliente */}
-          <div className="text-micro font-semibold text-ink-7 uppercase tracking-wider mb-1">Cliente</div>
+          <div className="text-micro font-semibold text-ink-7 uppercase mb-1">Cliente</div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-semibold text-ink-12">
@@ -141,11 +141,11 @@ export default function NovaOSPage() {
           <hr className="border-line-soft" />
 
           {/* Veículo */}
-          <div className="text-micro font-semibold text-ink-7 uppercase tracking-wider mb-1 mt-1">Veículo</div>
+          <div className="text-micro font-semibold text-ink-7 uppercase mb-1 mt-1">Veículo</div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-ink-12">Placa</label>
             <input
-              className={`${inputCls} max-w-[220px] font-mono uppercase tracking-wider`}
+              className={`${inputCls} max-w-[220px] font-mono uppercase`}
               placeholder="ABC-1234 ou ABC1D23"
               value={form.placa}
               onChange={set('placa')}
@@ -221,7 +221,7 @@ export default function NovaOSPage() {
           <hr className="border-line-soft" />
 
           {/* Diagnóstico inicial */}
-          <div className="text-micro font-semibold text-ink-7 uppercase tracking-wider mb-1 mt-1">Diagnóstico inicial</div>
+          <div className="text-micro font-semibold text-ink-7 uppercase mb-1 mt-1">Diagnóstico inicial</div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-ink-12">Descrição do que o cliente relatou</label>
             <textarea

@@ -76,7 +76,7 @@
   font-weight: 700;
   font-size: clamp(36px, 4.6vw, 56px);
   line-height: 1.1;
-  letter-spacing: -0.022em;
+  letter-spacing: 0;
   margin: 0;
   color: var(--gunmetal);
   text-wrap: balance;
@@ -85,7 +85,7 @@
   font-weight: 700;
   font-size: clamp(28px, 3vw, 40px);
   line-height: 1.15;
-  letter-spacing: -0.018em;
+  letter-spacing: 0;
   margin: 0;
   color: var(--gunmetal);
   text-wrap: balance;
@@ -94,7 +94,7 @@
   font-weight: 600;
   font-size: 22px;
   line-height: 1.25;
-  letter-spacing: -0.012em;
+  letter-spacing: 0;
   margin: 0;
   color: var(--gunmetal);
 }
@@ -168,7 +168,7 @@ a.btn--ghost:hover { border-color: var(--gunmetal); color: var(--gunmetal); }
   font-family: var(--mono);
   font-feature-settings: "tnum";
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 /* Navigation */
@@ -313,7 +313,7 @@ body[data-density="spacious"] { --gap-section: 128px; }
   color: #6F571A;
   border-radius: 999px;
   font-size: 12.5px; font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: 0;
   margin-bottom: 18px;
 }
 .urgency-chip__pulse {
@@ -351,7 +351,7 @@ body[data-density="spacious"] { --gap-section: 128px; }
 .compare-card thead th {
   font-size: 12px; font-weight: 600; color: var(--mute);
   background: var(--surface-2);
-  text-transform: uppercase; letter-spacing: 0.04em;
+  text-transform: uppercase; letter-spacing: 0;
 }
 .compare-card tbody td:first-child,
 .compare-card thead th:first-child {

@@ -886,7 +886,7 @@ function FornecedoresTab() {
 
       {showForm && (
         <form onSubmit={add} className="bg-surface-2 border border-line rounded-lg p-4 space-y-3">
-          <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">Novo fornecedor</p>
+          <p className="text-micro font-semibold text-ink-7 uppercase">Novo fornecedor</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <label className="field__label">Nome</label>
@@ -1085,7 +1085,7 @@ function IntegrationCard({
               )}
             </div>
             <span
-              className={`shrink-0 text-meta font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border ${STATUS_STYLES[status].cls}`}
+              className={`shrink-0 text-meta font-semibold uppercase px-2 py-0.5 rounded-full border ${STATUS_STYLES[status].cls}`}
             >
               {STATUS_STYLES[status].label}
             </span>
@@ -1145,7 +1145,7 @@ function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
 
   return (
     <div className="w-full bg-surface-2 border border-line rounded-lg p-3 space-y-2.5">
-      <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">Enviar teste</p>
+      <p className="text-micro font-semibold text-ink-7 uppercase">Enviar teste</p>
       <div className="flex gap-2">
         <input
           type="tel"
@@ -1436,7 +1436,7 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
       </div>
 
       <div className="pt-2">
-        <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest mb-3">Em breve</p>
+        <p className="text-micro font-semibold text-ink-7 uppercase mb-3">Em breve</p>
         <div className="space-y-3">
           <IntegrationCard
             icon={
@@ -1943,7 +1943,7 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
       ) : (
         <div className="border border-line rounded-mk-lg overflow-hidden bg-surface shadow-xs">
           <table className="w-full text-body">
-            <thead className="bg-surface-2 text-micro uppercase tracking-wide text-ink-7">
+            <thead className="bg-surface-2 text-micro uppercase text-ink-7">
               <tr>
                 <th className="text-left px-4 py-2.5 font-semibold">Nome</th>
                 <th className="text-left px-4 py-2.5 font-semibold hidden md:table-cell">Email</th>
@@ -2073,7 +2073,7 @@ function UsuariosTab({ me }: { me: OficinaMeResponse }) {
         ) : (
           <div className="rounded-lg border border-line bg-surface overflow-hidden">
             <table className="w-full text-caption">
-              <thead className="bg-surface-2 text-ink-7 text-meta uppercase tracking-widest">
+              <thead className="bg-surface-2 text-ink-7 text-meta uppercase">
                 <tr>
                   <th className="px-4 py-2.5 text-left font-semibold">Nome</th>
                   <th className="px-4 py-2.5 text-left font-semibold hidden md:table-cell">Email</th>
@@ -2456,7 +2456,7 @@ function AtividadeTab({ me }: { me: OficinaMeResponse }) {
       ) : (
         <div className="border border-line rounded-md overflow-hidden">
           <table className="w-full text-body">
-            <thead className="bg-surface-2 text-micro uppercase tracking-wide text-ink-7">
+            <thead className="bg-surface-2 text-micro uppercase text-ink-7">
               <tr>
                 <th className="text-left px-3 py-2 font-semibold">Quando</th>
                 <th className="text-left px-3 py-2 font-semibold">Ator</th>

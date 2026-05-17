@@ -86,7 +86,7 @@ export function AprovacaoView({ token, data }: Props) {
       <div className="bg-surface rounded-mk-lg shadow-mk-sm border border-line-soft p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">
+            <p className="text-micro font-semibold text-ink-7 uppercase">
               OS {data.numero}
             </p>
             <h1 className="text-h2 font-bold text-ink-12 mt-1">Aprovação de orçamento</h1>
@@ -112,7 +112,7 @@ export function AprovacaoView({ token, data }: Props) {
       {/* Items */}
       {data.itens.length > 0 ? (
         <div className="bg-surface rounded-mk-lg shadow-mk-sm border border-line-soft overflow-hidden">
-          <p className="px-5 pt-4 pb-2 text-micro font-semibold text-ink-7 uppercase tracking-widest">
+          <p className="px-5 pt-4 pb-2 text-micro font-semibold text-ink-7 uppercase">
             Itens do orçamento
           </p>
           <div className="divide-y divide-line-soft">

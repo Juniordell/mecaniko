@@ -279,6 +279,35 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <section className="dash-brief" aria-label="Resumo operacional do mês">
+        <div>
+          <div className="dash-brief__eyebrow">Central da operação</div>
+          <h2 className="dash-brief__title">
+            O que precisa da sua atenção hoje, sem ruído.
+          </h2>
+          <p className="dash-brief__value">{fmtBR(mesAtual)}</p>
+          <div className="dash-brief__meta">
+            <span className="dash-brief__pill">{mesNome}</span>
+            <span className="dash-brief__pill">{osAtivas} OS ativas</span>
+            <span className="dash-brief__pill">{dedupedRetornos.length} retornos no radar</span>
+          </div>
+        </div>
+        <div className="dash-brief__grid">
+          <Link href="/os" className="dash-brief__tile">
+            <div className="dash-brief__tile-label">Abertas</div>
+            <div className="dash-brief__tile-value">{osAtivas}</div>
+          </Link>
+          <Link href="/caixa" className="dash-brief__tile">
+            <div className="dash-brief__tile-label">Ticket</div>
+            <div className="dash-brief__tile-value">{fmtBRshort(Number(data.ticket_medio))}</div>
+          </Link>
+          <Link href="/clientes" className="dash-brief__tile">
+            <div className="dash-brief__tile-label">Retorno</div>
+            <div className="dash-brief__tile-value">{parseFloat(data.taxa_retorno).toFixed(0)}%</div>
+          </Link>
+        </div>
+      </section>
+
       <div className="kpi-grid mb-4">
         {kpis.map((k, i) => (
           <MetricCard

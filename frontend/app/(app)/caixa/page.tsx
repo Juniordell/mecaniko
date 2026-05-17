@@ -243,7 +243,7 @@ function NewDespesaForm({
 
   return (
     <form onSubmit={submit} className="card p-4 mb-4 space-y-3">
-      <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">Nova despesa</p>
+      <p className="text-micro font-semibold text-ink-7 uppercase">Nova despesa</p>
       <FieldGrid cols={3}>
         <FormField label="Descrição">
           <input

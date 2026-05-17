@@ -190,19 +190,19 @@ function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
         aria-expanded={open}
         className="w-full px-3 py-3 flex items-center gap-2.5 border-b border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
       >
-        <div className="w-control h-control rounded-mk-md bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(229,185,53,0.4)]">
+        <div className="w-control h-control rounded-mk-md bg-accent flex items-center justify-center text-[var(--ink-12)] font-bold shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(232,183,53,0.35)]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="9" stroke="#2A2E34" strokeWidth="1.8" />
-            <rect x="9" y="5" width="6" height="6" rx="1.5" fill="#2A2E34" />
-            <rect x="11" y="11" width="2" height="7" fill="#2A2E34" />
-            <rect x="13" y="14" width="2" height="1.5" fill="#2A2E34" />
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+            <rect x="9" y="5" width="6" height="6" rx="1.5" fill="currentColor" />
+            <rect x="11" y="11" width="2" height="7" fill="currentColor" />
+            <rect x="13" y="14" width="2" height="1.5" fill="currentColor" />
           </svg>
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-body font-semibold text-white tracking-[-0.005em] truncate">
+          <div className="text-body font-semibold text-white truncate">
             {activeName}
           </div>
-          <div className="text-meta text-[var(--sidebar-mute)] uppercase tracking-wider">
+          <div className="text-meta text-[var(--sidebar-mute)] uppercase">
             {showSwitcher
               ? `${list.length} oficinas`
               : list.length === 1
@@ -224,8 +224,8 @@ function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
       </button>
 
       {open && showSwitcher && (
-        <div className="absolute left-2 right-2 top-[58px] z-50 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-md shadow-xl py-1">
-          <div className="px-3 py-1.5 text-meta uppercase tracking-wider text-[var(--sidebar-mute)]">
+        <div className="absolute left-2 right-2 top-[58px] z-50 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-mk-md shadow-mk-xl py-1">
+          <div className="px-3 py-1.5 text-meta uppercase text-[var(--sidebar-mute)]">
             Oficinas
           </div>
           {list.map((w) => {
@@ -329,6 +329,10 @@ export function Sidebar({
     return undefined
   }
 
+  function focusCommandSearch() {
+    window.dispatchEvent(new Event('mecaniko:focus-command'))
+  }
+
   return (
     <aside className="h-full bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] flex flex-col border-r border-[var(--sidebar-line)]">
       {/* Workspace switcher */}
@@ -337,11 +341,12 @@ export function Sidebar({
       {/* Search button (visual only — desktop topbar has the real one) */}
       <button
         type="button"
-        className="mx-3 my-2.5 flex items-center gap-2 h-control px-2.5 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-md text-[var(--sidebar-mute)] text-caption hover:border-ink-9 hover:text-[var(--sidebar-text)] transition-all"
+        onClick={focusCommandSearch}
+        className="mx-3 my-2.5 flex items-center gap-2 h-control px-2.5 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-mk-md text-[var(--sidebar-mute)] text-caption hover:border-[var(--sidebar-faint)] hover:text-[var(--sidebar-text)] transition-all"
       >
         <SearchIcon />
         <span>Buscar</span>
-        <span className="ml-auto text-meta text-[var(--sidebar-faint)] px-1.5 py-px border border-[var(--sidebar-line)] rounded font-mono bg-black/20">
+        <span className="ml-auto text-meta text-[var(--sidebar-faint)] px-1.5 py-px border border-[var(--sidebar-line)] rounded-mk-sm font-mono bg-black/20">
           ⌘K
         </span>
       </button>

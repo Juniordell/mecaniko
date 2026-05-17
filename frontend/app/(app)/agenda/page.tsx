@@ -204,7 +204,7 @@ export default function AgendaPage() {
                 position: 'relative',
               }}
             >
-              <div className="text-micro text-ink-7 font-semibold uppercase tracking-wider">
+              <div className="text-micro text-ink-7 font-semibold uppercase">
                 {DIAS_PT[d.getDay()]}
               </div>
               <div
@@ -261,7 +261,7 @@ export default function AgendaPage() {
             ‹
           </button>
           <div className="text-center">
-            <div className="text-micro text-ink-7 font-semibold uppercase tracking-wider">
+            <div className="text-micro text-ink-7 font-semibold uppercase">
               {DIAS_PT[mobileDay.getDay()]}
             </div>
             <div className="num text-section font-bold text-ink-12">

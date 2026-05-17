@@ -51,7 +51,7 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 function CardHeader({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
     <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
-      <h2 className="text-meta font-semibold text-ink-7 uppercase tracking-widest">{title}</h2>
+      <h2 className="text-meta font-semibold text-ink-7 uppercase">{title}</h2>
       {right}
     </div>
   )
@@ -265,7 +265,7 @@ export default function OSDetailPage() {
                     <p className="font-semibold text-lead text-ink-12 leading-snug">{vehicleLabel}</p>
                   ) : null}
                   {os.veiculo_placa && (
-                    <p className="font-mono text-caption font-medium text-ink-7 mt-0.5 tracking-widest">
+                    <p className="font-mono text-caption font-medium text-ink-7 mt-0.5st">
                       {os.veiculo_placa.replace(/(.{3})(.{4})/, '$1-$2')}
                     </p>
                   )}
@@ -349,7 +349,7 @@ export default function OSDetailPage() {
               { label: 'Total', value: fmtBRL(Number(os.total)), bold: true },
             ].map(({ label, value, bold }) => (
               <div key={label} className="bg-surface border border-line rounded-mk-lg p-3.5 text-center">
-                <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest mb-1.5">{label}</p>
+                <p className="text-meta font-semibold text-ink-7 uppercase mb-1.5">{label}</p>
                 <p className={`font-mono text-ink-12 leading-tight ${bold ? 'font-bold text-lead' : 'font-semibold text-body'}`}>
                   {value}
                 </p>
@@ -367,7 +367,7 @@ export default function OSDetailPage() {
           )}
           {!editable && Number(os.desconto) > 0 && (
             <div className="bg-surface border border-line rounded-mk-lg p-3.5 flex items-center justify-between">
-              <span className="text-caption text-ink-7 uppercase tracking-widest font-semibold">Desconto</span>
+              <span className="text-caption text-ink-7 uppercase font-semibold">Desconto</span>
               <span className="font-mono font-semibold text-orange">− {fmtBRL(Number(os.desconto))}</span>
             </div>
           )}
@@ -498,11 +498,11 @@ export default function OSDetailPage() {
             <CardHeader title="Fotos e mídia" />
             <div className="p-4 space-y-4">
               <div>
-                <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest mb-2.5">Fotos</p>
+                <p className="text-meta font-semibold text-ink-7 uppercase mb-2.5">Fotos</p>
                 <FotoUpload osId={id} fotos={os.fotos} onUploaded={fetchOS} />
               </div>
               <div className="pt-3 border-t border-line-soft">
-                <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest mb-2.5">Áudio de voz</p>
+                <p className="text-meta font-semibold text-ink-7 uppercase mb-2.5">Áudio de voz</p>
                 <VozUpload osId={id} onProcessing={fetchOS} />
               </div>
             </div>
@@ -674,7 +674,7 @@ function DocumentosRow({ os }: { os: OrdemServico }) {
 
   return (
     <div className="pt-3 border-t border-line-soft space-y-2">
-      <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest">Documentos</p>
+      <p className="text-meta font-semibold text-ink-7 uppercase">Documentos</p>
       <div className="flex gap-2 flex-wrap">
         <button
           onClick={() => dl('orc')}
@@ -753,7 +753,7 @@ function DescontoCard({
   if (!editing) {
     return (
       <div className="bg-surface border border-line rounded-mk-lg p-3.5 flex items-center justify-between">
-        <span className="text-caption text-ink-7 uppercase tracking-widest font-semibold">Desconto</span>
+        <span className="text-caption text-ink-7 uppercase font-semibold">Desconto</span>
         <div className="flex items-center gap-3">
           <span className="font-mono font-semibold text-orange">− R$ {desconto.toFixed(2).replace('.', ',')}</span>
           <button
@@ -769,7 +769,7 @@ function DescontoCard({
 
   return (
     <div className="bg-surface-2 border border-line rounded-mk-lg p-4 space-y-2">
-      <p className="text-meta font-semibold text-ink-7 uppercase tracking-widest">Desconto</p>
+      <p className="text-meta font-semibold text-ink-7 uppercase">Desconto</p>
       <div className="flex gap-2">
         <input
           type="number"

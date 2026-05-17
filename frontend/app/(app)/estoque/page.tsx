@@ -410,7 +410,7 @@ function PecaForm({
 
   return (
     <form onSubmit={submit} className="card p-4 mb-4 space-y-3">
-      <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">
+      <p className="text-micro font-semibold text-ink-7 uppercase">
         {isEdit ? 'Editar peça' : 'Nova peça'}
       </p>
 

@@ -60,6 +60,25 @@ export function CommandSearch() {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
+  useEffect(() => {
+    const focus = () => {
+      inputRef.current?.focus()
+      setOpen(true)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('mecaniko:focus-command', focus)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('mecaniko:focus-command', focus)
+    }
+  }, [])
+
   const handleSelect = (href: string) => {
     router.push(href)
     setOpen(false)
@@ -67,8 +86,8 @@ export function CommandSearch() {
   }
 
   return (
-    <div className="relative flex-1 flex justify-center" style={{ maxWidth: 380, margin: '0 auto' }}>
-      <div className="topbar__cmd" style={{ width: '100%' }}>
+    <div className="relative flex-1 flex justify-center max-w-[440px] mx-auto">
+      <div className="topbar__cmd w-full">
         <svg width="13" height="13" viewBox="0 0 14 14" fill="none" className="shrink-0">
           <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
           <line x1="9.2" y1="9.2" x2="12" y2="12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -99,7 +118,7 @@ export function CommandSearch() {
       {showPanel && (
         <div
           ref={panelRef}
-          className="absolute top-full mt-1.5 left-0 w-80 bg-surface border border-line rounded-xl shadow-lg overflow-hidden z-50"
+          className="absolute top-full mt-2 left-0 w-80 bg-surface border border-line rounded-mk-lg shadow-mk-lg overflow-hidden z-50"
         >
           {loading ? (
             <div className="px-4 py-3 text-caption text-ink-7">Carregando…</div>
@@ -111,7 +130,7 @@ export function CommandSearch() {
             <>
               {filteredOS.length > 0 && (
                 <div>
-                  <p className="px-3 pt-3 pb-1 text-meta font-semibold text-ink-7 uppercase tracking-widest">
+                  <p className="px-3 pt-3 pb-1 text-meta font-semibold text-ink-7 uppercase">
                     Ordens de Serviço
                   </p>
                   {filteredOS.map((o) => (
@@ -135,7 +154,7 @@ export function CommandSearch() {
               )}
               {filteredClientes.length > 0 && (
                 <div className={filteredOS.length > 0 ? 'border-t border-line-soft' : ''}>
-                  <p className="px-3 pt-3 pb-1 text-meta font-semibold text-ink-7 uppercase tracking-widest">
+                  <p className="px-3 pt-3 pb-1 text-meta font-semibold text-ink-7 uppercase">
                     Clientes
                   </p>
                   {filteredClientes.map((c) => {
