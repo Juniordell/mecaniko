@@ -9,7 +9,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
@@ -51,4 +51,14 @@ jobs:
       - name: Frontend design-system lint
         if: ${{ hashFiles('frontend/scripts/lint-design.sh') != '' }}
         run: bash scripts/lint-design.sh
+        working-directory: frontend
+
+      # Catches what tsc/vitest/design-lint miss: empty/broken route files,
+      # bad imports, anything that fails `next build`. A truncated route
+      # file (a929d1c) reached main and broke the Vercel deploy because
+      # nothing in CI ran the production build. node_modules comes from the
+      # `npm ci` in "Frontend tests" (same runner).
+      - name: Frontend build
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        run: npm run build
         working-directory: frontend
