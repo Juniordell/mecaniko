@@ -6,7 +6,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-
 AgendamentoStatus = Literal[
     "agendado", "confirmado", "concluido", "cancelado", "faltou"
 ]

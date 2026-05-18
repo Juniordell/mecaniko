@@ -9,17 +9,16 @@ Returns raw PDF bytes; the route layer wraps in a Starlette Response.
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from decimal import Decimal
 from io import BytesIO
 from typing import Any
 
-import logging
-
 import httpx
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     Image,
@@ -214,7 +213,10 @@ def _itens_table(itens: list, desconto: Decimal, total: Decimal,
         prefix = "Peça" if it.tipo == "peca" else "M.O."
         descricao = f"{prefix} — {it.descricao}"
         if getattr(it, "garantia_meses", None):
-            descricao += f"<br/><font size='8' color='#6B7384'>Garantia {it.garantia_meses} meses</font>"
+            descricao += (
+                f"<br/><font size='8' color='#6B7384'>"
+                f"Garantia {it.garantia_meses} meses</font>"
+            )
         data.append([
             Paragraph(descricao, styles["body"]),
             f"{it.quantidade}",
@@ -295,7 +297,10 @@ def build_orcamento_pdf(
     el += _header(
         oficina,
         doc_title="ORÇAMENTO",
-        doc_subtitle=f"Nº {getattr(os_row, 'numero', '')} · {_fmt_date(getattr(os_row, 'criado_em', None))}",
+        doc_subtitle=(
+            f"Nº {getattr(os_row, 'numero', '')} · "
+            f"{_fmt_date(getattr(os_row, 'criado_em', None))}"
+        ),
         styles=styles,
     )
     el.append(_cliente_veiculo_block(cliente, veiculo, os_row, styles))
@@ -339,7 +344,10 @@ def build_recibo_pdf(
     el += _header(
         oficina,
         doc_title="RECIBO",
-        doc_subtitle=f"Nº {getattr(os_row, 'numero', '')} · {_fmt_date(getattr(os_row, 'criado_em', None))}",
+        doc_subtitle=(
+            f"Nº {getattr(os_row, 'numero', '')} · "
+            f"{_fmt_date(getattr(os_row, 'criado_em', None))}"
+        ),
         styles=styles,
     )
     el.append(_cliente_veiculo_block(cliente, veiculo, os_row, styles))

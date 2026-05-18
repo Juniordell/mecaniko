@@ -43,7 +43,9 @@ class OSTable(Base):
     # /api/webhooks/twilio/status route when Twilio fires status callbacks.
     whatsapp_message_sid: Mapped[str | None] = mapped_column(String(50), nullable=True, index=True)
     whatsapp_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    whatsapp_status_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    whatsapp_status_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     itens: Mapped[list["ItemOSTable"]] = relationship(
         back_populates="os", cascade="all, delete-orphan"
     )

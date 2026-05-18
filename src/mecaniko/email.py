@@ -17,7 +17,6 @@ reply-handling or bounces yet.
 from __future__ import annotations
 
 import logging
-from abc import ABC, abstractmethod
 from typing import Protocol
 
 import httpx

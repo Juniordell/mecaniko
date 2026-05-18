@@ -7,7 +7,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-
 CATEGORIA = Literal[
     "filtro",
     "freio",

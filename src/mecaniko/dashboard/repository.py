@@ -289,7 +289,11 @@ class DashboardRepository:
             day = str((now - timedelta(days=i)).date())
             total = daily_total.get(day, Decimal("0.00"))
             count = daily_count.get(day, 0)
-            ticket = (total / Decimal(count)).quantize(Decimal("0.01")) if count else Decimal("0.00")
+            ticket = (
+                (total / Decimal(count)).quantize(Decimal("0.01"))
+                if count
+                else Decimal("0.00")
+            )
             faturamento_por_dia.append((day, total))
             os_concluidas_por_dia.append((day, count))
             ticket_medio_por_dia.append((day, ticket))

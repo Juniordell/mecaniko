@@ -3,7 +3,15 @@
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.audit.service import log_from_oficina
@@ -467,6 +475,7 @@ def _run_gerar_descricao_sync(transcript: str):
     thread so the existing async signature is preserved.
     """
     import asyncio as _a
+
     from mecaniko.os import ai
     return _a.run(ai.gerar_descricao(transcript))
 

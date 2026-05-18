@@ -44,7 +44,8 @@ class ResetRequest(BaseModel):
 
 def _email_html(reset_link: str) -> str:
     return f"""\
-<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1C1F23;">
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;
+            max-width:480px;margin:0 auto;padding:24px;color:#1C1F23;">
   <h1 style="font-size:20px;font-weight:650;letter-spacing:-0.018em;margin:0 0 12px;">
     Redefinir sua senha
   </h1>
@@ -62,7 +63,8 @@ def _email_html(reset_link: str) -> str:
   <p style="font-size:12px;color:#6B7280;margin:0 0 8px;">
     Não foi você? Pode ignorar este email; sua senha continua a mesma.
   </p>
-  <p style="font-size:11px;color:#9AA0A6;margin:24px 0 0;border-top:1px solid #E6E4DE;padding-top:12px;">
+  <p style="font-size:11px;color:#9AA0A6;margin:24px 0 0;
+            border-top:1px solid #E6E4DE;padding-top:12px;">
     Mecaniko — sistema de gestão para oficinas mecânicas
   </p>
 </div>
