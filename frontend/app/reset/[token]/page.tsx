@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { resetPasswordWithToken } from '@/lib/api'
 import { AuthPanel } from '@/components/auth/AuthPanel'
+import { AuthForm, PasswordInput } from '@/components/primitives/Form'
+import { FormField } from '@/components/primitives/FormField'
 
 export default function ResetPasswordPage() {
   const params = useParams()
@@ -43,74 +45,63 @@ export default function ResetPasswordPage() {
     }
   }
 
+  const loginLink = (
+    <p className="text-body text-ink-7">
+      <Link href="/login" className="text-ink-12 font-semibold hover:underline">
+        ← Ir pro login
+      </Link>
+    </p>
+  )
+
   return (
     <div className="auth">
       <AuthPanel />
 
       <div className="auth__form-wrap">
-        <div className="auth__card">
-          <h1 className="auth__title">
-            {done ? 'Senha redefinida!' : 'Nova senha'}
-          </h1>
-          <p className="auth__sub">
-            {done
-              ? 'Pronto. Redirecionando pro login…'
-              : 'Escolha uma nova senha. Mínimo 6 caracteres.'}
-          </p>
+        {!done ? (
+          <AuthForm
+            title="Nova senha"
+            subtitle="Escolha uma nova senha. Mínimo 6 caracteres."
+            onSubmit={handleSubmit}
+            error={error || undefined}
+            submitLabel="Redefinir senha"
+            loadingLabel="Redefinindo…"
+            loading={loading}
+            footer={loginLink}
+          >
+            <FormField label="Nova senha">
+              <PasswordInput
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="new-password"
+                minLength={6}
+                required
+                autoFocus
+              />
+            </FormField>
 
-          {!done ? (
-            <form onSubmit={handleSubmit} className="space-y-3.5">
-              <div className="field">
-                <label htmlFor="senha" className="field__label">Nova senha</label>
-                <input
-                  id="senha"
-                  type="password"
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
-                  placeholder="••••••••"
-                  className="input"
-                  minLength={6}
-                  required
-                  autoFocus
-                />
-              </div>
-
-              <div className="field">
-                <label htmlFor="confirma" className="field__label">Confirmar senha</label>
-                <input
-                  id="confirma"
-                  type="password"
-                  value={confirma}
-                  onChange={(e) => setConfirma(e.target.value)}
-                  placeholder="••••••••"
-                  className="input"
-                  minLength={6}
-                  required
-                />
-              </div>
-
-              {error && <p className="field__error">{error}</p>}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn btn--primary btn--lg btn--block mt-2"
-              >
-                {loading ? 'Redefinindo…' : 'Redefinir senha'}
-              </button>
-            </form>
-          ) : (
+            <FormField label="Confirmar senha">
+              <PasswordInput
+                value={confirma}
+                onChange={(e) => setConfirma(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="new-password"
+                minLength={6}
+                required
+              />
+            </FormField>
+          </AuthForm>
+        ) : (
+          <div className="auth__card">
+            <h1 className="auth__title">Senha redefinida!</h1>
+            <p className="auth__sub">Pronto. Redirecionando pro login…</p>
             <div className="text-body text-ink-9 text-center py-4">
               ✓ Tudo certo. Você já pode entrar com a nova senha.
             </div>
-          )}
-
-          <p className="text-body text-ink-7 mt-6 text-center">
-            <Link href="/login" className="text-ink-12 font-semibold hover:underline">
-              ← Ir pro login
-            </Link>
-          </p>
-        </div>
+            <div className="mt-6 text-center">{loginLink}</div>
+          </div>
+        )}
       </div>
     </div>
   )

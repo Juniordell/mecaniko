@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from 'react'
 import { MecanikoLockup } from './Brand'
 import { Reveal } from './Reveal'
 
-const FOUNDER_TOTAL_SLOTS = 30
-const FOUNDER_REMAINING = 27 // TODO: replace with live count once we wire a CMS field
+// Honest scarcity: the Founder plan really is limited, but we don't have a
+// live remaining-count source. Asserting a precise fake number ("27 de 30")
+// is trust-sensitive (design audit 2026-05-16) — copy below states the
+// limit without fabricating a live counter.
 
 export function Nav() {
   const [scrolled, setScrolled] = useState(false)
@@ -95,7 +97,7 @@ function HeroProductPreview() {
         <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#E94B57' }}></span>
         <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#F2C94C' }}></span>
         <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#22C55E' }}></span>
-        <span style={{ marginLeft: 12, fontSize: 12, color: 'var(--faint)' }}>app.mecaniko.com.br</span>
+        <span style={{ marginLeft: 12, fontSize: 12, color: 'var(--faint)' }}>app.mecaniko.com.br · tela ilustrativa</span>
       </div>
       <div style={{ padding: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
@@ -149,7 +151,7 @@ function HeroPergunta() {
         <Reveal>
           <div className="urgency-chip">
             <span className="urgency-chip__pulse" aria-hidden />
-            {FOUNDER_REMAINING} de {FOUNDER_TOTAL_SLOTS} vagas Founder · R$ 197/mês
+            Plano Founder · R$ 197/mês · vagas limitadas
           </div>
           <div className="eyebrow" style={{ marginBottom: 20 }}>
             <span className="dot"></span>Software para oficinas mecânicas
@@ -158,9 +160,9 @@ function HeroPergunta() {
             O sistema que sua oficina precisa para crescer.
           </h1>
           <p className="lede" style={{ marginBottom: 32, maxWidth: 480 }}>
-            A oficina ganha 30 horas por mês, o cliente aprova orçamento em três
-            toques e o Pix sai automático. Um sistema só, do diagnóstico à nota
-            fiscal — tudo no celular.
+            Menos tempo no telefone e no caderno: o cliente aprova o orçamento
+            em três toques e o Pix sai automático. Um sistema só, do
+            diagnóstico à nota fiscal — tudo no celular.
           </p>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24 }}>
             <a href="#waitlist" className="btn btn--primary">
@@ -172,7 +174,7 @@ function HeroPergunta() {
           <div style={{ display: 'flex', gap: 24, fontSize: 13, color: 'var(--mute)', flexWrap: 'wrap' }}>
             <span>✓ 30 dias grátis</span>
             <span>✓ Sem contrato mínimo</span>
-            <span>✓ Onboarding em 8 minutos</span>
+            <span>✓ Onboarding guiado, sem instalação</span>
           </div>
         </Reveal>
       </div>

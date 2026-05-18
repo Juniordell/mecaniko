@@ -6,8 +6,12 @@ import { useDashboard, useDespesas, mutateDespesas } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { fmtBR, fmtBRshort, fmtDateBR, Icon } from '@/components/primitives/Design'
+import { DataTable, type Column } from '@/components/primitives/DataTable'
+import { FieldGrid, FormAlert } from '@/components/primitives/Form'
+import { FormField } from '@/components/primitives/FormField'
+import { Button } from '@/components/primitives/Button'
 import { useConfirm } from '@/components/primitives/Confirm'
-import type { DespesaCategoria } from '@/lib/types'
+import type { Despesa, DespesaCategoria } from '@/lib/types'
 
 const CATEGORIA_LABELS: Record<DespesaCategoria, string> = {
   fornecedor: 'Fornecedor',
@@ -54,6 +58,54 @@ export default function CaixaPage() {
       setBusyId(null)
     }
   }
+
+  const categoriaTag = (d: Despesa) =>
+    d.categoria ? (
+      <span className="tag tag--mute">{CATEGORIA_LABELS[d.categoria] ?? d.categoria}</span>
+    ) : (
+      <span className="text-micro text-ink-6">—</span>
+    )
+
+  const deleteBtn = (d: Despesa) => (
+    <button
+      onClick={() => handleDelete(d.id)}
+      disabled={busyId === d.id}
+      aria-label="Apagar"
+      className="h-control-sm w-7 text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center ml-auto disabled:opacity-50"
+    >
+      ×
+    </button>
+  )
+
+  const columns: Column<Despesa>[] = [
+    {
+      key: 'descricao',
+      header: 'Descrição',
+      width: '1fr',
+      render: (d) => (
+        <span className="text-body font-medium text-ink-12">{d.descricao}</span>
+      ),
+    },
+    { key: 'categoria', header: 'Categoria', width: '130px', render: categoriaTag },
+    {
+      key: 'data',
+      header: 'Data',
+      width: '100px',
+      render: (d) => <span className="text-caption text-ink-9">{fmtDate(d.criado_em)}</span>,
+    },
+    {
+      key: 'valor',
+      header: 'Valor',
+      width: '110px',
+      align: 'right',
+      render: (d) => (
+        <span className="num text-body font-semibold text-orange">
+          − {fmtBRshort(Number(d.valor))}
+        </span>
+      ),
+    },
+    { key: 'acoes', header: '', width: '60px', align: 'right', render: deleteBtn },
+  ]
 
   return (
     <div className="content">
@@ -118,61 +170,36 @@ export default function CaixaPage() {
           title="Sem despesas neste mês"
           description="Registre fornecedores, contas e gastos da oficina pra ver o saldo real do caixa."
           action={
-            <button
-              onClick={() => setShowForm(true)}
-              className="btn btn--primary btn--sm"
-            >
+            <Button variant="primary" size="sm" onClick={() => setShowForm(true)}>
               {Icon.plus(12)} Nova despesa
-            </button>
+            </Button>
           }
         />
       )}
 
       {!loading && despesas.length > 0 && (
-        <div className="list">
-          <div
-            className="list__row list__row--head"
-            style={{ gridTemplateColumns: '1fr 130px 100px 110px 60px' }}
-          >
-            <span>Descrição</span>
-            <span>Categoria</span>
-            <span>Data</span>
-            <span className="text-right">Valor</span>
-            <span></span>
-          </div>
-          {despesas.map((d) => (
-            <div
-              key={d.id}
-              className="list__row"
-              style={{ gridTemplateColumns: '1fr 130px 100px 110px 60px' }}
-            >
-              <span className="text-body font-medium text-ink-12">
-                {d.descricao}
-              </span>
-              <span>
-                {d.categoria ? (
-                  <span className="tag tag--mute">{CATEGORIA_LABELS[d.categoria] ?? d.categoria}</span>
-                ) : (
-                  <span className="text-micro text-ink-6">—</span>
-                )}
-              </span>
-              <span className="text-caption text-ink-9">{fmtDate(d.criado_em)}</span>
-              <span className="num text-body font-semibold text-orange text-right">
-                − {fmtBRshort(Number(d.valor))}
-              </span>
-              <span className="text-right">
-                <button
-                  onClick={() => handleDelete(d.id)}
-                  disabled={busyId === d.id}
-                  aria-label="Apagar"
-                  className="h-control-sm w-7 text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center ml-auto disabled:opacity-50"
-                >
-                  ×
-                </button>
-              </span>
+        <DataTable<Despesa>
+          columns={columns}
+          rows={despesas}
+          getRowKey={(d) => d.id}
+          renderCard={(d) => (
+            <div className="card p-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-body font-medium text-ink-12">{d.descricao}</div>
+                  <div className="mt-1">{categoriaTag(d)}</div>
+                  <div className="text-micro text-ink-7 mt-1">{fmtDate(d.criado_em)}</div>
+                </div>
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  <span className="num text-body font-semibold text-orange">
+                    − {fmtBRshort(Number(d.valor))}
+                  </span>
+                  {deleteBtn(d)}
+                </div>
+              </div>
             </div>
-          ))}
-        </div>
+          )}
+        />
       )}
     </div>
   )
@@ -215,57 +242,53 @@ function NewDespesaForm({
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="bg-surface border border-line rounded-lg p-4 mb-4 space-y-3"
-    >
-      <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">Nova despesa</p>
-      <div className="grid grid-cols-1 md:grid-cols-[2fr_140px_160px] gap-3">
-        <input
-          autoFocus
-          value={descricao}
-          onChange={(e) => setDescricao(e.target.value)}
-          placeholder="Ex: Pastilha de freio (Bosch)"
-          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
-          required
-        />
-        <input
-          value={valor}
-          onChange={(e) => setValor(e.target.value)}
-          type="number"
-          min="0"
-          step="0.01"
-          placeholder="0,00"
-          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
-          required
-        />
-        <select
-          value={categoria}
-          onChange={(e) => setCategoria(e.target.value as DespesaCategoria | '')}
-          className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12"
-        >
-          <option value="">Sem categoria</option>
-          {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
-            <option key={k} value={k}>{l}</option>
-          ))}
-        </select>
-      </div>
-      {error && <p className="text-caption text-red">{error}</p>}
+    <form onSubmit={submit} className="card p-4 mb-4 space-y-3">
+      <p className="text-micro font-semibold text-ink-7 uppercase">Nova despesa</p>
+      <FieldGrid cols={3}>
+        <FormField label="Descrição">
+          <input
+            autoFocus
+            value={descricao}
+            onChange={(e) => setDescricao(e.target.value)}
+            placeholder="Ex: Pastilha de freio (Bosch)"
+            className="input"
+            required
+          />
+        </FormField>
+        <FormField label="Valor (R$)">
+          <input
+            value={valor}
+            onChange={(e) => setValor(e.target.value)}
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            placeholder="0,00"
+            className="input"
+            required
+          />
+        </FormField>
+        <FormField label="Categoria" optional>
+          <select
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value as DespesaCategoria | '')}
+            className="select"
+          >
+            <option value="">Sem categoria</option>
+            {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
+              <option key={k} value={k}>{l}</option>
+            ))}
+          </select>
+        </FormField>
+      </FieldGrid>
+      {error && <FormAlert tone="error">{error}</FormAlert>}
       <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
-        >
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" variant="primary" loading={saving}>
           {saving ? 'Salvando…' : 'Salvar'}
-        </button>
+        </Button>
       </div>
     </form>
   )

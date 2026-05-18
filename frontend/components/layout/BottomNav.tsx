@@ -162,14 +162,14 @@ export function BottomNav() {
       {/* Floating action button — Nova OS */}
       <Link
         href="/os/novo"
-        className="fixed right-4 z-50 flex items-center justify-center w-14 h-14 bg-ink-12 text-white rounded-full shadow-mk-lg hover:bg-ink-11 transition-colors"
+        className="fixed right-4 z-50 flex items-center justify-center w-14 h-14 bg-accent text-ink-12 rounded-full shadow-mk-lg hover:bg-accent-bright transition-colors border border-accent-deep/15"
         style={{ bottom: 'calc(80px + env(safe-area-inset-bottom))' }}
         aria-label="Nova OS"
       >
         <PlusIcon />
       </Link>
 
-      <nav className="fixed bottom-0 left-0 right-0 bg-surface border-t border-line flex flex-row justify-around items-stretch h-16 z-40 px-1 pb-[env(safe-area-inset-bottom)]">
+      <nav className="fixed bottom-0 left-0 right-0 bg-surface/95 backdrop-blur border-t border-line flex flex-row justify-around items-stretch h-16 z-40 px-1 pb-[env(safe-area-inset-bottom)]">
         {links.map(({ href, label, Icon }) => {
           const active = pathname === href || pathname.startsWith(href + '/')
           return (

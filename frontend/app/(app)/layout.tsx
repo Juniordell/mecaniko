@@ -29,7 +29,7 @@ const PAGE_LABELS: Record<string, string> = {
 const HEALTH_LABEL: Record<HealthState, string> = {
   unknown: 'Conectando…',
   ok: 'Sincronizado',
-  degraded: 'Sincronização lenta',
+  degraded: 'Lento',
   offline: 'Sem conexão',
 }
 
@@ -51,7 +51,7 @@ function DesktopCrumb({
       ? 'crumb__chip crumb__chip--mute'
       : 'crumb__chip crumb__chip--warn'
   return (
-    <div className="crumb" style={{ minWidth: 0, flexShrink: 0 }}>
+    <div className="crumb" style={{ flexShrink: 0 }}>
       <span style={{ color: 'var(--ink-7)' }}>{workshopName}</span>
       <span className="crumb__sep">/</span>
       <span className="crumb__cur">{label}</span>
@@ -106,9 +106,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <ToastProvider>
     <ConfirmProvider>
     <KeyboardHelp />
-    <div className="bg-bg md:h-screen md:overflow-hidden">
+    <div className="app-shell">
       {/* Desktop layout */}
-      <div className="hidden md:grid h-full" style={{ gridTemplateColumns: '248px 1fr' }}>
+      <div className="app-shell--desktop">
         <Sidebar
           pathname={pathname}
           onLogout={handleLogout}
@@ -118,23 +118,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           counts={counts}
           role={me?.user_role}
         />
-        <div className="min-w-0 h-full">
+        <div className="app-workspace">
           {/* Topbar — sits at top, never scrolls */}
-          <div
-            style={{
-              height: 52,
-              background: 'var(--surface)',
-              borderBottom: '1px solid var(--line)',
-              display: 'flex',
-              alignItems: 'center',
-              padding: '0 18px',
-              gap: 12,
-            }}
-          >
+          <div className="app-topbar">
             <DesktopCrumb pathname={pathname} workshopName={workshopName} health={healthState} />
             <CommandSearch />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Link href="/agenda" className="icon-btn" title="Agenda">
+            <div className="app-actions">
+              <Link href="/agenda" className="icon-btn" title="Agenda" aria-label="Abrir agenda">
                 <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
                   <rect x="1.8" y="2.8" width="10.4" height="9.4" rx="1.2" stroke="currentColor" strokeWidth="1.4"/>
                   <line x1="1.8" y1="5.5" x2="12.2" y2="5.5" stroke="currentColor" strokeWidth="1.4"/>
@@ -143,7 +133,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </svg>
               </Link>
               <NotificationBell />
-              <div style={{ width: 1, height: 22, background: 'var(--line)', margin: '0 4px' }} />
+              <div className="app-actions__divider" />
               <Link href="/os/novo" className="btn btn--primary btn--sm">
                 <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
                   <line x1="7" y1="2.5" x2="7" y2="11.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -154,23 +144,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           {/* Content area — only this scrolls */}
-          <main
-            style={{
-              height: 'calc(100vh - 52px)',
-              overflowY: 'auto',
-              background: 'var(--bg)',
-            }}
-          >
+          <main className="app-main">
             {children}
           </main>
         </div>
       </div>
 
       {/* Mobile layout */}
-      <div
-        className="md:hidden min-h-screen"
-        style={{ paddingBottom: 'calc(64px + env(safe-area-inset-bottom))' }}
-      >
+      <div className="mobile-shell md:hidden">
         {children}
         <BottomNav />
       </div>

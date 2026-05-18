@@ -16,6 +16,31 @@ The audit (Sprints 1–5, May 2026) consolidated the design system from "two par
 | `<Spinner size>` | Inline loading | hand-rolled `border-2 border-t-accent animate-spin` |
 | `<SkeletonList rows cols>` | Page-level loading | hand-rolled shimmer divs |
 
+### Phase 1 primitives (design rewrite 2026-05-16)
+
+Thin wrappers over the existing CSS layer — adopting them changes
+structure, not pixels. Build screens by composing these, not by
+re-deriving a private design system per page.
+
+| Primitive | File | Use for | Replaces |
+|---|---|---|---|
+| `<PageShell title actions>` | `Layout` | Authenticated page frame (`.content` + `.page-header`) | `<div className="p-4 md:p-7"><h1 className="text-h1…">` |
+| `<Toolbar right>` / `<Segmented>` / `<SearchInput label>` | `Layout` | List/board control bar, view toggles, search | hand-rolled `flex justify-between` toolbars, color-only toggles |
+| `<ActionPanel>` | `Layout` | Sticky action rail (OS detail, payment/docs) | inline sticky divs |
+| `<DataTable columns rows>` | `DataTable` | Desktop table + mobile card fallback | per-screen inline `gridTemplateColumns` lists |
+| `<MetricCard label value delta source href>` | `MetricCard` | Trustworthy KPI (what · vs what · source · next) | raw-hex KPI config objects, color-only deltas |
+| `<StatusDot tone>` | `StatusDot` | Status indicator (dot + **text** label) | raw-hex `dot:'#…'`, color-only dots |
+| `<FieldGrid cols>` | `Form` | Responsive form grid | `grid grid-cols-1 md:grid-cols-2 gap-4` |
+| `<SettingsSection>` / `<SettingsCard>` | `Form` | Configuracoes blocks | repeated `.card` + raw headings |
+| `<FormAlert tone>` | `Form` | Announced inline form feedback | `<p className="field__error">` w/o role, `text-xs text-red` |
+| `<PasswordInput>` | `Form` | Password field with reveal toggle | `<input type="password">` (no reveal) |
+| `<AuthForm title submitLabel>` | `Form` | login / cadastro / reset / esqueci shell | hand-rolled `.auth__card` + raw submit |
+| `MoneyInput` `PhoneInput` `PlateInput` `CnpjInput` `CepInput` | `MaskedInputs` | Brazilian data entry | per-field regex masking |
+
+`<FormField>` now programmatically associates its label with a single
+child control (`htmlFor`/`id`) and wires `aria-describedby` + `aria-invalid`
+for hint/error. Always wrap inputs in `<FormField>` so this is automatic.
+
 ## Design tokens
 
 All visual properties live in `app/globals.css :root` and are mirrored in `tailwind.config.ts`. Never hardcode hex literals or pixel sizes.
@@ -24,19 +49,24 @@ All visual properties live in `app/globals.css :root` and are mirrored in `tailw
 
 ```css
 /* Ink scale (warm, paper-tinted) */
---ink-12 #1C1F23 → primary text
---ink-9  #4A5159 → body text
---ink-7  #6B7280 → secondary text (AA-compliant 4.59:1)
---ink-6  #9AA0A6 → borders, dots only (FAILS AA for text)
---ink-3  #E1DFD9 → strong dividers
---ink-1  #F4F2EC → subtle bg
+--ink-12 #0B0C0E → primary text (near-black)
+--ink-9  #33373D → body text
+--ink-7  #5B616B → secondary text (AA-compliant ≈5.6:1 on #F6F7F8)
+--ink-6  #8B919B → borders, dots only (FAILS AA for text)
+--ink-3  #E1E3E7 → strong dividers
+--ink-1  #F4F5F7 → subtle bg
 
-/* Surfaces */
---bg         #FAF9F5 → app body
+<!-- Token source of truth: app/globals.css :root. tailwind.config.ts
+     mirrors it. This table mirrors it. All three must agree — the
+     2026-05-16 audit found ink-6/ink-7 drift across all three. -->
+
+
+/* Surfaces — "Clean Operational" (crisp cool light, redesign 2026-05-17) */
+--bg         #F6F7F8 → app body
 --surface    #FFFFFF → cards
---surface-2  #F4F2EC → secondary surface
---line       #E6E4DE → borders
---line-soft  #EFEDE7 → subtle dividers
+--surface-2  #F1F3F5 → secondary surface
+--line       #E3E5E9 → borders
+--line-soft  #ECEEF1 → subtle dividers
 
 /* Brand */
 --accent       #E5B935 → reserved: active state, current location
@@ -62,9 +92,9 @@ All visual properties live in `app/globals.css :root` and are mirrored in `tailw
 ### Border radii
 
 ```css
---r-sm: 4px    → chip, tag, badge, kbd, pill
---r-md: 6px    → button, input, segmented, icon-btn
---r-lg: 8px    → card, modal, list, KPI, kanban card
+--r-sm: 3px    → chip, tag, badge, kbd, pill
+--r-md: 5px    → button, input, segmented, icon-btn
+--r-lg: 6px    → card, modal, list, KPI, kanban card
 --r-pill: 999px → avatar, fully rounded
 ```
 
@@ -111,7 +141,11 @@ Same scale exists for `w-control-*` for square icon buttons.
 - `text-[Npx]` arbitrary
 - `h-[Npx]` arbitrary
 - `gunmetal/mute/faint/body/offwhite` (legacy aliases)
-- `rounded-2xl/3xl` (out-of-scale radii)
+- `rounded-2xl/3xl/xl` (out-of-scale radii — `rounded-xl` allow-listed on
+  not-yet-migrated screens; the list shrinks each rewrite phase)
+- token parity (`tailwind.config.ts` must mirror `globals.css :root`)
+- page-local `const INPUT` / `inputCls` design forks (allow-listed pending)
+- raw status hex in JS objects on app pages (allow-listed pending)
 
 Run locally before pushing:
 
@@ -135,3 +169,5 @@ cd frontend && bash scripts/lint-design.sh
 - **2026-05-07 Sprint 4**: BottomNav role-aware, /estoque mobile cards, /agenda single-day mobile.
 - **2026-05-07 Sprint 5**: 4 ghost buttons removed, a11y `text-ink-6 → text-ink-7`, "1 oficina" honest.
 - **2026-05-07 Sprint 6**: this README + CI lint.
+- **2026-05-16 Rewrite Phase 0**: token-parity guard; Playwright safety net; P0 ink-6/ink-7 drift fixed (globals = source of truth).
+- **2026-05-16 Rewrite Phase 1**: PageShell/Toolbar/Segmented/SearchInput/ActionPanel/DataTable/MetricCard/StatusDot/FieldGrid/SettingsSection/SettingsCard/FormAlert/PasswordInput/AuthForm + BR MaskedInputs; FormField label-association hardening; auth (login/cadastro/esqueci/reset) migrated; lint extended (INPUT/inputCls forks, rounded-xl, raw status hex — allow-listed pending migration).

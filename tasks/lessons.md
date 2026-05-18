@@ -442,3 +442,100 @@
 
 - **What went wrong (route conflict):** Flat `app/os/` pages conflict with `app/(app)/os/` after adding the route group. Old pages must be deleted when moving into a group.
 - **Rule:** When creating an `(app)` route group, explicitly delete the old flat pages in the same step.
+
+---
+
+## 2026-05-16 — Design rewrite Phase 0 (safety rails)
+
+- **What went wrong (token drift):** `--ink-6`/`--ink-7` had three different values across `app/globals.css` (source of truth), `tailwind.config.ts` (mirror), and `primitives/README.md` (docs). Design review, Tailwind classes, and docs disagreed silently.
+- **Why:** Nothing enforced parity between the CSS `:root` variables and their Tailwind mirror; the README was hand-maintained.
+- **How to apply:** `globals.css :root` is the single source of truth. `tailwind.config.ts` mirrors it; the README mirrors it. `scripts/lint-design.sh` now has a token-parity check (portable, no gawk-only `match(,,arr)`) that fails CI on any tailwind↔globals mismatch. When changing a color/shadow token, change `globals.css` first, then mirror.
+
+- **What went wrong (vitest sweeps spec files):** Adding Playwright specs under `frontend/e2e/*.spec.ts` would have broken `npm run test` — vitest's default glob is repo-wide `**/*.{test,spec}.ts`, so it would try to import `@playwright/test` and clash with vitest globals. `tsconfig.json` `include: **/*.ts` would also type-check them and fail on the missing module.
+- **Why:** vitest and tsconfig both default to broad globs; a second test runner's files are not automatically isolated.
+- **How to apply:** When introducing a non-vitest runner, exclude its dir in BOTH places: `test.exclude: [...configDefaults.exclude, 'e2e/**']` in `vitest.config.ts`, and add the dir to `tsconfig.json` `exclude`.
+
+- **What went wrong (env blocker, recurring):** `uv run uvicorn …` never finished cold-start within ~15 min on Nelson's machine, so live e2e/screenshots could not run — same wall the report's author hit.
+- **Why:** Known slow .venv filesystem (see project memory `feedback_filesystem_timeouts`).
+- **How to apply:** Don't block a session waiting on the local stack. Ship e2e as runnable code + a documented manual-verification checklist; the acceptance criteria explicitly allow "tests OR documented manual verification". Also: git `index.lock` writes can time out here — retry staging in smaller batches with a longer Bash timeout.
+
+---
+
+## 2026-05-16 — Design rewrite Phase 1 (design-system hardening)
+
+- **What went wrong (latent a11y bug found):** `FormField` rendered `<label>` and the control as siblings with no `htmlFor`/`id`, so the label was never programmatically associated. Screen readers and `page.getByLabel` couldn't link them, despite "every field uses FormField" being the rule.
+- **Why:** the primitive looked complete but only handled layout, not association.
+- **How to apply:** `FormField` now clones a single element child to inject `id` + `aria-describedby` + `aria-invalid` and sets the label's `htmlFor`. Use `Children.toArray` (NOT `Children.only` — it throws on a lone string child). Keep the no-op fallback for ≠1 child / non-element so no existing call site regresses.
+
+- **What went wrong (would have broken `npm run test` if missed):** new primitives reference new CSS classes (`.kpi__source`, `.mk-dot*`, `.mk-action-panel`, `.kpi--link`, `.mk-pageshell__sticky`). Easy to ship the TSX without the CSS.
+- **Why:** primitives that "reuse the CSS layer" still occasionally need a small new class; the dependency is invisible until render.
+- **How to apply:** when a primitive needs new CSS, add it to `globals.css` under a dated, commented section in the SAME change, and document the primitive in `primitives/README.md`. globals.css is not linted (lint scans .tsx/.ts only), so there's no automated catch — it's on the author.
+
+- **What went wrong (lint would have gone red on existing screens):** the report's Phase 1 lint rules (`rounded-xl`, page-local `INPUT/inputCls`, raw status hex) match dozens of lines in screens not yet migrated; turning them on as hard failures would break the "lint stays green" acceptance gate immediately.
+- **Why:** a regression-blocking rule introduced before the cleanup it enforces will fail on the existing debt.
+- **How to apply:** introduce ratchet rules with a `PENDING_FILES` allow-list filtered by fixed-string match on the `path:line:` grep prefix (paths contain `(app)`/`[id]` → use `grep -vF`, not `-E`). Each rewrite phase deletes the entries for the screens it migrates, so the rule tightens automatically. Negative-test that the filter removes *real* hits (rule is a live ratchet, not a no-op).
+
+---
+
+## 2026-05-16 — Design rewrite Phase 2 (revenue workflow)
+
+- **What went wrong:** after migrating `/os/[id]` off `rounded-xl` and removing it from the lint `PENDING_FILES`, lint went red on a *code comment* that literally said "no more bespoke rounded-xl fork". The ban regex matched its own explanation.
+- **Why:** `lint-design.sh` greps `.tsx/.ts` text; it can't tell code from comments. Any banned token named literally in a comment in an enforced file is a hit.
+- **How to apply:** never write the banned literal (`rounded-xl`, `text-[Npx]`, legacy alias names, etc.) in comments/docstrings of linted files — describe it ("the old bespoke fork", "arbitrary px") instead. This also applies when documenting a removal.
+
+- **What went right (keep doing):** the OS detail rewrite is the riskiest, runtime-unverifiable change in the project. Preserving EVERY handler, state shape, status branch, child-component call, and smoke-critical string verbatim — changing only presentation containers + extracting `LineItemEditor` as pure presentation driven by the page's existing state/handlers — kept behavior provably identical by inspection. When you can't run it, make the diff reviewable: structure/classes only, logic byte-identical.
+- **How to apply:** for revenue-critical screens with no runtime check, split the phase — checkpoint the core (OS list + detail) on its own small commit before touching adjacent screens (customer detail, approval). Smaller diffs for riskier code.
+
+- **What was non-obvious (Phase 2 cont.):** the banned hand-rolled modal pattern `fixed inset-0 z-50 bg-black/40` (NewClienteModal) is documented as a "banned alternative" in primitives/README.md but is NOT enforced by `lint-design.sh` — no rule matches it. Same for hand-rolled `<form>`/card structures.
+- **Why:** the lint catches token/class regressions, not structural primitive-bypass; a screen can be lint-green and still fork the modal/card system.
+- **How to apply:** primitive adoption (Modal/FormField/SettingsCard) is a per-screen manual audit during its rewrite phase, not something CI guarantees. When migrating a screen, grep it for `fixed inset-0`, `bg-black/`, hand-rolled `<label>`+`<input>` pairs, and replace with `Modal`/`FormField` even though lint won't flag them.
+
+---
+
+## 2026-05-17 — Design rewrite Phase 3 (daily operations)
+
+- **Judgment call (not a mistake — record the reasoning):** the report asked to extract CalendarGrid/CalendarSlot/AppointmentBlock from `/agenda`. I deferred it. `git log` showed `0482de1 fix(agenda): revert dynamic row height + remove maxWidth` had *just* landed — the calendar layout math was a freshly-fixed bug area. The file is 646 lines of unverifiable (no local runtime) calendar math, already on the design system (Modal/Button/FormField/Confirm/EmptyState), with no lint debt.
+- **Why defer:** a pure component-extraction that must keep markup/math byte-identical is highest-risk exactly where a regression was just fixed, for marginal gain. The report itself says "keep the current model" for agenda.
+- **How to apply:** before rewriting a screen, `git log -- <file>` it. If a fix/revert landed in the last few commits in the exact area the rewrite would touch, and you cannot run the app, prefer a documented deferral over re-litigating a just-closed bug. Distinguish report *directions* ("extract X") from report *hard acceptance* ("keep functionality identical / keep the model") — when they conflict on unverifiable code, acceptance wins.
+
+- **What was non-obvious:** smoke tests pin user-visible strings AND aria-labels across BOTH desktop and mobile branches. Estoque's `getByRole('button',{name:'Adicionar 1'})` resolves to the *desktop* control at the 1440 Playwright viewport (mobile branch is `md:hidden` → out of the a11y tree). When extracting a shared control (`StockAdjuster`), the aria-labels must stay identical in both size variants, and the desktop delete must keep the exact `aria-label="Apagar"` (the bare-string match the spec uses before the Confirm dialog's "Apagar").
+- **How to apply:** when extracting a primitive used in responsive-twin branches, grep the e2e spec for every `getByRole`/`getByPlaceholder`/`getByText` touching that screen and preserve those strings in *every* branch the primitive renders.
+
+---
+
+## 2026-05-17 — Design rewrite Phase 4 (money / admin)
+
+- **Judgment call (documented, not skipped):** the report asked to split `/configuracoes` (2,581 lines) into per-tab modules + wrap in SettingsSection/SettingsCard. I did only the safe slice — replaced the `INPUT`/`LABEL` className fork (65 uses) with the canonical `.input`/`.field__label` classes and the one `rounded-xl` with a token (pure className swap, zero logic) — and deferred the structural module-split.
+- **Why:** the report's own "Do Not Do" calls Configuracoes "not the revenue-critical path" and de-prioritizes it; a file-split that must keep behavior identical genuinely needs runtime verification, which isn't available here. The de-fork alone clears the lint debt and the report's primary complaint ("raw INPUT, repeated labels").
+- **How to apply:** separate a screen's *lint/fork debt* (mechanical, safe to clear blind) from its *structural redesign* (needs a runtime). Clear the debt now; defer the redesign with rationale. A className-only swap to an existing equivalent class is the lowest-risk migration and is always worth doing.
+
+- **What was non-obvious (money parsing):** Caixa's submit does `parseFloat(valor)` on a raw numeric `<input type=number>`. Swapping in the `MoneyInput` primitive (masks to "1.234,56") would make `parseFloat` return `1.234` — a silent money-corruption bug NOT caught by the smoke test (it asserts the row label, not the amount).
+- **Why:** masked-input primitives change the value *format*; any consumer that parses the raw value must change its parser in lockstep.
+- **How to apply:** before adopting `MoneyInput`/`PhoneInput`/etc. on an existing form, trace what reads the value. If a parser/`Number()`/`parseFloat` depends on the old format and you can't run the app, keep the existing input inside a `FormField` (gets the label/a11y win) and defer the mask swap. Never trade a verifiable numeric contract for cosmetics on unrunnable code.
+
+---
+
+## 2026-05-17 — Design rewrite Phase 5 (landing / conversion)
+
+- **Judgment boundary (record the reasoning):** the audit flagged "trust-sensitive claims." I split them in two: (1) unambiguous *integrity* violations — a hardcoded fake live counter (`FOUNDER_REMAINING = 27 // TODO`) presented as real scarcity, an unverified stat ("30 horas/mês") stated as fact, mock dashboard numbers shown as real — fixed in code; (2) *positioning/GTM* claims (competitive "8 min" table, FAQ copy, real media, consented testimonials) — flagged in `tasks/landing-copy-review.md` for Nelson, not silently rewritten.
+- **Why:** marketing voice/positioning is the owner's call; code-quality work shouldn't quietly restate the product's go-to-market. But a fabricated live number with a `TODO` is not a positioning choice — it's a defect.
+- **How to apply:** when an audit says "soften claims," fix only what is provably false-as-presented; punchlist the rest with the file:line and the decision needed. Distinguish "this asserts a fake fact" (fix) from "this is an aggressive but ownable claim" (ask).
+
+- **What was non-obvious:** softening one instance of a repeated claim makes the site self-contradict. The "8 minutos" claim lived in 5 files; fixing only the Hero would leave Features/Compare/FAQ louder than the hero. I aligned the *parallel prominent* surface (Features Pillars card) for consistency and punchlisted the rest, rather than either gutting all 5 (overreach) or fixing one (contradiction).
+- **How to apply:** grep the whole surface for a flagged claim before editing; fix the prominent parallel instances together for consistency, punchlist the positioning-laden ones (comparison tables, FAQ) as a set.
+
+---
+
+## 2026-05-17 — Visual redesign rode on the refactor (the payoff)
+
+- **What worked:** a full-app visual reskin ("Clean Operational") was a 3-file token change (`globals.css :root` + `tailwind.config.ts` mirror + README), zero screen/component files touched, lint + token-parity green, behavior untouched. Proof the Phase-1 "consolidate onto tokens + primitives" investment was worth it.
+- **Why:** every screen had been routed through `var(--…)` tokens and shared component classes (`.card`/`.btn`/`.input`/`.list`/`.kpi`/…). One styling surface ⇒ one place to restyle.
+- **How to apply:** when a stakeholder says "looks the same" after a refactor, that's the *enabler* talking, not wasted work — the next visual ask is now cheap. Sell the refactor as "the redesign is now a token edit." And always update all three token sources together (globals = source of truth, tailwind mirror, README doc) or the parity lint (rightly) fails.
+
+---
+
+## 2026-05-18 — The redesign's *structural* changes weren't free (the bill)
+
+- **What was non-obvious:** the same "Clean Operational" redesign that was a clean 3-file token edit *also* rewrote the app-shell from document-scroll (`.content{flex:1}`) to a fixed-viewport CSS grid — and that part shipped two regressions lint/tsc/smoke all passed over: (1) `.app-shell--desktop` had `display:grid;height:100%` with **no `grid-template-rows`**, so on any page taller than the viewport the implicit `auto` row grew to content height, `.app-main`'s `flex:1` never got a bound, and `overflow:hidden` clipped everything below the fold — *no page scrolled*. (2) `.input{padding:0 12px}` (plain CSS after `@tailwind utilities`) silently beats the `SearchInput` primitive's Tailwind `pl-9` at equal specificity, so the search icon sat on top of the placeholder in every primitive-based search bar.
+- **Why:** token-parity / design-lint / typecheck verify *tokens and class hygiene*, not *layout behavior*. Grid row sizing, `overflow` containment, and class-vs-utility cascade order are invisible to all of them and to a smoke test that asserts labels. The earlier "redesign is just a token edit" payoff is true only for the *reskin*; structural CSS (grid/flex/overflow/padding shorthand) is exactly where green checks lie.
+- **How to apply:** treat a redesign as two diffs with different risk: the token reskin (safe, lint-covered) and any shell/layout structural change (needs a runtime — scroll a long page, tab through search). When adding a utility to a component class (`className="input pl-9"`), check whether the component class sets that property as a *shorthand* (`padding:` resets `padding-left`) defined after `@tailwind utilities`; if so the utility is dead — add a `--modifier` after the base rule instead of trusting Tailwind to win.

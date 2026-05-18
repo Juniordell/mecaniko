@@ -40,93 +40,160 @@ export function OnboardingChecklist() {
     }
   }
 
+  const doneCount = data.items.filter((i) => i.done).length
+  const nextIdx = data.items.findIndex((i) => !i.done)
+
+  // Progress ring geometry — r=15.5, C = 2πr ≈ 97.39
+  const C = 2 * Math.PI * 15.5
+  const dash = C * (1 - data.progress / 100)
+
   return (
     <div
       role="region"
-      aria-label="Checklist de onboarding"
-      className="bg-surface border border-line rounded-mk-lg shadow-mk-xs overflow-hidden mx-4 md:mx-7 mt-4 md:mt-5"
+      aria-label="Primeiros passos"
+      className="bg-surface border border-line rounded-mk-lg shadow-mk-sm overflow-hidden mx-4 md:mx-7 mt-4 md:mt-5"
     >
-      <div className="flex items-start justify-between gap-3 p-4 border-b border-line-soft">
-        <div className="min-w-0">
+      {/* Accent header band — gives the card its own identity, distinct
+          from the operational tables below. Turns green when complete. */}
+      <div
+        className={
+          'flex items-center gap-3.5 p-4 ' +
+          (allDone ? 'bg-green-soft' : 'bg-accent-soft')
+        }
+      >
+        <span
+          aria-hidden="true"
+          className={
+            'shrink-0 w-9 h-9 rounded-mk-md flex items-center justify-center ' +
+            (allDone ? 'bg-green text-white' : 'bg-accent text-ink-12')
+          }
+        >
+          {allDone ? (
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+              <path d="M4 10.5L8 14.5L16 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10 13.5c-2.2 1.6-4.5 1.6-4.5 1.6s0-2.3 1.6-4.5m2.9 2.9c4-2.9 4.6-7.3 4.6-9.5 0-.3-.2-.5-.5-.5-2.2 0-6.6.6-9.5 4.6m4.9 4.9L5.5 9.4m4.9 4.9 1 3.1m-5.9-9 -3.1-1" />
+              <circle cx="12" cy="8" r="1.4" />
+            </svg>
+          )}
+        </span>
+
+        <div className="min-w-0 flex-1">
           <p className="text-section font-semibold text-ink-12">
-            {allDone ? 'Tudo pronto!' : 'Comece sua oficina'}
+            {allDone ? 'Tudo pronto' : 'Primeiros passos'}
           </p>
-          <p className="text-caption text-ink-7 mt-0.5">
+          <p className={'text-caption mt-0.5 ' + (allDone ? 'text-green-deep' : 'text-accent-deep')}>
             {allDone
-              ? 'Você completou os 6 passos. Clique em concluir pra esconder este card.'
-              : `${data.items.filter((i) => i.done).length} de ${data.items.length} passos concluídos`}
+              ? 'Você configurou o essencial da sua oficina.'
+              : 'Configure o essencial em poucos minutos.'}
           </p>
         </div>
+
+        {/* Progress ring */}
+        <div
+          className="relative shrink-0 w-11 h-11"
+          role="img"
+          aria-label={`${data.progress}% concluído`}
+        >
+          <svg viewBox="0 0 36 36" className="w-11 h-11 -rotate-90">
+            <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5"
+              className={allDone ? 'text-green/30' : 'text-ink-12/10'} stroke="currentColor" />
+            <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5"
+              strokeLinecap="round" className={allDone ? 'text-green' : 'text-accent'}
+              stroke="currentColor" strokeDasharray={C}
+              strokeDashoffset={dash}
+              style={{ transition: 'stroke-dashoffset 400ms ease' }} />
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center text-micro font-semibold text-ink-12">
+            {data.progress}%
+          </span>
+        </div>
+      </div>
+
+      <ul>
+        {data.items.map((item, idx) => {
+          const isNext = idx === nextIdx
+          return (
+            <li
+              key={item.key}
+              className={
+                'flex items-start gap-3 px-4 py-3 border-t border-line-soft ' +
+                (isNext ? 'bg-accent-soft/40' : '')
+              }
+            >
+              <span
+                aria-hidden="true"
+                className={
+                  'shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-caption font-semibold ' +
+                  (item.done
+                    ? 'bg-green text-white'
+                    : isNext
+                    ? 'bg-accent text-ink-12'
+                    : 'border border-ink-4 bg-surface text-ink-7')
+                }
+              >
+                {item.done ? (
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M2.5 6.2L5 8.7L9.5 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : (
+                  idx + 1
+                )}
+              </span>
+
+              <div className="flex-1 min-w-0">
+                {isNext && (
+                  <p className="text-meta font-semibold text-accent-deep mb-0.5">
+                    Próximo passo
+                  </p>
+                )}
+                <p
+                  className={
+                    'text-body font-medium ' +
+                    (item.done ? 'text-ink-7' : 'text-ink-12')
+                  }
+                >
+                  {item.label}
+                </p>
+                {!item.done && (
+                  <p className="text-micro text-ink-7 mt-0.5">{item.description}</p>
+                )}
+              </div>
+
+              {!item.done && (
+                <Link
+                  href={item.cta_href}
+                  className={
+                    'shrink-0 self-center btn btn--sm ' +
+                    (isNext ? 'btn--primary' : 'btn--ghost')
+                  }
+                >
+                  {item.cta_label}
+                </Link>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-line bg-surface-2">
+        <p className="text-caption text-ink-7 min-w-0">
+          {allDone
+            ? 'Tudo certo — pode esconder este card.'
+            : `${doneCount} de ${data.items.length} passos concluídos`}
+        </p>
         <button
           type="button"
           onClick={handleDismiss}
           disabled={busy}
-          className="text-micro text-ink-7 hover:text-ink-12 px-2 py-1 rounded-mk-sm shrink-0"
+          className={'shrink-0 btn btn--sm ' + (allDone ? 'btn--accent' : 'btn--quiet')}
           aria-label={allDone ? 'Concluir e esconder' : 'Esconder checklist'}
         >
           {allDone ? 'Concluir' : 'Esconder'}
         </button>
       </div>
-
-      {/* Progress bar */}
-      <div className="h-1 bg-ink-2 relative">
-        <div
-          className="h-full bg-accent transition-all duration-300"
-          style={{ width: `${data.progress}%` }}
-          aria-hidden="true"
-        />
-      </div>
-
-      <ul className="divide-y divide-line-soft">
-        {data.items.map((item) => (
-          <li key={item.key} className="px-4 py-3 flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className={
-                'shrink-0 w-5 h-5 rounded-full flex items-center justify-center ' +
-                (item.done
-                  ? 'bg-green text-white'
-                  : 'border-2 border-ink-4 bg-surface')
-              }
-            >
-              {item.done && (
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                  <path
-                    d="M2.5 6.2L5 8.7L9.5 4"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
-            </span>
-
-            <div className="flex-1 min-w-0">
-              <p
-                className={
-                  'text-body font-medium ' +
-                  (item.done ? 'text-ink-7 line-through' : 'text-ink-12')
-                }
-              >
-                {item.label}
-              </p>
-              {!item.done && (
-                <p className="text-micro text-ink-7 mt-0.5">{item.description}</p>
-              )}
-            </div>
-
-            {!item.done && (
-              <Link
-                href={item.cta_href}
-                className="btn btn--ghost btn--sm shrink-0"
-              >
-                {item.cta_label}
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
     </div>
   )
 }

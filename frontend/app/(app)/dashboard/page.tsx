@@ -5,7 +5,9 @@ import Link from 'next/link'
 import { useDashboard, useMe } from '@/lib/cache'
 import { SkeletonKpiGrid } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
-import { Avatar, Icon, Sparkline, fmtBR, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
+import { Avatar, Icon, fmtBR, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
+import { MetricCard } from '@/components/primitives/MetricCard'
+import { StatusDot, type DotTone } from '@/components/primitives/StatusDot'
 import { listarAuditLog, type AuditLogEntry } from '@/lib/api'
 
 const fmtRelative = (iso: string | null): string => {
@@ -163,45 +165,60 @@ export default function DashboardPage() {
   const dailyTicket = (data.ticket_medio_por_dia ?? []).map(([, v]) => Number(v))
   const safeSpark = (xs: number[]) => (xs.length > 0 ? xs : [0, 0, 0])
 
-  const kpis = [
+  // KPI config for <MetricCard>. Colors are TOKENS (var(--…)), not raw
+  // hex (design rewrite Phase 4) — answers what / vs-what / source /
+  // next via label · delta · source · href.
+  const kpis: {
+    label: string
+    value: string
+    deltaText?: string
+    deltaDir?: 'up' | 'down'
+    spark: number[]
+    sparkColor: string
+    source: string
+    href: string
+  }[] = [
     {
       label: `Faturamento · ${periodoDate.toLocaleDateString('pt-BR', { month: 'short' })}`,
       value: fmtBR(mesAtual),
-      delta:
+      deltaText:
         mesAtual === 0
           ? 'Nenhuma OS paga ainda'
           : trendPct
-          ? `${mesAtual >= mesAnt ? '↑' : '↓'} ${Math.abs(Number(trendPct))}% vs mês anterior`
-          : '',
-      kind: mesAtual >= mesAnt ? 'up' : 'down',
+          ? `${Math.abs(Number(trendPct))}% vs mês anterior`
+          : undefined,
+      deltaDir: mesAtual === 0 || !trendPct ? undefined : mesAtual >= mesAnt ? 'up' : 'down',
       spark: safeSpark(dailyFaturamento),
-      color: '#16A34A',
+      sparkColor: 'var(--green)',
+      source: `Período: ${mesNome} · OS pagas`,
+      href: '/caixa',
     },
     {
       label: 'OS finalizadas',
       value: String(data.os_concluidas_mes),
-      delta: '',
-      kind: 'up',
       spark: safeSpark(dailyOSCount),
-      color: '#2563EB',
+      sparkColor: 'var(--blue)',
+      source: `Período: ${mesNome}`,
+      href: '/os',
     },
     {
       label: 'Ticket médio',
       value: fmtBR(data.ticket_medio),
-      delta: `${data.os_concluidas_mes} OS finalizadas`,
-      kind: 'up',
+      deltaText: `${data.os_concluidas_mes} OS finalizadas`,
       spark: safeSpark(dailyTicket),
-      color: '#EA580C',
+      sparkColor: 'var(--orange)',
+      source: `Período: ${mesNome}`,
+      href: '/os',
     },
     {
       label: 'Taxa de retorno',
       value: `${parseFloat(data.taxa_retorno).toFixed(0)}%`,
-      delta: data.top_mecanico ? `Top: ${data.top_mecanico.mecanico_nome}` : '',
-      kind: 'up',
-      // 90-day rolling metric, no daily series. Leave empty so the
-      // Sparkline component renders nothing (cleaner than a fake line).
+      deltaText: data.top_mecanico ? `Top: ${data.top_mecanico.mecanico_nome}` : undefined,
+      // 90-day rolling metric, no daily series → no sparkline.
       spark: [] as number[],
-      color: '#7C3AED',
+      sparkColor: 'var(--violet)',
+      source: 'Janela: últimos 90 dias',
+      href: '/clientes',
     },
   ]
 
@@ -217,29 +234,33 @@ export default function DashboardPage() {
 
   // Real per-status revenue from the backend SUM(total) GROUP BY status.
   const fatStatus = data.faturamento_por_status ?? {}
-  const pipeline = [
+  const pipeline: { l: string; n: number; c: string; tone: DotTone; v: number }[] = [
     {
       l: 'Rascunho',
       n: data.os_rascunho,
       c: 'var(--ink-5)',
+      tone: 'neutral',
       v: parseFloat(fatStatus.rascunho ?? '0') || 0,
     },
     {
       l: 'Em andamento',
       n: data.os_em_andamento,
       c: 'var(--blue)',
+      tone: 'progress',
       v: parseFloat(fatStatus.em_andamento ?? '0') || 0,
     },
     {
       l: 'Aguardando peça',
       n: data.os_aguardando,
       c: 'var(--accent)',
+      tone: 'warn',
       v: parseFloat(fatStatus.aguardando ?? '0') || 0,
     },
     {
       l: 'Concluída',
       n: data.os_concluidas_mes,
       c: 'var(--green)',
+      tone: 'success',
       v: parseFloat(fatStatus.concluida ?? '0') || 0,
     },
   ]
@@ -258,25 +279,48 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <section className="dash-brief" aria-label="Resumo operacional do mês">
+        <div>
+          <div className="dash-brief__eyebrow">Central da operação</div>
+          <h2 className="dash-brief__title">
+            O que precisa da sua atenção hoje, sem ruído.
+          </h2>
+          <p className="dash-brief__value">{fmtBR(mesAtual)}</p>
+          <div className="dash-brief__meta">
+            <span className="dash-brief__pill">{mesNome}</span>
+            <span className="dash-brief__pill">{osAtivas} OS ativas</span>
+            <span className="dash-brief__pill">{dedupedRetornos.length} retornos no radar</span>
+          </div>
+        </div>
+        <div className="dash-brief__grid">
+          <Link href="/os" className="dash-brief__tile">
+            <div className="dash-brief__tile-label">Abertas</div>
+            <div className="dash-brief__tile-value">{osAtivas}</div>
+          </Link>
+          <Link href="/caixa" className="dash-brief__tile">
+            <div className="dash-brief__tile-label">Ticket</div>
+            <div className="dash-brief__tile-value">{fmtBRshort(Number(data.ticket_medio))}</div>
+          </Link>
+          <Link href="/clientes" className="dash-brief__tile">
+            <div className="dash-brief__tile-label">Retorno</div>
+            <div className="dash-brief__tile-value">{parseFloat(data.taxa_retorno).toFixed(0)}%</div>
+          </Link>
+        </div>
+      </section>
+
       <div className="kpi-grid mb-4">
         {kpis.map((k, i) => (
-          <div key={i} className="kpi">
-            <div className="kpi__label">{k.label}</div>
-            <div className="kpi__value">{k.value}</div>
-            {k.delta && (
-              <div
-                className={
-                  'kpi__delta ' +
-                  (k.kind === 'up' ? 'kpi__delta--up' : 'kpi__delta--down')
-                }
-              >
-                {k.delta}
-              </div>
-            )}
-            <div className="kpi__chart">
-              {k.spark.length > 0 && <Sparkline values={k.spark} color={k.color} />}
-            </div>
-          </div>
+          <MetricCard
+            key={i}
+            label={k.label}
+            value={k.value}
+            delta={k.deltaText ? { value: k.deltaText, direction: k.deltaDir } : undefined}
+            spark={k.spark}
+            sparkColor={k.sparkColor}
+            source={k.source}
+            href={k.href}
+            ariaLabel={`${k.label}: ${k.value} — abrir`}
+          />
         ))}
       </div>
 
@@ -325,14 +369,9 @@ export default function DashboardPage() {
                   (i < pipeline.length - 1 ? 'border-b border-line-soft' : '')
                 }
               >
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ background: s.c }}
-                  aria-hidden
-                />
-                <span className="text-caption font-medium text-ink-10 w-32">
-                  {s.l}
-                </span>
+                <div className="w-32 shrink-0">
+                  <StatusDot tone={s.tone}>{s.l}</StatusDot>
+                </div>
                 <div className="flex-1 min-w-[40px] h-1 bg-ink-2 rounded-sm overflow-hidden">
                   <div
                     className="h-full"
@@ -501,12 +540,31 @@ export default function DashboardPage() {
 
 function BarChart({ values, dates }: { values: number[]; dates: string[] }) {
   const max = Math.max(...values, 1)
+  const fmtMoeda = (n: number) =>
+    n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
   return (
-    <div
-      className="flex items-end gap-1.5 h-40"
-      role="img"
-      aria-label={`Faturamento diário dos últimos ${values.length} dias`}
-    >
+    <>
+      {/* Accessible data fallback — the bars are decorative for SR users */}
+      <table className="sr-only">
+        <caption>
+          Faturamento diário dos últimos {values.length} dias
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Dia</th>
+            <th scope="col">Faturamento</th>
+          </tr>
+        </thead>
+        <tbody>
+          {values.map((v, i) => (
+            <tr key={i}>
+              <td>{dates[i]}</td>
+              <td>{fmtMoeda(v)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="flex items-end gap-1.5 h-40" aria-hidden="true">
       {values.map((v, i) => {
         const h = max > 0 ? (v / max) * 100 : 0
         const isToday = i === values.length - 1
@@ -528,6 +586,7 @@ function BarChart({ values, dates }: { values: number[]; dates: string[] }) {
           </div>
         )
       })}
-    </div>
+      </div>
+    </>
   )
 }

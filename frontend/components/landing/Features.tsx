@@ -138,7 +138,7 @@ function PillarIcon({ kind }: { kind: 'fast' | 'cloud' | 'oficina' }) {
 
 export function Pillars() {
   const items = [
-    { k: 'fast' as const, t: 'Fácil de aprender', d: 'Onboarding em 8 minutos. O mecânico abre a primeira OS no mesmo dia, pelo celular.' },
+    { k: 'fast' as const, t: 'Fácil de aprender', d: 'Onboarding guiado por vídeo. O mecânico abre a primeira OS no mesmo dia, pelo celular.' },
     { k: 'cloud' as const, t: 'Rápido e confiável', d: 'Infra cloud com failover regional. Funciona até com 3G fraco no box.' },
     { k: 'oficina' as const, t: 'Feito para oficina', d: 'Cada feature foi desenhada com donos reais de oficina. Nada de jargão de TI.' },
   ]

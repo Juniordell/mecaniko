@@ -101,7 +101,7 @@ export function MessageBubble({ m }: { m: ChatMessage }) {
         {m.template_name && (
           <div
             className={
-              'text-meta uppercase tracking-wider mb-1 ' +
+              'text-meta uppercase mb-1 ' +
               (outbound ? 'text-white/60' : 'text-ink-7')
             }
           >

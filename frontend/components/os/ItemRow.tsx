@@ -14,7 +14,7 @@ export function ItemRow({ item, onEdit, onDelete, editable }: ItemRowProps) {
   return (
     <div className="group flex items-center px-4 py-3 gap-2.5 hover:bg-surface-2 transition-colors">
       <span
-        className={`shrink-0 text-meta font-bold uppercase tracking-wide px-2 py-0.5 rounded ${
+        className={`shrink-0 text-meta font-bold uppercase px-2 py-0.5 rounded ${
           item.tipo === 'peca'
             ? 'bg-blue-soft text-blue'
             : 'bg-accent-soft text-accent-deep'

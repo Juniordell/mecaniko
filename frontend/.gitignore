@@ -3,3 +3,9 @@ node_modules/
 out/
 *.tsbuildinfo
 .env*.local
+
+# Playwright (Phase 0 design-rewrite safety net)
+/test-results/
+/playwright-report/
+/e2e/.artifacts/
+/e2e/__screenshots__/
