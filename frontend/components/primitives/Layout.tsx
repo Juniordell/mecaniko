@@ -161,7 +161,7 @@ export function SearchInput({
       </svg>
       <input
         type="search"
-        className="input pl-9"
+        className="input input--search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

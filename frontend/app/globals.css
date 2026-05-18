@@ -287,10 +287,12 @@ body {
     display: grid;
     height: 100%;
     grid-template-columns: 264px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 }
 .app-workspace {
   min-width: 0;
+  min-height: 0;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -936,6 +938,11 @@ body {
   outline: none; transition: border-color .12s, box-shadow .12s;
   width: 100%; box-shadow: var(--shadow-xs); font-family: inherit;
 }
+/* Search variant: clears the absolutely-positioned magnifier (icon at
+   left:12px, ~14px wide). Defined after .input so its padding-left wins
+   over .input's `padding: 0 12px` shorthand at equal specificity —
+   Tailwind's pl-9 utility loses that cascade, hence this modifier. */
+.input--search { padding-left: 36px; }
 .input::placeholder { color: var(--ink-6); }
 .input:focus, .select:focus, .textarea:focus {
   border-color: var(--ink-11); box-shadow: 0 0 0 3px rgba(16,20,23,0.07);
