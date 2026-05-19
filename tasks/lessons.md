@@ -5,6 +5,15 @@
 
 ---
 
+## 2026-05-19 — Don't load the same webfont two ways
+
+- **What went wrong:** Nelson reported the "Nova OS" buttons "always initiate with this design, I have to reload to let it normal" — wide/loose on first paint, tight after a reload. Root cause: fonts were loaded **twice** — `next/font/google` Inter on `<body>` (self-hosted, preloaded) *and* a render-blocking `@import url(fonts.googleapis.com…&display=swap)` at the top of `globals.css`. `--sans: 'Inter'` resolved to the *external* import's generic family, not the next/font face, so auto-width elements (buttons sized by text) reflowed when the network font finally swapped in. A reload served it from HTTP cache fast enough that first paint was already correct — the classic "looks wrong until reload" tell. Fix: load Inter **and** JetBrains Mono via `next/font` with `variable:` CSS vars + `display:'swap'`, delete the `@import`, and point `--sans`/`--mono` (globals.css) and `fontFamily` (tailwind.config.ts) at `var(--font-sans)`/`var(--font-mono)`. next/font's `adjustFontFallback` (default on) emits a size-matched fallback, so there's no reflow during swap.
+- **Rule:** Load each webfont exactly once, through `next/font`. Never pair it with a CSS `@import`/`<link>` to Google Fonts — the duplicate is render-blocking, defeats preload, and reintroduces FOUT/CLS. If a token (`--sans`) names a generic family, make sure that family is the one next/font actually serves (`var(--font-*)`), not a coincidentally-named external face.
+- **Rule:** "Looks wrong until I reload" with no className/state change is almost always a load-order/asset race (font, CSS chunk), not a layout-logic bug. Reproduce by reasoning about *what's cached on reload that wasn't on first paint* before reaching for component-level fixes.
+- **Rule (UX):** A destructive/irreversible action (logout) must not fire on a single click of a passive-looking row. The sidebar account block now opens a menu (account info + explicit "Sair"); pattern mirrors `WorkspaceSwitcher` (click-outside + Esc). Also pruned the sidebar's decorative "Buscar" button — it only proxied focus to the topbar ⌘K search and read as dead UI (same aspirational-affordance smell as the 2026-05-14 dead `kbd` prop).
+
+---
+
 ## 2026-05-15 — Naming is the cheapest restructure
 
 - **What went wrong:** Configurações had two tabs that sounded identical to users — "Equipe" (mecanicos with specialty/commission, feeds the OS-assignment dropdown) and "Usuários" (user accounts with role/login). Nelson questioned the split: "make sense we have 'equipe' and 'usuarios'? because every mechanic will have a user". The split was technically justified (different tables, different purposes — a mecânico in the dropdown doesn't need a login, a user with role=mecanico doesn't need a commission record), but the *labels* hid the distinction.

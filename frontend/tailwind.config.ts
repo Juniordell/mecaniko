@@ -70,8 +70,10 @@ const config: Config = {
         'petrol-deep': '#115E59',
       },
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+        // Mirror of globals.css --sans / --mono. Fonts are loaded via
+        // next/font in app/layout.tsx, which exposes these CSS variables.
+        sans: ['var(--font-sans)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'JetBrains Mono', 'monospace'],
       },
       boxShadow: {
         // Mirror of globals.css --shadow-* (redesign 2026-05-17):

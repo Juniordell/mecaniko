@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Fonts are loaded via next/font in app/layout.tsx (self-hosted +
+   preloaded + size-matched fallback). Do not re-add a Google Fonts
+   @import here — it reflows auto-width elements until the font caches. */
 
 @tailwind base;
 @tailwind components;
@@ -69,8 +71,8 @@
   --r-lg: 8px;
   --r-pill: 999px;
 
-  --sans: 'Inter', sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --sans: var(--font-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mono: var(--font-mono), ui-monospace, 'JetBrains Mono', monospace;
 }
 
 html, body { margin: 0; padding: 0; }
