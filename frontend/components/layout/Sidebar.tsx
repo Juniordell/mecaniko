@@ -81,17 +81,21 @@ const CfgIcon = () => (
     />
   </svg>
 )
-const SearchIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-    <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
-    <line
-      x1="9.2"
-      y1="9.2"
-      x2="12"
-      y2="12"
+const SignOutIcon = () => (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+    <path
+      d="M6 2.5H3.5A1 1 0 0 0 2.5 3.5v9a1 1 0 0 0 1 1H6"
       stroke="currentColor"
       strokeWidth="1.4"
       strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M10 11l3-3-3-3M13 8H6.5"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
   </svg>
 )
@@ -266,6 +270,109 @@ function WorkspaceSwitcher({ workshopName }: { workshopName: string }) {
   )
 }
 
+function UserMenu({
+  userName,
+  userEmail,
+  workshopName,
+  onLogout,
+}: {
+  userName?: string | null
+  userEmail?: string | null
+  workshopName: string
+  onLogout: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function onClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const label = userName ?? userEmail ?? workshopName
+  const sub = userEmail && userName ? userEmail : userEmail ?? null
+
+  return (
+    <div ref={ref} className="relative border-t border-[var(--sidebar-line)]">
+      {open && (
+        <div
+          role="menu"
+          className="absolute left-2 right-2 bottom-[60px] z-50 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-mk-md shadow-mk-xl py-1"
+        >
+          <div className="px-3 py-2">
+            <div className="text-caption font-semibold text-white truncate">
+              {label}
+            </div>
+            {sub && (
+              <div className="text-meta text-[var(--sidebar-mute)] truncate">
+                {sub}
+              </div>
+            )}
+          </div>
+          <div className="h-px bg-[var(--sidebar-line)] my-1" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onLogout()
+            }}
+            className="w-full text-left px-3 py-2 flex items-center gap-2 text-caption text-[var(--sidebar-text)] hover:bg-[var(--sidebar-bg)] hover:text-white transition-colors"
+          >
+            <SignOutIcon />
+            <span>Sair</span>
+          </button>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Conta e sessão"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="w-full px-3 py-2.5 flex items-center gap-2.5 hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
+      >
+        <div className={`avatar avatar--md ${tintFor(label)}`}>
+          {initials(label)}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-caption font-semibold text-white truncate">
+            {label}
+          </div>
+          <div className="text-meta text-[var(--sidebar-mute)] truncate">
+            {sub ?? 'Conta'}
+          </div>
+        </div>
+        <span className="text-[var(--sidebar-mute)] opacity-55">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+            <path
+              d={open ? 'M3 5l3 3 3-3' : 'M3 7l3-3 3 3'}
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </button>
+    </div>
+  )
+}
+
 interface SidebarCounts {
   os?: number
   pedidos?: number
@@ -329,27 +436,10 @@ export function Sidebar({
     return undefined
   }
 
-  function focusCommandSearch() {
-    window.dispatchEvent(new Event('mecaniko:focus-command'))
-  }
-
   return (
     <aside className="h-full bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] flex flex-col border-r border-[var(--sidebar-line)]">
       {/* Workspace switcher */}
       <WorkspaceSwitcher workshopName={workshopName} />
-
-      {/* Search button (visual only — desktop topbar has the real one) */}
-      <button
-        type="button"
-        onClick={focusCommandSearch}
-        className="mx-3 my-2.5 flex items-center gap-2 h-control px-2.5 bg-[var(--sidebar-bg-2)] border border-[var(--sidebar-line)] rounded-mk-md text-[var(--sidebar-mute)] text-caption hover:border-[var(--sidebar-faint)] hover:text-[var(--sidebar-text)] transition-all"
-      >
-        <SearchIcon />
-        <span>Buscar</span>
-        <span className="ml-auto text-meta text-[var(--sidebar-faint)] px-1.5 py-px border border-[var(--sidebar-line)] rounded-mk-sm font-mono bg-black/20">
-          ⌘K
-        </span>
-      </button>
 
       {/* Nav */}
       <nav className="flex-1 flex flex-col px-2 py-1 gap-0.5 overflow-y-auto">
@@ -410,37 +500,15 @@ export function Sidebar({
         )}
       </nav>
 
-      {/* User block — shows the logged-in user, NOT the workshop name
-          (the workshop is already in the WorkspaceSwitcher at the top). */}
-      <button
-        type="button"
-        onClick={onLogout}
-        aria-label="Sair da conta"
-        className="px-3 py-2.5 flex items-center gap-2.5 border-t border-[var(--sidebar-line)] hover:bg-[var(--sidebar-bg-2)] transition-colors text-left"
-      >
-        <div className={`avatar avatar--md ${tintFor(userName ?? userEmail ?? workshopName)}`}>
-          {initials(userName ?? userEmail ?? workshopName)}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-caption font-semibold text-white truncate">
-            {userName ?? userEmail ?? workshopName}
-          </div>
-          <div className="text-meta text-[var(--sidebar-mute)]">
-            {userName && userEmail ? `Sair · ${userEmail}` : 'Sair'}
-          </div>
-        </div>
-        <span className="text-[var(--sidebar-mute)] opacity-55">
-          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-            <path
-              d="M3 7l3-3 3 3"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-      </button>
+      {/* User block — opens a menu (account info + explicit Sair),
+          instead of logging out on a single misclick. The workshop
+          name lives in the WorkspaceSwitcher at the top. */}
+      <UserMenu
+        userName={userName}
+        userEmail={userEmail}
+        workshopName={workshopName}
+        onLogout={onLogout}
+      />
     </aside>
   )
 }
