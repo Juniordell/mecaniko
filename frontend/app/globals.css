@@ -570,6 +570,9 @@ body {
   border-radius: 2px;
   position: relative;
 }
+/* Aging tones — override the gradient. ≥4h amber, ≥24h red. */
+.wf-card__progress-fill--warn { background: var(--orange); }
+.wf-card__progress-fill--over { background: var(--red); }
 .wf-card__progress-fill::after {
   content: '';
   position: absolute;
