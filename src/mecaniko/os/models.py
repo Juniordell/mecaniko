@@ -83,6 +83,7 @@ class OrdemServico(BaseModel):
     token_aprovacao: UUID | None = None
     token_expira_em: datetime | None = None
     aprovado_em: datetime | None = None
+    iniciado_em: datetime | None = None
     assinatura_digital: str | None = None
     ip_aprovacao: str | None = None
 
