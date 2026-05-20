@@ -34,6 +34,10 @@ class OSTable(Base):
     token_aprovacao: Mapped[UUID | None] = mapped_column(nullable=True)
     token_expira_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     aprovado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # First time this OS transitioned to em_andamento. Used by the kanban
+    # "aging" progress bar — stays fixed on first entry so it measures total
+    # time the OS has been in execution, not just the latest segment.
+    iniciado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     assinatura_digital: Mapped[str | None] = mapped_column(String(200), nullable=True)
     ip_aprovacao: Mapped[str | None] = mapped_column(String(45), nullable=True)
     nfse_numero: Mapped[str | None] = mapped_column(String(50), nullable=True)

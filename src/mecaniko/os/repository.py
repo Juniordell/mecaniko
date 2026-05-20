@@ -289,8 +289,13 @@ class OSRepository:
         row = await session.get(OSTable, os_id)
         if row is None:
             raise LookupError("row not found (route should have 404'd already)")
+        now = datetime.now(timezone.utc)
         row.status = status
-        row.atualizado_em = datetime.now(timezone.utc)
+        row.atualizado_em = now
+        # Stamp iniciado_em on the FIRST transition to em_andamento and
+        # never overwrite — total aging is more useful than per-segment.
+        if status == "em_andamento" and row.iniciado_em is None:
+            row.iniciado_em = now
         await session.commit()
         await session.refresh(row)
         return row
