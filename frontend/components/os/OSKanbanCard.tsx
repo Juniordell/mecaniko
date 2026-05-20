@@ -42,6 +42,18 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
       onClick={() => onOpen?.(os)}
     >
       <div className={'wf-card__priority wf-card__priority--' + priority} />
+      {os.fotos?.[0] && (
+        <img
+          src={os.fotos[0]}
+          alt=""
+          loading="lazy"
+          className="wf-card__photo"
+          onError={(e) => {
+            // Hide gracefully if the URL 404s instead of showing a broken-image glyph.
+            e.currentTarget.style.display = 'none'
+          }}
+        />
+      )}
       <div className="wf-card__head">
         <span className="wf-card__id flex items-center gap-1.5">
           {os.numero}

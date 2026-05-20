@@ -515,6 +515,13 @@ body {
 .wf-card__priority--hi { background: var(--red); }
 .wf-card__priority--md { background: var(--accent); }
 .wf-card__priority--lo { background: var(--ink-4); }
+.wf-card__photo {
+  /* Compact top-of-card vehicle thumbnail. Only rendered when fotos[0]
+     exists. Inner radius is 7px to nest cleanly inside the card's
+     8px (--r-lg) border-radius + 1px border. */
+  display: block; width: 100%; height: 72px; object-fit: cover;
+  border-radius: 7px 7px 0 0; background: var(--ink-2);
+}
 .wf-card__head {
   padding: 10px 12px 4px 14px; display: flex;
   align-items: flex-start; justify-content: space-between; gap: 8px;
