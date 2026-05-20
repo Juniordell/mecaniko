@@ -4,17 +4,22 @@ import './globals.css'
 
 // Self-hosted + preloaded by next/font, with a size-adjusted fallback
 // (adjustFontFallback defaults on) so text doesn't reflow when the webfont
-// lands. Replaces the old render-blocking Google Fonts @import in
-// globals.css, which made auto-width buttons ("Nova OS") render wide on
-// first paint until a reload served the font from cache.
+// lands. display:'optional' means: if the font isn't ready within ~100ms,
+// stick with the fallback for this session and ignore the webfont — no
+// mid-session glyph swap (which was visible on cold cache even with 'swap'
+// because Inter at weight 550 isn't a standard fallback weight and got
+// synthesized as bolder text). On warm cache or fast preload-hit visits,
+// the real Inter renders from first paint; reloads always do. Net effect:
+// "look settles on reload" is gone — first paint is consistent within a
+// session no matter what.
 const inter = Inter({
   subsets: ['latin'],
-  display: 'swap',
+  display: 'optional',
   variable: '--font-sans',
 })
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  display: 'swap',
+  display: 'optional',
   variable: '--font-mono',
 })
 

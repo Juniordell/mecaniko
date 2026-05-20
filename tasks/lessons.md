@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-05-20 — `display:'swap'` is not enough; pick `'optional'` for SaaS
+
+- **What went wrong:** After shipping the [[2026-05-19]] next/font fix, Nelson re-tested and the Nova OS button **still** showed the "looks wrong until reload" symptom. The Google Fonts `@import` race was a contributor but not the only cause: next/font's default `display:'swap'` always paints with the size-matched fallback first, then swaps to Inter when the webfont loads. The fallback's *width* matches Inter (via `adjustFontFallback`), but the *glyph shapes* don't — and at the non-standard weight `550` used by `.btn`, the fallback gets synthesized as bolder text, making the swap visually obvious. On reload the woff2 is in HTTP cache → arrives with the HTML → no fallback period visible. So "reload to fix" was the cache-hit pattern, not anything my @import removal addressed.
+- **Rule:** For a SaaS where users return daily (cache warm), use `display: 'optional'` on `next/font` — *not* `'swap'`. `optional` says: render Inter if it loads within ~100ms (almost always true with preload + warm cache), otherwise stick with fallback **for this whole session** and never swap. Trade-off: a slow-connection first-time visitor sees Inter only on their second navigation. Acceptable; the alternative is *every* return visitor seeing a glyph swap on cold cache, which is worse.
+- **Rule:** When a "looks wrong until reload" complaint persists after a font fix, don't re-test on a reload — that's the cache-hit path. Test in a fresh incognito window every time, or hard-reload with cache disabled (DevTools Network → Disable cache). My PR #3 verification missed this because I trusted the lint + static review and didn't reproduce the cold-cache state.
+
+---
+
 ## 2026-05-19 — Don't load the same webfont two ways
 
 - **What went wrong:** Nelson reported the "Nova OS" buttons "always initiate with this design, I have to reload to let it normal" — wide/loose on first paint, tight after a reload. Root cause: fonts were loaded **twice** — `next/font/google` Inter on `<body>` (self-hosted, preloaded) *and* a render-blocking `@import url(fonts.googleapis.com…&display=swap)` at the top of `globals.css`. `--sans: 'Inter'` resolved to the *external* import's generic family, not the next/font face, so auto-width elements (buttons sized by text) reflowed when the network font finally swapped in. A reload served it from HTTP cache fast enough that first paint was already correct — the classic "looks wrong until reload" tell. Fix: load Inter **and** JetBrains Mono via `next/font` with `variable:` CSS vars + `display:'swap'`, delete the `@import`, and point `--sans`/`--mono` (globals.css) and `fontFamily` (tailwind.config.ts) at `var(--font-sans)`/`var(--font-mono)`. next/font's `adjustFontFallback` (default on) emits a size-matched fallback, so there's no reflow during swap.
