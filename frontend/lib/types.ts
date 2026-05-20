@@ -46,6 +46,7 @@ export interface OrdemServico {
   token_aprovacao: string | null
   token_expira_em: string | null
   aprovado_em: string | null
+  iniciado_em: string | null
   nfse_numero: string | null
   nfse_pdf_url: string | null
   nfse_emitida_em: string | null

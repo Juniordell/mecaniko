@@ -9,6 +9,8 @@ import {
   priorityFor,
   tipoServicoColor,
 } from '@/lib/os-format'
+// timeSince is reused for both the foot "since criado_em" chip and the
+// progress-bar "since iniciado_em" label — same compact format ("3h", "12min").
 
 interface Props {
   os: OrdemServico
@@ -24,8 +26,19 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
   const vehicleLabel = vehicleParts.join(' · ')
 
   const photoCount = os.fotos?.length ?? 0
-  const showProgress = os.status === 'em_andamento'
-  const progressPct = 60
+
+  // Aging signal — only render the bar when we have a real iniciado_em.
+  // Old rows (before the backend stamped this) get no bar instead of a
+  // misleading fake one.
+  const showProgress = os.status === 'em_andamento' && !!os.iniciado_em
+  const elapsedH = showProgress
+    ? (Date.now() - new Date(os.iniciado_em!).getTime()) / 3_600_000
+    : 0
+  // Linear fill across the "fresh" window 0–24h, capped at 100%.
+  const progressPct = Math.min(100, (elapsedH / 24) * 100)
+  // ≥24h red, ≥4h amber, else the normal blue→accent gradient.
+  const progressTone: 'warn' | 'over' | null =
+    elapsedH >= 24 ? 'over' : elapsedH >= 4 ? 'warn' : null
 
   const priority = priorityFor(os.status)
 
@@ -95,10 +108,16 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
         <div className="wf-card__progress-row">
           <div className="wf-card__progress-meta">
             <span>Em execução</span>
-            <span className="num">{progressPct}%</span>
+            <span className="num">{timeSince(os.iniciado_em!)}</span>
           </div>
           <div className="wf-card__progress">
-            <div className="wf-card__progress-fill" style={{ width: progressPct + '%' }} />
+            <div
+              className={
+                'wf-card__progress-fill' +
+                (progressTone ? ' wf-card__progress-fill--' + progressTone : '')
+              }
+              style={{ width: progressPct + '%' }}
+            />
           </div>
         </div>
       )}
