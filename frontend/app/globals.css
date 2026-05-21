@@ -300,6 +300,13 @@ body {
   flex-direction: column;
 }
 .app-topbar {
+  /* z-index lifts the topbar's stacking context above .app-main.
+     backdrop-filter already creates a local stacking context, so without
+     a positive z-index here the topbar would paint BEFORE app-main (DOM
+     order), and any popover that overflows the topbar — NotificationBell
+     panel, CommandSearch results — would render behind the page content.
+     Most visible on /os, where board-hero sits right under the topbar. */
+  position: relative; z-index: 20;
   height: 56px;
   background: rgba(255,255,255,0.9);
   border-bottom: 1px solid var(--line);
