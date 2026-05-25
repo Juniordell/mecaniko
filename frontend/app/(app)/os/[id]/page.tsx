@@ -35,6 +35,7 @@ import { MecanicoSelect } from '@/components/os/MecanicoSelect'
 import { SkeletonOSDetail } from '@/components/primitives/Skeleton'
 import { ActionPanel, PageShell } from '@/components/primitives/Layout'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { FormAlert } from '@/components/primitives/Form'
 import { useToast } from '@/components/primitives/Toast'
 import { useConfirm } from '@/components/primitives/Confirm'
 import type { OrdemServico, ItemOS, PixResponse, LembreteResponse } from '@/lib/types'
@@ -74,6 +75,7 @@ export default function OSDetailPage() {
   const [pixOpen, setPixOpen] = useState(false)
   const [lembretes, setLembretes] = useState<LembreteResponse[]>([])
   const [veiculoHist, setVeiculoHist] = useState<VeiculoHistorico | null>(null)
+  const [veiculoHistError, setVeiculoHistError] = useState<string | null>(null)
   const [newItem, setNewItem] = useState({
     descricao: '',
     tipo: 'mao_obra' as 'mao_obra' | 'peca',
@@ -115,8 +117,13 @@ export default function OSDetailPage() {
   // still works). Filters the current OS out of `historico` so this
   // very OS doesn't show up in its own history list.
   useEffect(() => {
-    if (!os?.veiculo_placa) return
+    if (!os?.veiculo_placa) {
+      setVeiculoHist(null)
+      setVeiculoHistError(null)
+      return
+    }
     let cancelled = false
+    setVeiculoHistError(null)
     getVeiculoByPlaca(os.veiculo_placa)
       .then((v) => {
         if (cancelled || !v) return
@@ -125,7 +132,12 @@ export default function OSDetailPage() {
           historico: v.historico.filter((h) => h.id !== os.id),
         })
       })
-      .catch(() => { /* best-effort: vehicle history is non-critical */ })
+      .catch((err) => {
+        if (cancelled) return
+        setVeiculoHistError(
+          err instanceof Error ? err.message : 'Não foi possível carregar o histórico do veículo.',
+        )
+      })
     return () => { cancelled = true }
   }, [os?.id, os?.veiculo_placa])
 
@@ -353,6 +365,11 @@ export default function OSDetailPage() {
                 ))}
               </div>
             </Card>
+          )}
+          {veiculoHistError && (
+            <FormAlert tone="info">
+              Histórico do veículo indisponível agora. A OS continua carregada.
+            </FormAlert>
           )}
 
           {/* Financial summary */}
