@@ -11,8 +11,10 @@ import { Icon, fmtPhone, fmtDateBR } from '@/components/primitives/Design'
 import { Modal } from '@/components/primitives/Modal'
 import { Button } from '@/components/primitives/Button'
 import { useConfirm } from '@/components/primitives/Confirm'
+import { FormAlert } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
 import { PageShell } from '@/components/primitives/Layout'
+import { PlateInput } from '@/components/primitives/MaskedInputs'
 import { LoadingDots } from '@/components/primitives/Spinner'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { ScheduleGrid } from '@/components/agenda/ScheduleGrid'
@@ -165,7 +167,11 @@ export default function AgendaPage() {
       }
     >
 
-      {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {error}</p>}
+      {error && (
+        <FormAlert tone="error" className="mb-4">
+          Erro: {error}
+        </FormAlert>
+      )}
 
       <ScheduleGrid
         weekDays={weekDays}
@@ -270,7 +276,7 @@ function AgendamentoModal({
         descricao: descricao.trim() || null,
         cliente_nome: clienteNome.trim() || null,
         cliente_telefone: clienteTelefone.trim() || null,
-        veiculo_placa: veiculoPlaca.trim() || null,
+        veiculo_placa: veiculoPlaca.trim().replace(/[^A-Z0-9]/gi, '').toUpperCase() || null,
         mecanico_id: mecanicoId || null,
       }
       if (isEdit && editing) {
@@ -362,11 +368,10 @@ function AgendamentoModal({
             />
           </FormField>
           <FormField label="Placa" optional>
-            <input
-              className="input font-mono uppercase"
+            <PlateInput
+              className="font-mono"
               value={veiculoPlaca}
-              onChange={(e) => setVeiculoPlaca(e.target.value.toUpperCase().slice(0, 8))}
-              placeholder="ABC-1234"
+              onChange={setVeiculoPlaca}
             />
           </FormField>
         </div>
@@ -425,7 +430,7 @@ function AgendamentoModal({
           </FormField>
         )}
 
-        {error && <p className="field__error" role="alert" aria-live="polite">{error}</p>}
+        {error && <FormAlert tone="error">{error}</FormAlert>}
       </form>
     </Modal>
   )
