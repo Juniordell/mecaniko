@@ -164,7 +164,7 @@ function LogoBlock({
         </div>
       </div>
 
-      {err && <p className="field__error mt-2">{err}</p>}
+      {err && <FormAlert tone="error" className="mt-2">{err}</FormAlert>}
     </div>
   )
 }
