@@ -9,6 +9,7 @@ import { fmtBR, fmtDateBR } from '@/components/primitives/Design'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { DataTable, type Column } from '@/components/primitives/DataTable'
 import { PageShell } from '@/components/primitives/Layout'
+import { FormAlert } from '@/components/primitives/Form'
 import type { OrdemServico } from '@/lib/types'
 
 const fmtDate = (iso: string | null) => fmtDateBR(iso, 'medium')
@@ -125,7 +126,11 @@ export default function NotasPage() {
       }
     >
 
-      {finalError && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {finalError}</p>}
+      {finalError && (
+        <FormAlert tone="error" className="mb-4">
+          Erro: {finalError}
+        </FormAlert>
+      )}
 
       {/* Fiscal setup callout — paid OS exist but none has an NFS-e number,
           which usually means the NFS-e provider isn't configured yet. */}

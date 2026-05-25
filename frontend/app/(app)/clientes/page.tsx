@@ -195,9 +195,9 @@ export default function ClientesPage() {
         </div>
       )}
       {error && (
-        <p className="pt-4 text-caption text-red" role="alert" aria-live="polite">
+        <FormAlert tone="error" className="mt-4">
           Erro: {error}
-        </p>
+        </FormAlert>
       )}
 
       {initialized && !loading && !error && (

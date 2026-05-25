@@ -256,7 +256,11 @@ export default function EstoquePage() {
         </select>
       </Toolbar>
 
-      {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {error}</p>}
+      {error && (
+        <FormAlert tone="error" className="mb-4">
+          Erro: {error}
+        </FormAlert>
+      )}
 
       {showForm && (
         <PecaForm

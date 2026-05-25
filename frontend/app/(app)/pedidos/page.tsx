@@ -8,6 +8,7 @@ import { LoadingDots } from '@/components/primitives/Spinner'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { PageShell } from '@/components/primitives/Layout'
 import { StatusDot, type DotTone } from '@/components/primitives/StatusDot'
+import { FormAlert } from '@/components/primitives/Form'
 import { useToast } from '@/components/primitives/Toast'
 import type { PedidoPeca } from '@/lib/types'
 
@@ -129,7 +130,11 @@ export default function PedidosPage() {
         ))}
       </div>
 
-      {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">{error}</p>}
+      {error && (
+        <FormAlert tone="error" className="mb-4">
+          {error}
+        </FormAlert>
+      )}
 
       {!initialized && loading && <SkeletonList rows={5} cols={3} />}
 

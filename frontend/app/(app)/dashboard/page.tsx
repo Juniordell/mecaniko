@@ -9,6 +9,7 @@ import { Avatar, Icon, fmtBR, fmtBRshort, fmtDateBR } from '@/components/primiti
 import { PageShell } from '@/components/primitives/Layout'
 import { MetricCard } from '@/components/primitives/MetricCard'
 import { StatusDot, type DotTone } from '@/components/primitives/StatusDot'
+import { FormAlert } from '@/components/primitives/Form'
 import { listarAuditLog, type AuditLogEntry } from '@/lib/api'
 
 const fmtRelative = (iso: string | null): string => {
@@ -137,7 +138,7 @@ export default function DashboardPage() {
   if (error)
     return (
       <PageShell title="Dashboard" subtitle="Pulso da oficina">
-        <p className="text-caption text-red" role="alert" aria-live="polite">Erro: {error}</p>
+        <FormAlert tone="error">Erro: {error}</FormAlert>
       </PageShell>
     )
   if (!data) return null
