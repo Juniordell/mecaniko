@@ -10,6 +10,7 @@ import {
   fmtBR,
   fmtDateBR,
 } from '@/components/primitives/Design'
+import { Skeleton } from '@/components/primitives/Skeleton'
 import { formatPlaca, timeSinceLong as timeSince } from '@/lib/os-format'
 import { WhatsAppStatusIcon } from './WhatsAppStatusIcon'
 import type { OrdemServico } from '@/lib/types'
@@ -24,16 +25,19 @@ interface OSDrawerProps {
 
 export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
   const [os, setOs] = useState<OrdemServico | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!osId) {
       setOs(null)
+      setLoadError(null)
       return
     }
+    setLoadError(null)
     getOS(osId)
       .then(setOs)
-      .catch(() => {
-        /* keep initial if fetch fails */
+      .catch((err) => {
+        setLoadError(err instanceof Error ? err.message : 'Não foi possível carregar esta OS.')
       })
   }, [osId])
 
@@ -71,8 +75,29 @@ export function OSDrawer({ osId, initial, onClose }: OSDrawerProps) {
       <>
         <div className="drawer-bg" onClick={onClose} />
         <div className="drawer">
-          <div style={{ padding: 40, textAlign: 'center', color: 'var(--ink-7)' }}>
-            Carregando…
+          <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {loadError ? (
+              <div
+                role="alert"
+                className="rounded-mk-lg border border-red-deep/20 bg-red-soft px-4 py-3 text-caption text-red-deep"
+              >
+                {loadError}
+              </div>
+            ) : (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <Skeleton height={36} width={36} rounded="pill" />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Skeleton height={12} width={96} />
+                    <div style={{ height: 8 }} />
+                    <Skeleton height={18} width="70%" />
+                  </div>
+                  <Skeleton height={24} width={84} rounded="pill" />
+                </div>
+                <Skeleton height={96} rounded="lg" />
+                <Skeleton height={140} rounded="lg" />
+              </>
+            )}
           </div>
         </div>
       </>

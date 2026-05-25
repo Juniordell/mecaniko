@@ -84,15 +84,15 @@ Closed or materially improved:
 
 Still open:
 
-- P1.1: full Next build/type/browser verification is still not complete in the local environment; design lint, TSX syntax checks, `loadConfig`, and `next info` pass. Retried on 2026-05-25 with `NEXT_TELEMETRY_DISABLED=1 npm run build`; it still printed only `next build` and stalled for 30 seconds before being killed. Follow-up diagnosis found two startup blockers: `require('@sentry/nextjs')` hangs synchronously when no DSN is configured, and Next's local TS config loader hangs on `next.config.ts`. `instrumentation.ts` now skips Sentry imports unless `NEXT_PUBLIC_SENTRY_DSN` or `SENTRY_DSN` is present, and the config has moved to `next.config.mjs`, which makes `loadConfig` and `next info` deterministic again. `next dev` still spawns `start-server.js` without binding to port 3000 within 45 seconds, so runtime/browser QA remains blocked.
+- P1.1: full Next build/type/browser verification is still not complete in the local environment; design lint, TSX syntax checks, `loadConfig`, and `next info` pass. Retried on 2026-05-25 with `NEXT_TELEMETRY_DISABLED=1 npm run build`; it still printed only `next build` and stalled for 30 seconds before being killed. Follow-up diagnosis found two startup blockers: `require('@sentry/nextjs')` hangs synchronously when no DSN is configured, and Next's local TS config loader hangs on `next.config.ts`. `instrumentation.ts` now skips Sentry imports unless `NEXT_PUBLIC_SENTRY_DSN` or `SENTRY_DSN` is present, and the config has moved to `next.config.mjs`, which makes `loadConfig` and `next info` deterministic again. `next dev` still spawns `start-server.js` without binding to port 3000 within 180 seconds, `tsc` crawls through Next declaration files without finishing in the local window, and `vitest --run` also stalls after Vite startup output. Runtime/browser QA remains blocked by local frontend tooling.
 - P2.3: Agenda now has a `ScheduleGrid` component with extracted day columns, appointment blocks, and tokenized grid CSS. Remaining work is visual/browser QA for dense schedules.
-- P3.3: Most high-visibility page and overlay loading states now use shared skeleton patterns, including cliente detail, chat inbox/thread, command search, and notification popovers. Remaining low-impact text fallbacks live in small navigation/drawer affordances and should be folded into primitives when those components are next touched.
+- P3.3: High-visibility page, overlay, and drawer loading states now use shared skeleton patterns, including cliente detail, chat inbox/thread, command search, notification popovers, and OS drawer. Remaining low-impact text fallbacks live in small navigation affordances and are acceptable until those components are next touched.
 
 ## P1 Findings
 
 ### P1.1 Build and type verification did not complete
 
-Evidence: `cd frontend && npm run build` produced only `next build` output and did not finish within the audit window; `npx tsc --noEmit --pretty false` also did not finish before being stopped.
+Evidence: `cd frontend && npm run build` produced only `next build` output and did not finish within the audit window; `npx tsc --noEmit --pretty false` also did not finish before being stopped. A later instrumented TypeScript run showed progress through Next declaration files but did not reach diagnostics in the local window. `next dev` did not bind to port 3000 within 180 seconds, and `npm run test -- --run` stalled after Vite startup output.
 
 Impact: A UI rewrite cannot be declared safe until build/type checks complete reliably. This is especially important because several internal pages are client-heavy and use shared primitives across routes.
 
