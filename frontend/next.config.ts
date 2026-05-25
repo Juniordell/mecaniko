@@ -1,4 +1,3 @@
-import { withSentryConfig } from '@sentry/nextjs'
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
@@ -14,10 +13,16 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withSentryConfig(nextConfig, {
-  silent: true,
-  disableLogger: true,
-  sourcemaps: { disable: true },
-  autoInstrumentServerFunctions: false,
-  autoInstrumentMiddleware: false,
-})
+const hasSentryDsn = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN)
+
+const config = hasSentryDsn
+  ? (await import('@sentry/nextjs')).withSentryConfig(nextConfig, {
+      silent: true,
+      disableLogger: true,
+      sourcemaps: { disable: true },
+      autoInstrumentServerFunctions: false,
+      autoInstrumentMiddleware: false,
+    })
+  : nextConfig
+
+export default config

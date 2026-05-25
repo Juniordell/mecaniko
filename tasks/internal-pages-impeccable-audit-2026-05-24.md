@@ -84,7 +84,7 @@ Closed or materially improved:
 
 Still open:
 
-- P1.1: full Next build/type/test commands still hang in the local environment; design lint and TSX syntax checks pass. Retried on 2026-05-25 with `NEXT_TELEMETRY_DISABLED=1 npm run build`; it still printed only `next build` and stalled for 30 seconds before being killed.
+- P1.1: full Next build/type/test commands still hang in the local environment; design lint and TSX syntax checks pass. Retried on 2026-05-25 with `NEXT_TELEMETRY_DISABLED=1 npm run build`; it still printed only `next build` and stalled for 30 seconds before being killed. Follow-up diagnosis found `require('@sentry/nextjs')` hangs synchronously when no DSN is configured, so `next.config.ts` and `instrumentation.ts` now skip Sentry imports unless `NEXT_PUBLIC_SENTRY_DSN` or `SENTRY_DSN` is present. This removes one proven import blocker, but `next dev`, `next build`, `next info`, and direct `tsc` still stall without useful output in this local environment.
 - P2.3: Agenda now has a `ScheduleGrid` component with extracted day columns, appointment blocks, and tokenized grid CSS. Remaining work is visual/browser QA for dense schedules.
 - P3.3: Some skeleton/loading states remain page-local and should be moved into shared patterns as each page is touched.
 
