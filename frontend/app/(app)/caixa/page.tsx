@@ -7,8 +7,11 @@ import { SkeletonList } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { fmtBR, fmtBRshort, fmtDateBR, Icon } from '@/components/primitives/Design'
 import { DataTable, type Column } from '@/components/primitives/DataTable'
+import { PageShell } from '@/components/primitives/Layout'
+import { MetricCard } from '@/components/primitives/MetricCard'
 import { FieldGrid, FormAlert } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
+import { MoneyInput } from '@/components/primitives/MaskedInputs'
 import { Button } from '@/components/primitives/Button'
 import { useConfirm } from '@/components/primitives/Confirm'
 import type { Despesa, DespesaCategoria } from '@/lib/types'
@@ -26,6 +29,11 @@ const CATEGORIA_LABELS: Record<DespesaCategoria, string> = {
 }
 
 const fmtDate = (iso: string) => fmtDateBR(iso, 'medium')
+
+const parseBRMoney = (value: string) => {
+  const normalized = value.replace(/\./g, '').replace(',', '.')
+  return Number(normalized)
+}
 
 export default function CaixaPage() {
   const { data: despesas = [], isLoading } = useDespesas(31)
@@ -66,12 +74,16 @@ export default function CaixaPage() {
       <span className="text-micro text-ink-6">—</span>
     )
 
-  const deleteBtn = (d: Despesa) => (
+  const deleteBtn = (d: Despesa, mobile = false) => (
     <button
+      type="button"
       onClick={() => handleDelete(d.id)}
       disabled={busyId === d.id}
       aria-label="Apagar"
-      className="h-control-sm w-7 text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center ml-auto disabled:opacity-50"
+      className={
+        'text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center ml-auto disabled:opacity-50 ' +
+        (mobile ? 'h-control-touch w-control-touch text-body' : 'h-control-sm w-7')
+      }
     >
       ×
     </button>
@@ -108,14 +120,10 @@ export default function CaixaPage() {
   ]
 
   return (
-    <div className="content">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Caixa do mês</h1>
-          <p className="page-sub">
-            Entradas das OS pagas menos despesas registradas
-          </p>
-        </div>
+    <PageShell
+      title="Caixa do mês"
+      subtitle="Entradas das OS pagas menos despesas registradas"
+      actions={
         <button
           type="button"
           onClick={() => setShowForm(true)}
@@ -123,31 +131,28 @@ export default function CaixaPage() {
         >
           {Icon.plus(12)} Nova despesa
         </button>
-      </div>
+      }
+    >
 
-      {/* KPI strip */}
       <div className="kpi-grid mb-4">
-        <div className="kpi">
-          <div className="kpi__label">Entradas · mês</div>
-          <div className="kpi__value">{fmtBR(entradas)}</div>
-          <div className="kpi__delta kpi__delta--up">OS pagas</div>
-        </div>
-        <div className="kpi">
-          <div className="kpi__label">Despesas · mês</div>
-          <div className="kpi__value text-orange">
-            − {fmtBR(totalDespesas)}
-          </div>
-          <div className="kpi__delta">{despesas.length} lançamento{despesas.length === 1 ? '' : 's'}</div>
-        </div>
-        <div className="kpi">
-          <div className="kpi__label">Líquido</div>
-          <div className={`kpi__value ${liquido >= 0 ? 'text-green' : 'text-red'}`}>
-            {fmtBR(liquido)}
-          </div>
-          <div className="kpi__delta">
-            {liquido >= 0 ? 'Saldo positivo' : 'Saldo negativo'}
-          </div>
-        </div>
+        <MetricCard
+          label="Entradas · mês"
+          value={fmtBR(entradas)}
+          delta={{ value: 'OS pagas', direction: 'up' }}
+          source="Faturamento confirmado"
+        />
+        <MetricCard
+          label="Despesas · mês"
+          value={<span className="text-orange">− {fmtBR(totalDespesas)}</span>}
+          delta={{ value: `${despesas.length} lançamento${despesas.length === 1 ? '' : 's'}`, direction: 'flat' }}
+          source="Últimos 31 dias"
+        />
+        <MetricCard
+          label="Líquido"
+          value={<span className={liquido >= 0 ? 'text-green' : 'text-red'}>{fmtBR(liquido)}</span>}
+          delta={{ value: liquido >= 0 ? 'Saldo positivo' : 'Saldo negativo', direction: liquido >= 0 ? 'up' : 'down' }}
+          source="Entradas menos despesas"
+        />
       </div>
 
       {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {error}</p>}
@@ -194,14 +199,14 @@ export default function CaixaPage() {
                   <span className="num text-body font-semibold text-orange">
                     − {fmtBRshort(Number(d.valor))}
                   </span>
-                  {deleteBtn(d)}
+                  {deleteBtn(d, true)}
                 </div>
               </div>
             </div>
           )}
         />
       )}
-    </div>
+    </PageShell>
   )
 }
 
@@ -220,7 +225,7 @@ function NewDespesaForm({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const n = parseFloat(valor)
+    const n = parseBRMoney(valor)
     if (!descricao.trim() || !Number.isFinite(n) || n <= 0) {
       setError('Informe descrição e valor válidos.')
       return
@@ -256,15 +261,9 @@ function NewDespesaForm({
           />
         </FormField>
         <FormField label="Valor (R$)">
-          <input
+          <MoneyInput
             value={valor}
-            onChange={(e) => setValor(e.target.value)}
-            type="number"
-            min="0"
-            step="0.01"
-            inputMode="decimal"
-            placeholder="0,00"
-            className="input"
+            onChange={setValor}
             required
           />
         </FormField>

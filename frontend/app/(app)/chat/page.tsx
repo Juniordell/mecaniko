@@ -26,7 +26,7 @@ export default function ChatPage() {
   const showInboxOnMobile = !selected
 
   return (
-    <div className="flex h-[calc(100vh-52px)] md:h-[calc(100vh-52px)] bg-surface">
+    <div className="chat-shell bg-surface">
       {/* Inbox column */}
       <div
         className={

@@ -1,17 +1,12 @@
 import { SkeletonForm } from '@/components/primitives/Skeleton'
+import { PageShell } from '@/components/primitives/Layout'
 
 export default function Loading() {
   return (
-    <div className="content" style={{ maxWidth: 1080 }}>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Configurações</h1>
-          <p className="page-sub">Carregando…</p>
-        </div>
-      </div>
+    <PageShell title="Configurações" subtitle="Carregando..." maxWidth="max-w-6xl">
       <div className="card p-5 md:p-7">
         <SkeletonForm rows={4} />
       </div>
-    </div>
+    </PageShell>
   )
 }

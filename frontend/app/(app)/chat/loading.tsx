@@ -1,15 +1,10 @@
 import { SkeletonList } from '@/components/primitives/Skeleton'
+import { PageShell } from '@/components/primitives/Layout'
 
 export default function Loading() {
   return (
-    <div className="content">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Chat</h1>
-          <p className="page-sub">Carregando conversas…</p>
-        </div>
-      </div>
+    <PageShell title="Chat" subtitle="Carregando conversas...">
       <SkeletonList rows={6} cols={2} />
-    </div>
+    </PageShell>
   )
 }

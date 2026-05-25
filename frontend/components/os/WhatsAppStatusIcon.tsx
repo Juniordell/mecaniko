@@ -45,7 +45,7 @@ export function WhatsAppStatusIcon({ status, at, size = 14, className = '' }: Pr
   // Color: blue for read; red for fail/undelivered; muted gray otherwise.
   const color =
     status === 'read'
-      ? '#2563EB'
+      ? 'var(--blue)'
       : status === 'failed' || status === 'undelivered'
       ? 'var(--red)'
       : 'var(--ink-7)'

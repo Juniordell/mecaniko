@@ -33,7 +33,7 @@ import { LembreteList } from '@/components/os/LembreteList'
 import { CotacaoPanel } from '@/components/os/CotacaoPanel'
 import { MecanicoSelect } from '@/components/os/MecanicoSelect'
 import { SkeletonOSDetail } from '@/components/primitives/Skeleton'
-import { ActionPanel } from '@/components/primitives/Layout'
+import { ActionPanel, PageShell } from '@/components/primitives/Layout'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { useToast } from '@/components/primitives/Toast'
 import { useConfirm } from '@/components/primitives/Confirm'
@@ -222,7 +222,13 @@ export default function OSDetailPage() {
   if (loading) {
     return <SkeletonOSDetail />
   }
-  if (error) return <div className="p-8 text-sm text-red">Erro: {error}</div>
+  if (error) {
+    return (
+      <PageShell title="Ordem de serviço" subtitle="Não foi possível carregar">
+        <p className="text-caption text-red" role="alert" aria-live="polite">Erro: {error}</p>
+      </PageShell>
+    )
+  }
   if (!os) return null
 
   const editable = os.status === 'rascunho' || os.status === 'aprovada' || os.status === 'em_andamento'
@@ -234,10 +240,19 @@ export default function OSDetailPage() {
     .join(' ')
 
   return (
-    <div className="content pb-10">
-      {/* Breadcrumb */}
+    <PageShell
+      title={`OS ${os.numero}`}
+      subtitle={
+        vehicleLabel
+          ? `${vehicleLabel}${os.cliente_nome ? ` · ${os.cliente_nome}` : ''}`
+          : os.cliente_nome ?? 'Detalhe da ordem de serviço'
+      }
+      actions={<StatusBadge status={os.status} />}
+      className="pb-10"
+    >
       <div className="flex items-center gap-2 text-body mb-4">
         <button
+          type="button"
           onClick={() => router.back()}
           className="text-ink-7 hover:text-ink-12 transition-colors flex items-center gap-1.5"
         >
@@ -248,7 +263,6 @@ export default function OSDetailPage() {
         </button>
         <span className="text-line">/</span>
         <span className="font-mono font-semibold text-ink-12">{os.numero}</span>
-        <StatusBadge status={os.status} />
       </div>
 
       {/* Two-column operational workspace on desktop; single column on mobile */}
@@ -265,7 +279,7 @@ export default function OSDetailPage() {
                     <p className="font-semibold text-lead text-ink-12 leading-snug">{vehicleLabel}</p>
                   ) : null}
                   {os.veiculo_placa && (
-                    <p className="font-mono text-caption font-medium text-ink-7 mt-0.5st">
+                    <p className="font-mono text-caption font-medium text-ink-7 mt-0.5">
                       {os.veiculo_placa.replace(/(.{3})(.{4})/, '$1-$2')}
                     </p>
                   )}
@@ -650,7 +664,7 @@ export default function OSDetailPage() {
       </div>
 
       <PixModal open={pixOpen} onClose={() => setPixOpen(false)} pix={pix} />
-    </div>
+    </PageShell>
   )
 }
 

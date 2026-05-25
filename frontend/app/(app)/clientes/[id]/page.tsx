@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/primitives/Skeleton'
 import { Avatar, fmtPhone, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
 import { SettingsCard, FieldGrid, FormAlert } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
+import { PageShell } from '@/components/primitives/Layout'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { Button } from '@/components/primitives/Button'
 import { useToast } from '@/components/primitives/Toast'
@@ -18,6 +19,11 @@ export default function ClienteDetailPage() {
   const params = useParams()
   const id = params.id as string
   const toast = useToast()
+  const [saveState, setSaveState] = useState<{
+    field: 'nome' | 'telefone' | 'email'
+    status: 'saving' | 'saved' | 'error'
+    message?: string
+  } | null>(null)
 
   const { data: cliente, isLoading, error: loadError, mutate: mutateThis } = useCliente(id)
   const { data: allOs = [] } = useOSList()
@@ -26,18 +32,28 @@ export default function ClienteDetailPage() {
 
   const handleBlur = async (field: 'nome' | 'telefone' | 'email', value: string) => {
     if (!cliente) return
+    const current = field === 'email' ? (cliente.email ?? '') : cliente[field]
+    if (value === current) return
+    setSaveState({ field, status: 'saving' })
     try {
       await updateCliente(id, { [field]: value })
+      setSaveState({ field, status: 'saved' })
       // Refresh the cliente cache so the form picks up the canonical value
       void mutateThis()
-    } catch {
+      window.setTimeout(() => {
+        setSaveState((state) =>
+          state?.field === field && state.status === 'saved' ? null : state,
+        )
+      }, 2200)
+    } catch (err) {
+      const message = 'Não foi possível salvar este campo.'
+      setSaveState({ field, status: 'error', message })
       toast.error('Falha ao salvar', `Verifique sua conexão e tente novamente`)
     }
   }
 
   if (loading) return (
-    <div className="content">
-      <div className="max-w-2xl mx-auto space-y-6">
+    <PageShell title="Cliente" subtitle="Carregando..." maxWidth="max-w-2xl">
         <div className="flex items-center gap-4">
           <Skeleton height={48} width={48} rounded="pill" />
           <div className="flex-1">
@@ -48,34 +64,35 @@ export default function ClienteDetailPage() {
         </div>
         <Skeleton height={120} rounded="lg" />
         <Skeleton height={180} rounded="lg" />
-      </div>
-    </div>
+    </PageShell>
   )
-  if (error) return <div className="p-8 text-sm text-red">Erro: {error}</div>
+  if (error) {
+    return (
+      <PageShell title="Cliente" subtitle="Não foi possível carregar" maxWidth="max-w-2xl">
+        <FormAlert tone="error">Erro: {error}</FormAlert>
+      </PageShell>
+    )
+  }
   if (!cliente) return null
 
   return (
-    <div className="content">
-      <div className="max-w-2xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-4">
-          <Avatar name={cliente.nome} size="xl" />
-          <div>
-            <h1 className="text-h1 font-bold text-ink-12 tracking-tight">{cliente.nome}</h1>
-            <p className="text-body text-ink-7 font-mono">{fmtPhone(cliente.telefone)}</p>
-          </div>
-        </div>
-
+    <PageShell
+      title={cliente.nome}
+      subtitle={<span className="font-mono">{fmtPhone(cliente.telefone)}</span>}
+      maxWidth="max-w-2xl"
+      actions={<Avatar name={cliente.nome} size="xl" />}
+    >
+      <div className="space-y-6">
         {/* Dados */}
         <SettingsCard title="Dados do cliente">
-          <FormField label="Nome">
+          <FormField label="Nome" hint={saveHint(saveState, 'nome')}>
             <input
               className="input"
               defaultValue={cliente.nome}
               onBlur={(e) => handleBlur('nome', e.target.value)}
             />
           </FormField>
-          <FormField label="Telefone">
+          <FormField label="Telefone" hint={saveHint(saveState, 'telefone')}>
             <input
               className="input"
               defaultValue={cliente.telefone}
@@ -85,7 +102,7 @@ export default function ClienteDetailPage() {
               autoComplete="tel-national"
             />
           </FormField>
-          <FormField label="Email">
+          <FormField label="Email" hint={saveHint(saveState, 'email')}>
             <input
               className="input"
               defaultValue={cliente.email ?? ''}
@@ -114,8 +131,22 @@ export default function ClienteDetailPage() {
           }}
         />
       </div>
-    </div>
+    </PageShell>
   )
+}
+
+function saveHint(
+  state: {
+    field: 'nome' | 'telefone' | 'email'
+    status: 'saving' | 'saved' | 'error'
+    message?: string
+  } | null,
+  field: 'nome' | 'telefone' | 'email',
+) {
+  if (!state || state.field !== field) return null
+  if (state.status === 'saving') return <span>Salvando...</span>
+  if (state.status === 'saved') return <span className="text-green">Salvo</span>
+  return <span className="text-red">{state.message ?? 'Erro ao salvar'}</span>
 }
 
 function VeiculosCard({
