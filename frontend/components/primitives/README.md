@@ -41,6 +41,24 @@ re-deriving a private design system per page.
 child control (`htmlFor`/`id`) and wires `aria-describedby` + `aria-invalid`
 for hint/error. Always wrap inputs in `<FormField>` so this is automatic.
 
+### DataTable interaction contract
+
+`<DataTable>` uses desktop ARIA table roles over the existing `.list`
+grid styling, plus mobile cards below `md`.
+
+- Prefer `getRowHref` for navigation rows. It renders real links on
+  desktop and mobile, so browser open-in-new-tab behavior still works.
+- Use `onRowClick` only for non-navigation actions. Rows become keyboard
+  activatable with Enter/Space.
+- Do not put secondary buttons inside a clickable row. Render actions as a
+  dedicated column and stop propagation in the action component, or use a
+  non-clickable row.
+- Keep `renderCard` mobile markup semantically equivalent to the desktop
+  columns. Mobile must not hide the primary identifier, status, or action.
+- `columns[].width` and schedule/calendar positioning are approved inline
+  style exceptions because CSS grid tracks and absolute positions are data
+  derived layout, not design-token drift.
+
 ## Design tokens
 
 All visual properties live in `app/globals.css :root` and are mirrored in `tailwind.config.ts`. Never hardcode hex literals or pixel sizes.

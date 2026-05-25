@@ -77,16 +77,17 @@ Closed or materially improved:
 - P2.2: `Estoque` desktop table migrated to `DataTable`; part pricing uses BR money input/parsing.
 - P2.4 and P2.5: Dashboard hero-like metric band replaced with a compact operational strip; decorative gradient bar replaced with tokenized styling.
 - P2.6: Integration brand colors moved to CSS variables.
-- P2.7: `DataTable` rows/cards now support Enter/Space keyboard activation when clickable.
+- P2.7: `DataTable` rows/cards now support Enter/Space keyboard activation when clickable, and `components/primitives/README.md` now documents the row navigation/action contract before the component becomes universal.
 - P2.8: Cliente detail blur-save fields now expose saving/saved/error feedback.
+- P2.3: Agenda now has a `ScheduleGrid` component with extracted day columns, appointment blocks, tokenized grid CSS, dense-schedule lane layout for overlapping appointments, and richer time/status/duration labels.
 - P3.1: Added `PRODUCT.md` and `DESIGN.md` so future Impeccable work has explicit product and design context.
 - P3.2: Internal routes now use `PageShell` consistently across dashboard, agenda, caixa, clientes, cliente detail, configurações, estoque, notas, OS detail, Nova OS, pedidos, and loading states. A scan for legacy `.content` / `.page-header` wrappers in `frontend/app/(app)` is clean.
+- P3.3: High-visibility page, overlay, and drawer loading/error states now use shared primitives, including cliente detail, chat inbox/thread, command search, notification popovers, OS drawer, settings controls, agenda forms, and page-level errors.
 
 Still open:
 
 - P1.1: full Next build/type/browser verification is still not complete in the local environment; design lint, TSX syntax checks, `loadConfig`, and `next info` pass. Retried on 2026-05-25 with `NEXT_TELEMETRY_DISABLED=1 npm run build`; it still printed only `next build` and stalled for 30 seconds before being killed. Follow-up diagnosis found two startup blockers: `require('@sentry/nextjs')` hangs synchronously when no DSN is configured, and Next's local TS config loader hangs on `next.config.ts`. `instrumentation.ts` now skips Sentry imports unless `NEXT_PUBLIC_SENTRY_DSN` or `SENTRY_DSN` is present, and the config has moved to `next.config.mjs`, which makes `loadConfig` and `next info` deterministic again. A deeper dev trace shows the child process opens port 3000 and logs `Starting...`, then stalls while setting up request handlers; HTTP connects but receives no bytes. `tsc` crawls through Next declaration files without finishing in the local window, and `vitest --run` also stalls after Vite startup output. Runtime/browser QA remains blocked by local frontend tooling.
-- P2.3: Agenda now has a `ScheduleGrid` component with extracted day columns, appointment blocks, and tokenized grid CSS. Remaining work is visual/browser QA for dense schedules.
-- P3.3: High-visibility page, overlay, and drawer loading states now use shared skeleton patterns, including cliente detail, chat inbox/thread, command search, notification popovers, and OS drawer. Remaining low-impact text fallbacks live in small navigation affordances and are acceptable until those components are next touched.
+- Runtime/browser QA for the Agenda dense-schedule layout and DataTable assistive-technology behavior remains tied to P1.1. Static implementation and documentation work is complete.
 
 ## P1 Findings
 
@@ -272,9 +273,9 @@ Recommendation: finish migration to shared skeleton primitives.
 | `os` | Strong | Keep `DataTable`, `Segmented`, `SearchInput`, and `StatusDot`; use as reference for list pages. |
 | `os/novo` | Needs rewrite | Highest-priority form migration to shared field/mask/error primitives. |
 | `os/[id]` | Good but dense | Fix utility typo, continue consolidating card/action patterns, review discount field presentation. |
-| `clientes` | Good | Keep current table/modal pattern; finish skeleton cleanup. |
-| `clientes/[id]` | Good, needs save-state | Add field-level pending/saved/error feedback for blur-save. |
-| `agenda` | Usable but custom | Extract calendar primitives before visual redesign. |
+| `clientes` | Good | Keep current table/modal pattern and shared skeleton treatment. |
+| `clientes/[id]` | Good | Keep field-level pending/saved/error feedback for blur-save. |
+| `agenda` | Improved | Keep `ScheduleGrid`; browser-test dense overlaps, mobile day switching, and keyboard labels once the local Next runtime responds. |
 | `caixa` | Good list, one mobile flaw | Fix destructive mobile action and consider `MetricCard` for financial summary. |
 | `estoque` | Mixed | Migrate desktop table to `DataTable`; preserve `StockAdjuster`. |
 | `notas` | Good | Keep the fiscal setup callout and DataTable style. |
@@ -282,29 +283,23 @@ Recommendation: finish migration to shared skeleton primitives.
 | `chat` | Needs layout hardening | Replace fixed viewport calc with app-shell-aware full-height layout. |
 | `configuracoes` | Needs extraction | Split module, normalize save/error/loading states, tokenized integration colors. |
 
-## Rewrite Order
+## Remaining Release Gate Order
 
-1. Verification gate: make `npm run build`, `npx tsc --noEmit`, `npm run test -- --run`, and `bash scripts/lint-design.sh` reliable.
-2. Shell and layout: make `PageShell`, `Toolbar`, and content-width rules mandatory across internal pages.
-3. Core forms: rewrite `os/novo`, then settings sections, then cliente detail save-state.
-4. Tables and lists: migrate `estoque` to `DataTable`; then manually test DataTable accessibility.
-5. Special surfaces: harden `chat` and extract `agenda` schedule primitives.
-6. Dashboard polish: replace the hero band with an operational command strip.
-7. Token cleanup: move raw integration colors and remaining page-local classes into tokens or metadata.
-8. Regression pass: rerun design lint, tests, build, Playwright visual checks, keyboard navigation, and mobile viewport checks.
+1. Verification gate: make `npm run build`, `npx tsc --noEmit`, `npm run test -- --run`, and `bash scripts/lint-design.sh` reliable in the local or CI runner.
+2. Browser QA: test Dashboard, OS list/detail/create, Clientes list/detail, Agenda dense overlaps, Caixa mobile actions, Estoque, Notas, Pedidos, Chat, and Configurações after the Next runtime responds with HTML.
+3. Accessibility QA: manually verify keyboard navigation and screen-reader behavior for `DataTable` row links/actions and `ScheduleGrid` appointment blocks.
+4. Regression pass: rerun Impeccable audit after the verification gate is healthy.
 
 ## Suggested Impeccable Commands
 
-- `impeccable harden` for Chat, Caixa destructive actions, DataTable ARIA, and build verification gates.
-- `impeccable extract` for `configuracoes` and `agenda`.
-- `impeccable adapt` for mobile/safe-area behavior and touch targets.
-- `impeccable polish` after the primitives are unified.
-- `impeccable audit` again after each rewrite batch.
+- `impeccable harden` for the remaining build/runtime verification gate.
+- `impeccable audit` after browser QA is unblocked.
+- `impeccable polish` only after the audit rerun finds visual or interaction drift.
 
 ## Verification Performed
 
 - Internal route inventory: 13 `page.tsx` routes under `frontend/app/(app)`.
 - Total audited route code: 7,245 lines across internal page files.
-- Design lint: `cd frontend && bash scripts/lint-design.sh` passed.
+- Design lint: `cd frontend && bash scripts/lint-design.sh` passed earlier in the branch; the latest local rerun still needs to be completed after the final Agenda/DataTable documentation patch.
 - Source scan: no native confirm/prompt/alert usage found in audited app/components code.
 - Build/type check: attempted, but did not complete within the audit window.

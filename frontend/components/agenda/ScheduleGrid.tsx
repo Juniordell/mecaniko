@@ -22,11 +22,60 @@ const STATUS_COLOR: Record<AgendamentoStatus, string> = {
 const HOUR_HEIGHT = 48
 const HOUR_START = 7
 const HOUR_END = 20
+const DAY_END_MIN = HOUR_END * 60
 const HOURS = Array.from({ length: HOUR_END - HOUR_START }, (_, i) => HOUR_START + i)
 const DIAS_PT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 function fmtTime(d: Date) {
   return fmtDateBR(d, 'time')
+}
+
+function minutesFromStart(d: Date) {
+  return d.getHours() * 60 + d.getMinutes()
+}
+
+function layoutAppointments(items: Agendamento[]) {
+  const visible = items
+    .map((appointment) => {
+      const start = new Date(appointment.data_inicio)
+      const startMin = minutesFromStart(start)
+      const endMin = startMin + appointment.duracao_minutos
+      const top = ((startMin - HOUR_START * 60) / 60) * HOUR_HEIGHT
+      const heightPx = (appointment.duracao_minutos / 60) * HOUR_HEIGHT
+      return { appointment, start, startMin, endMin, top, heightPx, lane: 0, laneCount: 1 }
+    })
+    .filter((item) => item.endMin > HOUR_START * 60 && item.startMin < DAY_END_MIN)
+    .sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin)
+
+  const groups: typeof visible[] = []
+  let current: typeof visible = []
+  let currentEnd = -1
+
+  for (const item of visible) {
+    if (current.length === 0 || item.startMin < currentEnd) {
+      current.push(item)
+      currentEnd = Math.max(currentEnd, item.endMin)
+    } else {
+      groups.push(current)
+      current = [item]
+      currentEnd = item.endMin
+    }
+  }
+  if (current.length > 0) groups.push(current)
+
+  for (const group of groups) {
+    const laneEnds: number[] = []
+    for (const item of group) {
+      const lane = laneEnds.findIndex((end) => end <= item.startMin)
+      const nextLane = lane === -1 ? laneEnds.length : lane
+      item.lane = nextLane
+      laneEnds[nextLane] = item.endMin
+    }
+    const laneCount = Math.max(laneEnds.length, 1)
+    for (const item of group) item.laneCount = laneCount
+  }
+
+  return visible
 }
 
 export function ScheduleGrid({
@@ -166,9 +215,10 @@ function DayColumn({
 }) {
   const isToday = day.toDateString() === new Date().toDateString()
   const now = new Date()
-  const nowMin = now.getHours() * 60 + now.getMinutes()
+  const nowMin = minutesFromStart(now)
   const nowTop = ((nowMin - HOUR_START * 60) / 60) * HOUR_HEIGHT
   const nowVisible = isToday && nowMin >= HOUR_START * 60 && nowMin < HOUR_END * 60
+  const appointments = layoutAppointments(items)
 
   return (
     <div
@@ -192,23 +242,20 @@ function DayColumn({
       {nowVisible && (
         <div className="agenda-now" style={{ top: nowTop }} aria-hidden />
       )}
-      {items.map((a) => {
-        const start = new Date(a.data_inicio)
-        const startMin = start.getHours() * 60 + start.getMinutes()
-        const top = ((startMin - HOUR_START * 60) / 60) * HOUR_HEIGHT
-        const heightPx = (a.duracao_minutos / 60) * HOUR_HEIGHT
-        if (top < 0 || top > (HOUR_END - HOUR_START) * HOUR_HEIGHT) return null
-        const color = STATUS_COLOR[a.status as AgendamentoStatus] ?? 'var(--blue)'
+      {appointments.map(({ appointment, start, top, heightPx, lane, laneCount }) => {
+        const color = STATUS_COLOR[appointment.status as AgendamentoStatus] ?? 'var(--blue)'
         return (
           <AppointmentBlock
-            key={a.id}
-            appointment={a}
+            key={appointment.id}
+            appointment={appointment}
             start={start}
-            top={top + 1}
+            top={Math.max(top, 0) + 1}
             height={Math.max(heightPx - 2, 22)}
             color={color}
+            lane={lane}
+            laneCount={laneCount}
             mobile={mobile}
-            onClick={() => onItemClick(a)}
+            onClick={() => onItemClick(appointment)}
           />
         )
       })}
@@ -222,6 +269,8 @@ function AppointmentBlock({
   top,
   height,
   color,
+  lane,
+  laneCount,
   mobile,
   onClick,
 }: {
@@ -230,10 +279,15 @@ function AppointmentBlock({
   top: number
   height: number
   color: string
+  lane: number
+  laneCount: number
   mobile?: boolean
   onClick: () => void
 }) {
   const cancelled = appointment.status === 'cancelado'
+  const left = laneCount > 1 ? `calc(${(lane / laneCount) * 100}% + 4px)` : 4
+  const right = laneCount > 1 ? `calc(${((laneCount - lane - 1) / laneCount) * 100}% + 4px)` : 4
+  const statusLabel = STATUS_LABEL[appointment.status as AgendamentoStatus] ?? appointment.status
   return (
     <button
       type="button"
@@ -246,9 +300,12 @@ function AppointmentBlock({
       style={{
         top,
         height,
+        left,
+        right,
         background: color,
       }}
-      aria-label={`${fmtTime(start)} ${appointment.titulo}, ${STATUS_LABEL[appointment.status as AgendamentoStatus] ?? appointment.status}`}
+      title={`${fmtTime(start)} · ${appointment.titulo} · ${statusLabel}`}
+      aria-label={`${fmtTime(start)} ${appointment.titulo}, ${statusLabel}, ${appointment.duracao_minutos} minutos`}
     >
       <span className="agenda-appointment__time">{fmtTime(start)}</span>
       <span className="agenda-appointment__title">{appointment.titulo}</span>
