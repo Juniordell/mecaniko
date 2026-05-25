@@ -6,7 +6,7 @@ import { ConversationRow } from '@/components/chat/ConversationRow'
 import { Thread } from '@/components/chat/Thread'
 import { SearchInput } from '@/components/primitives/Layout'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
-import { Skeleton } from '@/components/primitives/Skeleton'
+import { SkeletonChatInbox } from '@/components/primitives/Skeleton'
 
 export default function ChatPage() {
   const { data: inbox = [], isLoading } = useChatInbox()
@@ -46,10 +46,8 @@ export default function ChatPage() {
 
         <div className="flex-1 overflow-y-auto">
           {isLoading && (
-            <div className="p-3 space-y-2" aria-busy="true" aria-label="Carregando conversas">
-              {Array.from({ length: 7 }).map((_, i) => (
-                <Skeleton key={i} height={52} rounded="md" />
-              ))}
+            <div aria-busy="true" aria-label="Carregando conversas">
+              <SkeletonChatInbox />
             </div>
           )}
           {!isLoading && filtered.length === 0 && (

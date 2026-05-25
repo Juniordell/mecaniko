@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { updateCliente, criarVeiculo } from '@/lib/api'
 import { useCliente, useOSList, mutateOSList } from '@/lib/cache'
-import { Skeleton } from '@/components/primitives/Skeleton'
+import { SkeletonProfileDetail } from '@/components/primitives/Skeleton'
 import { Avatar, fmtPhone, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
 import { SettingsCard, FieldGrid, FormAlert } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
@@ -54,16 +54,7 @@ export default function ClienteDetailPage() {
 
   if (loading) return (
     <PageShell title="Cliente" subtitle="Carregando..." maxWidth="max-w-2xl">
-        <div className="flex items-center gap-4">
-          <Skeleton height={48} width={48} rounded="pill" />
-          <div className="flex-1">
-            <Skeleton height={20} width="60%" />
-            <div className="h-2" />
-            <Skeleton height={12} width="40%" />
-          </div>
-        </div>
-        <Skeleton height={120} rounded="lg" />
-        <Skeleton height={180} rounded="lg" />
+      <SkeletonProfileDetail />
     </PageShell>
   )
   if (error) {

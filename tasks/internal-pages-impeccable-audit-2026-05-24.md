@@ -86,7 +86,7 @@ Still open:
 
 - P1.1: full Next build/type/browser verification is still not complete in the local environment; design lint, TSX syntax checks, `loadConfig`, and `next info` pass. Retried on 2026-05-25 with `NEXT_TELEMETRY_DISABLED=1 npm run build`; it still printed only `next build` and stalled for 30 seconds before being killed. Follow-up diagnosis found two startup blockers: `require('@sentry/nextjs')` hangs synchronously when no DSN is configured, and Next's local TS config loader hangs on `next.config.ts`. `instrumentation.ts` now skips Sentry imports unless `NEXT_PUBLIC_SENTRY_DSN` or `SENTRY_DSN` is present, and the config has moved to `next.config.mjs`, which makes `loadConfig` and `next info` deterministic again. `next dev` still spawns `start-server.js` without binding to port 3000 within 45 seconds, so runtime/browser QA remains blocked.
 - P2.3: Agenda now has a `ScheduleGrid` component with extracted day columns, appointment blocks, and tokenized grid CSS. Remaining work is visual/browser QA for dense schedules.
-- P3.3: Some skeleton/loading states remain page-local and should be moved into shared patterns as each page is touched.
+- P3.3: Most high-visibility page and overlay loading states now use shared skeleton patterns, including cliente detail, chat inbox/thread, command search, and notification popovers. Remaining low-impact text fallbacks live in small navigation/drawer affordances and should be folded into primitives when those components are next touched.
 
 ## P1 Findings
 
