@@ -11,9 +11,11 @@ import { useEstoque, mutateEstoque } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { fmtBR, Icon } from '@/components/primitives/Design'
-import { Toolbar } from '@/components/primitives/Layout'
+import { PageShell, Toolbar } from '@/components/primitives/Layout'
+import { DataTable, type Column } from '@/components/primitives/DataTable'
 import { FieldGrid, FormAlert } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
+import { MoneyInput } from '@/components/primitives/MaskedInputs'
 import { Button } from '@/components/primitives/Button'
 import { StockAdjuster } from '@/components/estoque/StockAdjuster'
 import { useConfirm } from '@/components/primitives/Confirm'
@@ -30,6 +32,21 @@ const CATEGORIA_LABELS: Record<PecaCategoria, string> = {
   arrefecimento: 'Arrefecimento',
   rodas: 'Rodas',
   outros: 'Outros',
+}
+
+const parseBRMoney = (value: string) => {
+  const normalized = value.replace(/\./g, '').replace(',', '.')
+  return Number(normalized)
+}
+
+const formatMoneyInput = (value: string | null | undefined) => {
+  if (!value) return ''
+  const number = Number(value)
+  if (!Number.isFinite(number)) return ''
+  return number.toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 }
 
 export default function EstoquePage() {
@@ -87,12 +104,113 @@ export default function EstoquePage() {
     }
   }
 
+  const categoriaTag = (p: Peca) =>
+    p.categoria ? (
+      <span className="tag tag--mute">
+        {CATEGORIA_LABELS[p.categoria as PecaCategoria] ?? p.categoria}
+      </span>
+    ) : (
+      <span className="text-micro text-ink-7">—</span>
+    )
+
+  const quantidadeCell = (p: Peca) => (
+    <>
+      <span
+        className={
+          'num text-section font-bold ' +
+          (p.estoque_baixo ? 'text-orange' : 'text-ink-12')
+        }
+      >
+        {p.quantidade}
+      </span>
+      {p.quantidade_minima > 0 && (
+        <span className="num text-meta text-ink-7 ml-1">
+          /{p.quantidade_minima}
+        </span>
+      )}
+    </>
+  )
+
+  const actionCell = (p: Peca) => (
+    <span className="flex gap-1 justify-end">
+      <StockAdjuster
+        quantidade={p.quantidade}
+        minima={p.quantidade_minima}
+        baixo={p.estoque_baixo}
+        busy={busyId === p.id}
+        onDec={() => adjust(p, -1)}
+        onInc={() => adjust(p, 1)}
+        size="sm"
+      />
+      <button
+        type="button"
+        onClick={() => { setEditing(p); setShowForm(true) }}
+        className="h-control-sm px-2 text-micro text-ink-7 rounded-mk-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
+      >
+        Editar
+      </button>
+      <button
+        type="button"
+        onClick={() => handleDelete(p)}
+        disabled={busyId === p.id}
+        aria-label={`Apagar ${p.descricao}`}
+        className="h-control-sm w-7 text-ink-7 rounded-mk-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center disabled:opacity-50"
+      >
+        ×
+      </button>
+    </span>
+  )
+
+  const columns: Column<Peca>[] = [
+    {
+      key: 'descricao',
+      header: 'Descrição · SKU · marca',
+      width: 'minmax(0, 1fr)',
+      render: (p) => (
+        <span className="min-w-0">
+          <span className="block text-body font-semibold text-ink-12 truncate">
+            {p.descricao}
+          </span>
+          <span className="block text-micro text-ink-7 truncate">
+            {p.sku && <span className="num">{p.sku}</span>}
+            {p.sku && p.marca && ' · '}
+            {p.marca}
+          </span>
+        </span>
+      ),
+    },
+    { key: 'categoria', header: 'Categoria', width: '110px', render: categoriaTag },
+    { key: 'quantidade', header: 'Qtd', width: '90px', align: 'center', render: quantidadeCell },
+    {
+      key: 'custo',
+      header: 'Custo',
+      width: '110px',
+      align: 'right',
+      render: (p) => (
+        <span className="num text-caption text-ink-9">
+          {p.valor_compra ? fmtBR(Number(p.valor_compra)) : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'venda',
+      header: 'Venda',
+      width: '110px',
+      align: 'right',
+      render: (p) => (
+        <span className="num text-caption font-semibold text-ink-12">
+          {p.valor_venda ? fmtBR(Number(p.valor_venda)) : '—'}
+        </span>
+      ),
+    },
+    { key: 'acoes', header: 'Ações', width: '140px', align: 'right', render: actionCell },
+  ]
+
   return (
-    <div className="content">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Estoque</h1>
-          <p className="page-sub">
+    <PageShell
+      title="Estoque"
+      subtitle={
+        <>
             {pecas.length} {pecas.length === 1 ? 'peça' : 'peças'}
             {baixoCount > 0 && (
               <span className="text-orange ml-2 font-semibold">
@@ -101,8 +219,9 @@ export default function EstoquePage() {
             )}
             {totalCusto > 0 && ` · ${fmtBR(totalCusto)} de custo`}
             {totalVenda > 0 && ` · ${fmtBR(totalVenda)} a preço de venda`}
-          </p>
-        </div>
+        </>
+      }
+      actions={
         <button
           type="button"
           onClick={() => { setEditing(null); setShowForm(true) }}
@@ -110,7 +229,8 @@ export default function EstoquePage() {
         >
           {Icon.plus(12)} Nova peça
         </button>
-      </div>
+      }
+    >
 
       {/* Filtros */}
       <Toolbar>
@@ -136,7 +256,11 @@ export default function EstoquePage() {
         </select>
       </Toolbar>
 
-      {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {error}</p>}
+      {error && (
+        <FormAlert tone="error" className="mb-4">
+          Erro: {error}
+        </FormAlert>
+      )}
 
       {showForm && (
         <PecaForm
@@ -183,102 +307,12 @@ export default function EstoquePage() {
       )}
 
       {!isLoading && pecas.length > 0 && (
-        <>
-          {/* Desktop ≥ md: dense table */}
-          <div className="list hidden md:block">
-            <div
-              className="list__row list__row--head"
-              style={{ gridTemplateColumns: '1fr 110px 90px 110px 110px 140px' }}
-            >
-              <span>Descrição · SKU · marca</span>
-              <span>Categoria</span>
-              <span className="text-center">Qtd</span>
-              <span className="text-right">Custo</span>
-              <span className="text-right">Venda</span>
-              <span className="text-right">Ações</span>
-            </div>
-            {pecas.map((p) => (
-              <div
-                key={p.id}
-                className="list__row"
-                style={{ gridTemplateColumns: '1fr 110px 90px 110px 110px 140px' }}
-              >
-                <span>
-                  <div className="text-body font-semibold text-ink-12">
-                    {p.descricao}
-                  </div>
-                  <div className="text-micro text-ink-7">
-                    {p.sku && <span className="num">{p.sku}</span>}
-                    {p.sku && p.marca && ' · '}
-                    {p.marca}
-                  </div>
-                </span>
-                <span>
-                  {p.categoria ? (
-                    <span className="tag tag--mute">
-                      {CATEGORIA_LABELS[p.categoria as PecaCategoria] ?? p.categoria}
-                    </span>
-                  ) : (
-                    <span className="text-micro text-ink-7">—</span>
-                  )}
-                </span>
-                <span className="text-center">
-                  <span
-                    className={
-                      'num text-section font-bold ' +
-                      (p.estoque_baixo ? 'text-orange' : 'text-ink-12')
-                    }
-                  >
-                    {p.quantidade}
-                  </span>
-                  {p.quantidade_minima > 0 && (
-                    <span className="num text-meta text-ink-7 ml-1">
-                      /{p.quantidade_minima}
-                    </span>
-                  )}
-                </span>
-                <span className="num text-caption text-ink-9 text-right">
-                  {p.valor_compra ? fmtBR(Number(p.valor_compra)) : '—'}
-                </span>
-                <span className="num text-caption font-semibold text-ink-12 text-right">
-                  {p.valor_venda ? fmtBR(Number(p.valor_venda)) : '—'}
-                </span>
-                <span className="flex gap-1 justify-end">
-                  <StockAdjuster
-                    quantidade={p.quantidade}
-                    minima={p.quantidade_minima}
-                    baixo={p.estoque_baixo}
-                    busy={busyId === p.id}
-                    onDec={() => adjust(p, -1)}
-                    onInc={() => adjust(p, 1)}
-                    size="sm"
-                  />
-                  <button
-                    onClick={() => { setEditing(p); setShowForm(true) }}
-                    className="h-control-sm px-2 text-micro text-ink-7 rounded-mk-md hover:bg-surface-2 hover:text-ink-12 border border-transparent hover:border-line transition-colors"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => handleDelete(p)}
-                    disabled={busyId === p.id}
-                    aria-label="Apagar"
-                    className="h-control-sm w-7 text-ink-7 rounded-mk-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center disabled:opacity-50"
-                  >
-                    ×
-                  </button>
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Mobile < md: stacked cards (touch-friendly +/− buttons) */}
-          <div className="md:hidden flex flex-col gap-2.5">
-            {pecas.map((p) => (
-              <div
-                key={p.id}
-                className="bg-surface border border-line rounded-mk-lg p-3"
-              >
+        <DataTable<Peca>
+          columns={columns}
+          rows={pecas}
+          getRowKey={(p) => p.id}
+          renderCard={(p) => (
+              <div className="bg-surface border border-line rounded-mk-lg p-3">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex-1 min-w-0">
                     <div className="text-body font-semibold text-ink-12 truncate">
@@ -295,6 +329,7 @@ export default function EstoquePage() {
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={() => { setEditing(p); setShowForm(true) }}
                     className="text-micro text-ink-7 hover:text-ink-12 px-1"
                     aria-label="Editar"
@@ -332,6 +367,7 @@ export default function EstoquePage() {
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => handleDelete(p)}
                     disabled={busyId === p.id}
                     aria-label={`Apagar ${p.descricao}`}
@@ -341,11 +377,10 @@ export default function EstoquePage() {
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
-        </>
+          )}
+        />
       )}
-    </div>
+    </PageShell>
   )
 }
 
@@ -369,8 +404,8 @@ function PecaForm({
   const [quantidadeMinima, setQuantidadeMinima] = useState(
     String(editing?.quantidade_minima ?? 0),
   )
-  const [valorCompra, setValorCompra] = useState(editing?.valor_compra ?? '')
-  const [valorVenda, setValorVenda] = useState(editing?.valor_venda ?? '')
+  const [valorCompra, setValorCompra] = useState(formatMoneyInput(editing?.valor_compra))
+  const [valorVenda, setValorVenda] = useState(formatMoneyInput(editing?.valor_venda))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -389,8 +424,8 @@ function PecaForm({
         marca: marca.trim() || null,
         categoria: (categoria || null) as PecaCategoria | null,
         quantidade_minima: Number(quantidadeMinima) || 0,
-        valor_compra: valorCompra ? Number(valorCompra) : null,
-        valor_venda: valorVenda ? Number(valorVenda) : null,
+        valor_compra: valorCompra ? parseBRMoney(valorCompra) : null,
+        valor_venda: valorVenda ? parseBRMoney(valorVenda) : null,
       }
       if (isEdit && editing) {
         await atualizarPeca(editing.id, payload)
@@ -478,25 +513,15 @@ function PecaForm({
           />
         </FormField>
         <FormField label="Valor de compra (R$)">
-          <input
-            type="number"
-            min="0"
-            step="0.01"
+          <MoneyInput
             value={valorCompra ?? ''}
-            onChange={(e) => setValorCompra(e.target.value)}
-            placeholder="0,00"
-            className="input"
+            onChange={setValorCompra}
           />
         </FormField>
         <FormField label="Valor de venda (R$)">
-          <input
-            type="number"
-            min="0"
-            step="0.01"
+          <MoneyInput
             value={valorVenda ?? ''}
-            onChange={(e) => setValorVenda(e.target.value)}
-            placeholder="0,00"
-            className="input"
+            onChange={setValorVenda}
           />
         </FormField>
       </div>

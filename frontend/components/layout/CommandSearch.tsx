@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useOSList, useClientes } from '@/lib/cache'
 import { fmtPhone } from '@/components/primitives/Design'
+import { SkeletonPanelRows } from '@/components/primitives/Skeleton'
 
 const STATUS_LABEL: Record<string, string> = {
   rascunho: 'Rascunho',
@@ -121,7 +122,9 @@ export function CommandSearch() {
           className="absolute top-full mt-2 left-0 w-80 bg-surface border border-line rounded-mk-lg shadow-mk-lg overflow-hidden z-50"
         >
           {loading ? (
-            <div className="px-4 py-3 text-caption text-ink-7">Carregando…</div>
+            <div aria-busy="true" aria-label="Carregando resultados">
+              <SkeletonPanelRows rows={3} />
+            </div>
           ) : !hasResults ? (
             <div className="px-4 py-3 text-caption text-ink-7">
               Nenhum resultado para &ldquo;{query}&rdquo;

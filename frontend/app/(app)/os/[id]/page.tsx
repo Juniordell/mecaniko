@@ -33,8 +33,9 @@ import { LembreteList } from '@/components/os/LembreteList'
 import { CotacaoPanel } from '@/components/os/CotacaoPanel'
 import { MecanicoSelect } from '@/components/os/MecanicoSelect'
 import { SkeletonOSDetail } from '@/components/primitives/Skeleton'
-import { ActionPanel } from '@/components/primitives/Layout'
+import { ActionPanel, PageShell } from '@/components/primitives/Layout'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { FormAlert } from '@/components/primitives/Form'
 import { useToast } from '@/components/primitives/Toast'
 import { useConfirm } from '@/components/primitives/Confirm'
 import type { OrdemServico, ItemOS, PixResponse, LembreteResponse } from '@/lib/types'
@@ -74,6 +75,7 @@ export default function OSDetailPage() {
   const [pixOpen, setPixOpen] = useState(false)
   const [lembretes, setLembretes] = useState<LembreteResponse[]>([])
   const [veiculoHist, setVeiculoHist] = useState<VeiculoHistorico | null>(null)
+  const [veiculoHistError, setVeiculoHistError] = useState<string | null>(null)
   const [newItem, setNewItem] = useState({
     descricao: '',
     tipo: 'mao_obra' as 'mao_obra' | 'peca',
@@ -115,8 +117,13 @@ export default function OSDetailPage() {
   // still works). Filters the current OS out of `historico` so this
   // very OS doesn't show up in its own history list.
   useEffect(() => {
-    if (!os?.veiculo_placa) return
+    if (!os?.veiculo_placa) {
+      setVeiculoHist(null)
+      setVeiculoHistError(null)
+      return
+    }
     let cancelled = false
+    setVeiculoHistError(null)
     getVeiculoByPlaca(os.veiculo_placa)
       .then((v) => {
         if (cancelled || !v) return
@@ -125,7 +132,12 @@ export default function OSDetailPage() {
           historico: v.historico.filter((h) => h.id !== os.id),
         })
       })
-      .catch(() => { /* best-effort: vehicle history is non-critical */ })
+      .catch((err) => {
+        if (cancelled) return
+        setVeiculoHistError(
+          err instanceof Error ? err.message : 'Não foi possível carregar o histórico do veículo.',
+        )
+      })
     return () => { cancelled = true }
   }, [os?.id, os?.veiculo_placa])
 
@@ -222,7 +234,13 @@ export default function OSDetailPage() {
   if (loading) {
     return <SkeletonOSDetail />
   }
-  if (error) return <div className="p-8 text-sm text-red">Erro: {error}</div>
+  if (error) {
+    return (
+      <PageShell title="Ordem de serviço" subtitle="Não foi possível carregar">
+        <p className="text-caption text-red" role="alert" aria-live="polite">Erro: {error}</p>
+      </PageShell>
+    )
+  }
   if (!os) return null
 
   const editable = os.status === 'rascunho' || os.status === 'aprovada' || os.status === 'em_andamento'
@@ -234,10 +252,19 @@ export default function OSDetailPage() {
     .join(' ')
 
   return (
-    <div className="content pb-10">
-      {/* Breadcrumb */}
+    <PageShell
+      title={`OS ${os.numero}`}
+      subtitle={
+        vehicleLabel
+          ? `${vehicleLabel}${os.cliente_nome ? ` · ${os.cliente_nome}` : ''}`
+          : os.cliente_nome ?? 'Detalhe da ordem de serviço'
+      }
+      actions={<StatusBadge status={os.status} />}
+      className="pb-10"
+    >
       <div className="flex items-center gap-2 text-body mb-4">
         <button
+          type="button"
           onClick={() => router.back()}
           className="text-ink-7 hover:text-ink-12 transition-colors flex items-center gap-1.5"
         >
@@ -248,7 +275,6 @@ export default function OSDetailPage() {
         </button>
         <span className="text-line">/</span>
         <span className="font-mono font-semibold text-ink-12">{os.numero}</span>
-        <StatusBadge status={os.status} />
       </div>
 
       {/* Two-column operational workspace on desktop; single column on mobile */}
@@ -265,7 +291,7 @@ export default function OSDetailPage() {
                     <p className="font-semibold text-lead text-ink-12 leading-snug">{vehicleLabel}</p>
                   ) : null}
                   {os.veiculo_placa && (
-                    <p className="font-mono text-caption font-medium text-ink-7 mt-0.5st">
+                    <p className="font-mono text-caption font-medium text-ink-7 mt-0.5">
                       {os.veiculo_placa.replace(/(.{3})(.{4})/, '$1-$2')}
                     </p>
                   )}
@@ -339,6 +365,11 @@ export default function OSDetailPage() {
                 ))}
               </div>
             </Card>
+          )}
+          {veiculoHistError && (
+            <FormAlert tone="info">
+              Histórico do veículo indisponível agora. A OS continua carregada.
+            </FormAlert>
           )}
 
           {/* Financial summary */}
@@ -650,7 +681,7 @@ export default function OSDetailPage() {
       </div>
 
       <PixModal open={pixOpen} onClose={() => setPixOpen(false)} pix={pix} />
-    </div>
+    </PageShell>
   )
 }
 

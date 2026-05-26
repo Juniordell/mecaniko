@@ -8,6 +8,8 @@ import { SkeletonList } from '@/components/primitives/Skeleton'
 import { fmtBR, fmtDateBR } from '@/components/primitives/Design'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { DataTable, type Column } from '@/components/primitives/DataTable'
+import { PageShell } from '@/components/primitives/Layout'
+import { FormAlert } from '@/components/primitives/Form'
 import type { OrdemServico } from '@/lib/types'
 
 const fmtDate = (iso: string | null) => fmtDateBR(iso, 'medium')
@@ -113,19 +115,22 @@ export default function NotasPage() {
   ]
 
   return (
-    <div className="content">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Notas e recibos</h1>
-          <p className="page-sub">
+    <PageShell
+      title="Notas e recibos"
+      subtitle={
+        <>
             {pagas.length} {pagas.length === 1 ? 'OS paga' : 'OS pagas'}
             {pagas.length > 0 && ` · ${fmtBR(totalArrecadado)} arrecadado`}
             {comNfse > 0 && ` · ${comNfse} com NFS-e`}
-          </p>
-        </div>
-      </div>
+        </>
+      }
+    >
 
-      {finalError && <p className="text-body text-red mb-4" role="alert" aria-live="polite">Erro: {finalError}</p>}
+      {finalError && (
+        <FormAlert tone="error" className="mb-4">
+          Erro: {finalError}
+        </FormAlert>
+      )}
 
       {/* Fiscal setup callout — paid OS exist but none has an NFS-e number,
           which usually means the NFS-e provider isn't configured yet. */}
@@ -203,6 +208,6 @@ export default function NotasPage() {
           )}
         />
       )}
-    </div>
+    </PageShell>
   )
 }

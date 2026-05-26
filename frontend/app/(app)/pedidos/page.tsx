@@ -6,7 +6,9 @@ import { getAllPedidos, patchPedido, imprimirPedido } from '@/lib/api'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { LoadingDots } from '@/components/primitives/Spinner'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { PageShell } from '@/components/primitives/Layout'
 import { StatusDot, type DotTone } from '@/components/primitives/StatusDot'
+import { FormAlert } from '@/components/primitives/Form'
 import { useToast } from '@/components/primitives/Toast'
 import type { PedidoPeca } from '@/lib/types'
 
@@ -94,12 +96,10 @@ export default function PedidosPage() {
     .reduce((s, p) => s + Number(p.valor) * p.quantidade, 0)
 
   return (
-    <div className="content">
-      {/* Header */}
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Pedidos de peças</h1>
-          <p className="page-sub">
+    <PageShell
+      title="Pedidos de peças"
+      subtitle={
+        <>
             {pedidos.length} {pedidos.length === 1 ? 'pedido' : 'pedidos'}
             {tab === 'abertos' && totalAberto > 0 && ` · ${fmtBRL(totalAberto)} em aberto`}
             {loading && initialized && (
@@ -107,9 +107,10 @@ export default function PedidosPage() {
                 <LoadingDots />
               </span>
             )}
-          </p>
-        </div>
-      </div>
+        </>
+      }
+      maxWidth="max-w-6xl"
+    >
 
       {/* Tabs */}
       <div className="tabs">
@@ -129,7 +130,11 @@ export default function PedidosPage() {
         ))}
       </div>
 
-      {error && <p className="text-body text-red mb-4" role="alert" aria-live="polite">{error}</p>}
+      {error && (
+        <FormAlert tone="error" className="mb-4">
+          {error}
+        </FormAlert>
+      )}
 
       {!initialized && loading && <SkeletonList rows={5} cols={3} />}
 
@@ -249,6 +254,6 @@ export default function PedidosPage() {
           )
         })}
       </div>
-    </div>
+    </PageShell>
   )
 }

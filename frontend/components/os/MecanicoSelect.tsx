@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { getMecanicos, atribuirMecanico } from '@/lib/api'
+import { FormAlert } from '@/components/primitives/Form'
 import type { MecanicoResponse } from '@/lib/types'
 
 interface Props {
@@ -68,7 +69,7 @@ export function MecanicoSelect({ osId, mecanicoId, mecanicoNome, onAtribuir }: P
         </button>
       </div>
 
-      {error && <p className="text-xs text-red">{error}</p>}
+      {error && <FormAlert tone="error">{error}</FormAlert>}
 
       {open && (
         <div className="rounded-lg border border-line bg-surface overflow-hidden">

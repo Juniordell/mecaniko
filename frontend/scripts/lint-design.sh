@@ -13,17 +13,33 @@ cd "$(dirname "$0")/.."
 
 DIRS="app components hooks lib"
 EXIT=0
+SCAN_FILES=($(git ls-files -- $DIRS | grep -E '\.(tsx|ts)$'))
 
 # Files that are allowed to break the rules. Keep tight.
 # - landing/* has its own scoped palette in landing.css (var(--gunmetal) etc.)
 #   and is intentionally separate from the app design system.
 ALLOW='__tests__|node_modules|\.next|components/landing/'
 
+scan_pattern() {
+  local pattern="$1"
+  perl -e '
+    my $pattern = shift;
+    for my $file (@ARGV) {
+      open my $fh, "<", $file or next;
+      my $line = 0;
+      while (my $text = <$fh>) {
+        $line++;
+        print "$file:$line:$text" if $text =~ /$pattern/;
+      }
+    }
+  ' "$pattern" "${SCAN_FILES[@]}"
+}
+
 check() {
   local pattern="$1"
   local label="$2"
   local hits
-  hits=$(grep -rEn "$pattern" $DIRS --include="*.tsx" --include="*.ts" 2>/dev/null \
+  hits=$(scan_pattern "$pattern" \
     | grep -vE "$ALLOW" || true)
   if [ -n "$hits" ]; then
     echo ""
@@ -63,7 +79,7 @@ check_pending() {
   local pattern="$1"
   local label="$2"
   local hits
-  hits=$(grep -rEn "$pattern" $DIRS --include="*.tsx" --include="*.ts" 2>/dev/null \
+  hits=$(scan_pattern "$pattern" \
     | grep -vE "$ALLOW" \
     | grep -vF -f <(printf '%s\n' "$PENDING_FILES") || true)
   if [ -n "$hits" ]; then

@@ -13,6 +13,7 @@ import {
   mutateChatUnread,
 } from '@/lib/cache'
 import { Avatar, fmtPhone } from '@/components/primitives/Design'
+import { SkeletonChatThread } from '@/components/primitives/Skeleton'
 import { MessageBubble } from './MessageBubble'
 import { ComposeBox } from './ComposeBox'
 import { TemplatePicker } from './TemplatePicker'
@@ -67,11 +68,7 @@ export function Thread({ clienteId, onBack }: Props) {
   }
 
   if (isLoading || !thread) {
-    return (
-      <div className="flex-1 flex items-center justify-center text-ink-7">
-        Carregando…
-      </div>
-    )
+    return <SkeletonChatThread />
   }
 
   async function handleSend(body: string) {

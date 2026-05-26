@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useDashboard } from '@/lib/cache'
+import { SkeletonPanelRows } from '@/components/primitives/Skeleton'
 
 function urgencyClass(dias: number) {
   if (dias <= 7) return 'text-red'
@@ -69,7 +70,9 @@ export function NotificationBell() {
           </div>
 
           {loading ? (
-            <div className="px-4 py-4 text-caption text-ink-7">Carregando…</div>
+            <div aria-busy="true" aria-label="Carregando retornos">
+              <SkeletonPanelRows rows={3} />
+            </div>
           ) : deduped.length === 0 ? (
             <div className="px-4 py-5 text-center">
               <p className="text-caption text-ink-7">Nenhum retorno agendado</p>

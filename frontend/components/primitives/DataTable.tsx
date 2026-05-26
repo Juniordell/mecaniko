@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 
 export interface Column<Row> {
   /** Stable id, also used as React key for the cell. */
@@ -60,6 +60,12 @@ export function DataTable<Row>({
   const alignCls = (a?: Column<Row>['align']) =>
     a === 'right' ? 'text-right' : a === 'center' ? 'text-center' : ''
   const interactive = !!(getRowHref || onRowClick)
+  const handleKeyboardActivate = (event: KeyboardEvent, row: Row) => {
+    if (!onRowClick) return
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    onRowClick(row)
+  }
 
   const cells = (row: Row) =>
     columns.map((c) => (
@@ -108,6 +114,8 @@ export function DataTable<Row>({
               className="list__row"
               style={style}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
+              onKeyDown={onRowClick ? (event) => handleKeyboardActivate(event, row) : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
             >
               {cells(row)}
             </div>
@@ -125,6 +133,8 @@ export function DataTable<Row>({
             <div
               className="card card__body"
               onClick={onRowClick ? () => onRowClick(row) : undefined}
+              onKeyDown={onRowClick ? (event) => handleKeyboardActivate(event, row) : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
               style={{ cursor: interactive ? 'pointer' : undefined }}
             >
               <dl className="flex flex-col gap-1.5">

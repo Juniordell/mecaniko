@@ -124,9 +124,9 @@ export function MessageBubble({ m }: { m: ChatMessage }) {
               style={{
                 color:
                   m.status === 'read'
-                    ? '#7BB3FF'   // azul claro pra ler em fundo escuro outbound
+                    ? 'var(--chat-status-read)'
                     : failed
-                    ? '#FCA5A5'   // vermelho claro pra falha
+                    ? 'var(--chat-status-failed)'
                     : 'inherit',
               }}
               aria-label={`status: ${m.status ?? '?'}`}

@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation'
 import { criarOS, getVeiculoByPlaca, type VeiculoHistorico } from '@/lib/api'
 import { useToast } from '@/components/primitives/Toast'
 import { fmtDateBR } from '@/components/primitives/Design'
+import { PageShell } from '@/components/primitives/Layout'
+import { FieldGrid, FormAlert, SettingsSection } from '@/components/primitives/Form'
+import { FormField } from '@/components/primitives/FormField'
+import { Button } from '@/components/primitives/Button'
+import { PhoneInput, PlateInput } from '@/components/primitives/MaskedInputs'
 
 export default function NovaOSPage() {
   const router = useRouter()
@@ -68,14 +73,19 @@ export default function NovaOSPage() {
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((prev) => ({ ...prev, [k]: k === 'ano' ? Number(e.target.value) : e.target.value }))
+  const setValue = (k: keyof typeof form) => (value: string) =>
+    setForm((prev) => ({ ...prev, [k]: value }))
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
     try {
-      const { nome_cliente, descricao, cor, quilometragem, ...rest } = form
-      const body: Record<string, unknown> = { ...rest }
+      const { nome_cliente, descricao, cor, quilometragem, placa, ...rest } = form
+      const body: Record<string, unknown> = {
+        ...rest,
+        placa: placa.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+      }
       if (nome_cliente) body.nome_cliente = nome_cliente
       if (descricao) body.descricao = descricao
       if (cor.trim()) body.cor = cor.trim()
@@ -92,78 +102,79 @@ export default function NovaOSPage() {
     }
   }
 
-  const inputCls = 'h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full'
-
   return (
-    <div className="p-4 md:p-7 max-w-2xl">
-      <button
-        onClick={() => router.back()}
-        className="flex items-center gap-1.5 h-control-touch md:h-control px-2.5 text-xs text-ink-9 border border-line bg-surface rounded-md hover:border-ink-12 hover:text-ink-12 transition-colors mb-5"
-      >
-        <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-          <path d="M9 3l-4 4 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-        Voltar
-      </button>
-
-      <div className="mb-6">
-        <h1 className="text-h1 font-bold text-ink-12">Nova Ordem de Serviço</h1>
-        <p className="text-body text-ink-7 mt-1">Preencha os dados do cliente e do veículo. Você adiciona itens depois.</p>
-      </div>
-
+    <PageShell
+      title="Nova Ordem de Serviço"
+      subtitle="Preencha cliente, veículo e diagnóstico inicial. Os itens entram depois."
+      maxWidth="max-w-2xl"
+      actions={
+        <Button type="button" variant="ghost" size="sm" onClick={() => router.back()}>
+          Voltar
+        </Button>
+      }
+    >
       <form onSubmit={submit}>
-        <div className="bg-surface border border-line rounded-lg p-6 md:p-7 space-y-4">
+        <div className="card card__body space-y-6">
+          <SettingsSection
+            title="Cliente"
+            description="Use o WhatsApp que a oficina vai usar para orçamento, aprovação e cobrança."
+            className="mb-0"
+          >
+            <FieldGrid cols={2}>
+              <FormField label="Nome" optional>
+                <input
+                  className="input"
+                  placeholder="João da Silva"
+                  value={form.nome_cliente}
+                  onChange={set('nome_cliente')}
+                  autoComplete="name"
+                />
+              </FormField>
+              <FormField label="WhatsApp">
+                <PhoneInput
+                  value={form.telefone_cliente}
+                  onChange={setValue('telefone_cliente')}
+                  required
+                />
+              </FormField>
+            </FieldGrid>
+          </SettingsSection>
 
-          {/* Cliente */}
-          <div className="text-micro font-semibold text-ink-7 uppercase mb-1">Cliente</div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-ink-12">
-                Nome <span className="text-ink-7 font-normal">(opcional)</span>
-              </label>
-              <input className={inputCls} placeholder="João da Silva" value={form.nome_cliente} onChange={set('nome_cliente')} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-ink-12">WhatsApp</label>
-              <input
-                className={inputCls}
-                placeholder="+55 51 99999-9999"
-                value={form.telefone_cliente}
-                onChange={set('telefone_cliente')}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
+          <div className="divider" />
+
+          <SettingsSection
+            title="Veículo"
+            description="A placa busca histórico da oficina e preenche o que já for conhecido."
+            className="mb-0"
+          >
+            <FormField
+              label="Placa"
+              hint={
+                veiculoKnown
+                  ? undefined
+                  : placaLookupBusy
+                    ? 'Buscando histórico...'
+                    : 'Mercosul ou padrão antigo. Se a oficina já atendeu este veículo, marca e modelo aparecem automaticamente.'
+              }
+            >
+              <PlateInput
+                className="max-w-[220px] font-mono"
+                value={form.placa}
+                onChange={setValue('placa')}
                 required
               />
-            </div>
-          </div>
+            </FormField>
 
-          <hr className="border-line-soft" />
-
-          {/* Veículo */}
-          <div className="text-micro font-semibold text-ink-7 uppercase mb-1 mt-1">Veículo</div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Placa</label>
-            <input
-              className={`${inputCls} max-w-[220px] font-mono uppercase`}
-              placeholder="ABC-1234 ou ABC1D23"
-              value={form.placa}
-              onChange={set('placa')}
-              required
-              autoComplete="off"
-              autoCapitalize="characters"
-              aria-label="Placa do veículo"
-            />
-            {veiculoKnown ? (
+            {veiculoKnown && (
               <div
-                className="flex items-start gap-2 p-2.5 bg-green-soft border border-green-deep/15 rounded-md"
+                className="mb-4 flex items-start gap-2 rounded-md border border-green-deep/15 bg-green-soft p-2.5"
                 role="status"
                 aria-live="polite"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-green-deep mt-0.5 shrink-0">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0 text-green-deep" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <div className="text-micro text-green-deep leading-tight">
+                <div className="text-micro leading-tight text-green-deep">
                   <span className="font-semibold">Veículo conhecido:</span>{' '}
                   {veiculoKnown.marca} {veiculoKnown.modelo} {veiculoKnown.ano} ·{' '}
                   {veiculoKnown.total_visitas} {veiculoKnown.total_visitas === 1 ? 'OS' : 'OS'}
@@ -173,77 +184,88 @@ export default function NovaOSPage() {
                   . Dados do cliente preenchidos.
                 </div>
               </div>
-            ) : placaLookupBusy ? (
-              <span className="text-micro text-ink-7">Buscando histórico…</span>
-            ) : (
-              <span className="text-micro text-ink-7">Mercosul ou padrão antigo. Se a oficina já atendeu este veículo, marca/modelo aparecem automaticamente.</span>
             )}
-          </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-ink-12">Marca</label>
-              <input className={inputCls} placeholder="Fiat" value={form.marca} onChange={set('marca')} required />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-ink-12">Modelo</label>
-              <input className={inputCls} placeholder="Uno" value={form.modelo} onChange={set('modelo')} required />
-            </div>
-          </div>
+            <FieldGrid cols={2}>
+              <FormField label="Marca">
+                <input
+                  className="input"
+                  placeholder="Fiat"
+                  value={form.marca}
+                  onChange={set('marca')}
+                  required
+                />
+              </FormField>
+              <FormField label="Modelo">
+                <input
+                  className="input"
+                  placeholder="Uno"
+                  value={form.modelo}
+                  onChange={set('modelo')}
+                  required
+                />
+              </FormField>
+            </FieldGrid>
 
-          <div className="grid grid-cols-3 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-ink-12">Ano</label>
-              <select className={inputCls} value={form.ano} onChange={set('ano')}>
-                {Array.from({ length: 8 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-ink-12">Cor <span className="text-ink-7 font-normal">(opcional)</span></label>
-              <input className={inputCls} placeholder="Prata" value={form.cor} onChange={set('cor')} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-ink-12">Quilometragem <span className="text-ink-7 font-normal">(opcional)</span></label>
-              <input
-                className={inputCls}
-                type="number"
-                inputMode="numeric"
-                min="0"
-                placeholder="84500"
-                value={form.quilometragem}
-                onChange={set('quilometragem')}
+            <FieldGrid cols={3}>
+              <FormField label="Ano">
+                <select className="select" value={form.ano} onChange={set('ano')}>
+                  {Array.from({ length: 8 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Cor" optional>
+                <input
+                  className="input"
+                  placeholder="Prata"
+                  value={form.cor}
+                  onChange={set('cor')}
+                />
+              </FormField>
+              <FormField label="Quilometragem" optional>
+                <input
+                  className="input"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  placeholder="84500"
+                  value={form.quilometragem}
+                  onChange={set('quilometragem')}
+                />
+              </FormField>
+            </FieldGrid>
+          </SettingsSection>
+
+          <div className="divider" />
+
+          <SettingsSection
+            title="Diagnóstico inicial"
+            description="Registre o que o cliente relatou. A equipe detalha itens e valores na OS."
+            className="mb-0"
+          >
+            <FormField label="Descrição do relato" optional>
+              <textarea
+                className="textarea"
+                placeholder="Cliente relatou barulho ao frear pela manhã..."
+                value={form.descricao}
+                onChange={set('descricao')}
               />
-            </div>
-          </div>
+            </FormField>
+          </SettingsSection>
 
-          <hr className="border-line-soft" />
+          {error && <FormAlert tone="error">{error}</FormAlert>}
 
-          {/* Diagnóstico inicial */}
-          <div className="text-micro font-semibold text-ink-7 uppercase mb-1 mt-1">Diagnóstico inicial</div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold text-ink-12">Descrição do que o cliente relatou</label>
-            <textarea
-              className="px-3 py-2.5 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full resize-vertical min-h-[80px]"
-              placeholder="Cliente relatou barulho ao frear pela manhã…"
-              value={form.descricao}
-              onChange={set('descricao')}
-            />
-          </div>
-
-          {error && <p className="text-xs text-red">{error}</p>}
-
-          <div className="flex items-center gap-2 justify-end pt-2 border-t border-line-soft">
-            <button type="button" onClick={() => router.back()} className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors">
+          <div className="flex items-center justify-end gap-2 border-t border-line-soft pt-4">
+            <Button type="button" variant="ghost" onClick={() => router.back()}>
               Cancelar
-            </button>
-            <button type="submit" disabled={loading} className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50">
-              {loading ? 'Criando…' : 'Criar OS →'}
-            </button>
+            </Button>
+            <Button type="submit" variant="primary" loading={loading}>
+              {loading ? 'Criando...' : 'Criar OS'}
+            </Button>
           </div>
         </div>
       </form>
-    </div>
+    </PageShell>
   )
 }

@@ -7,6 +7,7 @@ import { LoadingDots } from '@/components/primitives/Spinner'
 import { Avatar, Icon, fmtBRshort, fmtPhone } from '@/components/primitives/Design'
 import { DataTable, type Column } from '@/components/primitives/DataTable'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
+import { PageShell } from '@/components/primitives/Layout'
 import { Modal } from '@/components/primitives/Modal'
 import { FormField } from '@/components/primitives/FormField'
 import { FormAlert } from '@/components/primitives/Form'
@@ -107,11 +108,10 @@ export default function ClientesPage() {
   ]
 
   return (
-    <div className="content">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Clientes</h1>
-          <p className="page-sub">
+    <PageShell
+      title="Clientes"
+      subtitle={
+        <>
             {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
             {tab === 'todos' && ltvTotal > 0 && ` · LTV total ${fmtBRshort(ltvTotal)}`}
             {loading && initialized && (
@@ -119,9 +119,10 @@ export default function ClientesPage() {
                 <LoadingDots />
               </span>
             )}
-          </p>
-        </div>
-        <div className="flex gap-2">
+        </>
+      }
+      actions={
+        <>
           <button
             type="button"
             onClick={() =>
@@ -146,8 +147,9 @@ export default function ClientesPage() {
           >
             {Icon.plus(12)} Novo cliente
           </button>
-        </div>
-      </div>
+        </>
+      }
+    >
 
       <div className="tabs">
         <button
@@ -193,9 +195,9 @@ export default function ClientesPage() {
         </div>
       )}
       {error && (
-        <p className="pt-4 text-caption text-red" role="alert" aria-live="polite">
+        <FormAlert tone="error" className="mt-4">
           Erro: {error}
-        </p>
+        </FormAlert>
       )}
 
       {initialized && !loading && !error && (
@@ -251,7 +253,7 @@ export default function ClientesPage() {
           }}
         />
       )}
-    </div>
+    </PageShell>
   )
 }
 

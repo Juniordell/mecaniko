@@ -6,8 +6,10 @@ import { useDashboard, useMe } from '@/lib/cache'
 import { SkeletonKpiGrid } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { Avatar, Icon, fmtBR, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
+import { PageShell } from '@/components/primitives/Layout'
 import { MetricCard } from '@/components/primitives/MetricCard'
 import { StatusDot, type DotTone } from '@/components/primitives/StatusDot'
+import { FormAlert } from '@/components/primitives/Form'
 import { listarAuditLog, type AuditLogEntry } from '@/lib/api'
 
 const fmtRelative = (iso: string | null): string => {
@@ -129,21 +131,15 @@ export default function DashboardPage() {
 
   if (loading)
     return (
-      <div className="content">
-        <div className="page-header">
-          <div>
-            <h1 className="page-title">Dashboard</h1>
-            <p className="page-sub">Carregando…</p>
-          </div>
-        </div>
+      <PageShell title="Dashboard" subtitle="Carregando...">
         <SkeletonKpiGrid />
-      </div>
+      </PageShell>
     )
   if (error)
     return (
-      <div className="p-6 text-caption text-red" role="alert" aria-live="polite">
-        Erro: {error}
-      </div>
+      <PageShell title="Dashboard" subtitle="Pulso da oficina">
+        <FormAlert tone="error">Erro: {error}</FormAlert>
+      </PageShell>
     )
   if (!data) return null
 
@@ -269,41 +265,33 @@ export default function DashboardPage() {
   const today = fmtDateBR(new Date(), 'long')
 
   return (
-    <div className="content">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Dashboard</h1>
-          <p className="page-sub">
-            Pulso da oficina · {today}
-          </p>
-        </div>
-      </div>
+    <PageShell title="Dashboard" subtitle={`Pulso da oficina · ${today}`}>
 
-      <section className="dash-brief" aria-label="Resumo operacional do mês">
-        <div>
-          <div className="dash-brief__eyebrow">Central da operação</div>
-          <h2 className="dash-brief__title">
-            O que precisa da sua atenção hoje, sem ruído.
-          </h2>
-          <p className="dash-brief__value">{fmtBR(mesAtual)}</p>
-          <div className="dash-brief__meta">
-            <span className="dash-brief__pill">{mesNome}</span>
-            <span className="dash-brief__pill">{osAtivas} OS ativas</span>
-            <span className="dash-brief__pill">{dedupedRetornos.length} retornos no radar</span>
-          </div>
+      <section className="ops-strip" aria-label="Prioridades da oficina">
+        <div className="ops-strip__summary">
+          <div className="ops-strip__eyebrow">Hoje na oficina</div>
+          <h2 className="ops-strip__title">Priorize o que bloqueia atendimento, peça e cobrança.</h2>
         </div>
-        <div className="dash-brief__grid">
-          <Link href="/os" className="dash-brief__tile">
-            <div className="dash-brief__tile-label">Abertas</div>
-            <div className="dash-brief__tile-value">{osAtivas}</div>
+        <div className="ops-strip__items">
+          <Link href="/os" className="ops-strip__item">
+            <span>Abertas</span>
+            <strong>{osAtivas}</strong>
+            <small>OS ativas</small>
           </Link>
-          <Link href="/caixa" className="dash-brief__tile">
-            <div className="dash-brief__tile-label">Ticket</div>
-            <div className="dash-brief__tile-value">{fmtBRshort(Number(data.ticket_medio))}</div>
+          <Link href="/os" className="ops-strip__item">
+            <span>Aguardando peça</span>
+            <strong>{data.os_aguardando}</strong>
+            <small>bloqueadas</small>
           </Link>
-          <Link href="/clientes" className="dash-brief__tile">
-            <div className="dash-brief__tile-label">Retorno</div>
-            <div className="dash-brief__tile-value">{parseFloat(data.taxa_retorno).toFixed(0)}%</div>
+          <Link href="/clientes" className="ops-strip__item">
+            <span>Retornos</span>
+            <strong>{dedupedRetornos.length}</strong>
+            <small>no radar</small>
+          </Link>
+          <Link href="/caixa" className="ops-strip__item">
+            <span>Receita</span>
+            <strong>{fmtBRshort(mesAtual)}</strong>
+            <small>{mesNome}</small>
           </Link>
         </div>
       </section>
@@ -534,7 +522,7 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 
@@ -578,7 +566,7 @@ function BarChart({ values, dates }: { values: number[]; dates: string[] }) {
             <div
               className={
                 'w-full rounded-t-md transition-all ' +
-                (isToday ? 'bg-gradient-to-b from-ink-12 to-ink-10' : 'bg-ink-3')
+                (isToday ? 'bg-ink-12 ring-1 ring-ink-12/15' : 'bg-ink-3')
               }
               style={{ height: Math.max(h, v > 0 ? 4 : 0) + '%' }}
             />
