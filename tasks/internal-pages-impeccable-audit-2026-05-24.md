@@ -86,7 +86,7 @@ Closed or materially improved:
 
 Still open:
 
-- P1.1: full Next build/type/browser verification is still not complete in the local environment; design lint, TSX syntax checks, `loadConfig`, and `next info` pass. Retried on 2026-05-25 with `NEXT_TELEMETRY_DISABLED=1 npm run build`; it still printed only `next build` and stalled for 30 seconds before being killed. Follow-up diagnosis found two startup blockers: `require('@sentry/nextjs')` hangs synchronously when no DSN is configured, and Next's local TS config loader hangs on `next.config.ts`. `instrumentation.ts` now skips Sentry imports unless `NEXT_PUBLIC_SENTRY_DSN` or `SENTRY_DSN` is present, and the config has moved to `next.config.mjs`, which makes `loadConfig` and `next info` deterministic again. A deeper dev trace shows the child process opens port 3000 and logs `Starting...`, then stalls while setting up request handlers; HTTP connects but receives no bytes. `tsc` crawls through Next declaration files without finishing in the local window, and `vitest --run` also stalls after Vite startup output. Runtime/browser QA remains blocked by local frontend tooling.
+- P1.1: full Next build/type/browser verification is still not complete in the local macOS environment, but the repo-level install and lint blockers have been fixed. `package-lock.json` is now in sync with `package.json`, so CI's `npm ci` frontend step can install cleanly. `global-error.tsx` no longer imports `@sentry/nextjs` eagerly when no public DSN exists. `scripts/lint-design.sh` no longer relies on recursive filesystem grep and instead scans tracked TS/TSX files from `git ls-files`. The remaining local blocker appears below the app layer: after the clean install, simple Node/Perl/rg/git-grep scans of small tracked TSX files can stall on this machine while `cat`/`wc` read the same files immediately. Runtime/browser QA should be completed on CI/Vercel or a clean local filesystem once `next build` returns diagnostics or succeeds.
 - Runtime/browser QA for the Agenda dense-schedule layout and DataTable assistive-technology behavior remains tied to P1.1. Static implementation and documentation work is complete.
 
 ## P1 Findings
@@ -300,6 +300,6 @@ Recommendation: finish migration to shared skeleton primitives.
 
 - Internal route inventory: 13 `page.tsx` routes under `frontend/app/(app)`.
 - Total audited route code: 7,245 lines across internal page files.
-- Design lint: `cd frontend && bash scripts/lint-design.sh` passed earlier in the branch; the latest local rerun still needs to be completed after the final Agenda/DataTable documentation patch.
+- Design lint: `cd frontend && bash scripts/lint-design.sh` passed earlier in the branch; the script has since been hardened to avoid recursive filesystem grep. The latest local rerun is blocked by the same machine-level tracked-file read stall affecting `next build`, `tsc`, and Vitest.
 - Source scan: no native confirm/prompt/alert usage found in audited app/components code.
 - Build/type check: attempted, but did not complete within the audit window.
