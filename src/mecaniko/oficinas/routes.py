@@ -199,16 +199,35 @@ async def patch_me(
 @router.post("/me/password", status_code=204)
 async def change_password(
     body: ChangePasswordRequest,
-    oficina: Oficina = Depends(get_current_oficina),
+    user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
+    # login() authenticates against usuarios.senha_hash first (post-015), so a
+    # password change MUST land on that same row — otherwise the new password
+    # silently never applies and the old one keeps working. The password is a
+    # per-user credential (not per-oficina), so resolve the usuarios row
+    # globally. Only genuinely legacy, oficina-only accounts (no usuarios row)
+    # fall back to the oficinas table.
+    users_repo = UsuariosRepository()
+    user_row = await users_repo.find_by_id_global(session, user.user_id)
+    if user_row is not None:
+        if not _pwd_ctx.verify(body.senha_atual, user_row.senha_hash):
+            raise HTTPException(status_code=400, detail="Senha atual incorreta")
+        await users_repo.update(
+            session,
+            user_row.id,
+            user_row.oficina_id,
+            senha_hash=_pwd_ctx.hash(body.nova_senha),
+        )
+        return
+
     repo = OficinasRepository()
-    row = await repo.find_by_id(session, oficina.id)
+    row = await repo.find_by_id(session, user.oficina_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Oficina not found")
     if not _pwd_ctx.verify(body.senha_atual, row.senha_hash):
         raise HTTPException(status_code=400, detail="Senha atual incorreta")
-    await repo.update(session, oficina.id, senha_hash=_pwd_ctx.hash(body.nova_senha))
+    await repo.update(session, user.oficina_id, senha_hash=_pwd_ctx.hash(body.nova_senha))
 
 
 _LOGO_MAX_BYTES = 1_000_000  # 1 MB
@@ -414,7 +433,8 @@ async def test_nfse(
             municipio_codigo_ibge=row.municipio_codigo_ibge,
         )
     except TypeError:
-        result = client.emitir(
+        result = await asyncio.to_thread(
+            client.emitir,
             os_numero="TEST-001",
             cnpj_prestador=row.cnpj,
             valor=Decimal("1.00"),
