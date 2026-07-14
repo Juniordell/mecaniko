@@ -63,6 +63,14 @@ def _render_body(template: str, variables: dict | None) -> str:
     return text
 
 
+# Sentinel "message SID" returned by the dev stub on a successful (logged)
+# send. Callers use a truthy return to mean "delivered to the provider", so
+# the stub must return something truthy — returning None here would make the
+# scheduler treat every dev send as a failure and retry forever, and make
+# chat sends report ok=False in dev.
+_STUB_SID = "logged-stub-sid"
+
+
 class LoggingWhatsAppClient:
     def send_template(
         self,
@@ -79,7 +87,7 @@ class LoggingWhatsAppClient:
             variables or {},
             status_callback or "-",
         )
-        return None
+        return _STUB_SID
 
     async def send_template_async(
         self,
