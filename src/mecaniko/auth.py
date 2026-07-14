@@ -21,10 +21,6 @@ from mecaniko.usuarios.membership_db import MembershipTable
 
 _security = HTTPBearer(auto_error=False)
 
-# Kept for backwards-compat with tests and seed that still reference the pilot key
-_PILOT_KEY = "pilot-secret-key"
-_PILOT_OFICINA_ID = UUID("00000000-0000-0000-0000-000000000001")
-
 
 class CurrentUser:
     """Auth context — the user making the request, plus their tenant."""
