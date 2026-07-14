@@ -19,7 +19,9 @@ UserRole = Literal["admin", "gerente", "mecanico", "recepcao"]
 class CriarUsuarioRequest(BaseModel):
     nome: str = Field(..., min_length=2, max_length=120)
     email: EmailStr
-    senha: str = Field(..., min_length=6, max_length=72)
+    # Min 8 everywhere — signup, admin-invite, and reset must agree, or the
+    # weakest path (an invited staff account) sets the floor for an attacker.
+    senha: str = Field(..., min_length=8, max_length=72)
     role: UserRole = "mecanico"
 
 
@@ -30,7 +32,7 @@ class AtualizarUsuarioRequest(BaseModel):
 
 
 class TrocarSenhaUsuarioRequest(BaseModel):
-    nova_senha: str = Field(..., min_length=6, max_length=72)
+    nova_senha: str = Field(..., min_length=8, max_length=72)
 
 
 class UsuarioResponse(BaseModel):
