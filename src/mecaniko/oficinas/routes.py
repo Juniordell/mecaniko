@@ -1,5 +1,6 @@
 """FastAPI router for Oficina auth endpoints."""
 
+import asyncio
 from decimal import Decimal
 from uuid import uuid4
 
@@ -398,8 +399,11 @@ async def test_nfse(
         )
 
     client = make_nfse_client(settings)
+    # emitir() is synchronous and polls with time.sleep — run it off the event
+    # loop so this admin test doesn't block the worker for other requests.
     try:
-        result = client.emitir(  # type: ignore[call-arg]
+        result = await asyncio.to_thread(
+            client.emitir,  # type: ignore[call-arg]
             os_numero="TEST-001",
             cnpj_prestador=row.cnpj,
             valor=Decimal("1.00"),
