@@ -38,6 +38,7 @@ from mecaniko.os.models import (
 )
 from mecaniko.os.pdf import build_orcamento_pdf, build_recibo_pdf
 from mecaniko.os.repository import LembreteRepository, OSRepository
+from mecaniko.rate_limit import limiter
 from mecaniko.os.service import CotacaoService, OSService
 from mecaniko.pix import build_pix_payload, build_pix_qr
 from mecaniko.storage import make_storage
@@ -123,7 +124,10 @@ async def listar_os(
     mecanico_names: dict = {}
     if mecanico_ids:
         result = await session.execute(
-            _select(MecanicoTable).where(MecanicoTable.id.in_(mecanico_ids))
+            _select(MecanicoTable).where(
+                MecanicoTable.id.in_(mecanico_ids),
+                MecanicoTable.oficina_id == oficina.id,
+            )
         )
         for m in result.scalars():
             mecanico_names[m.id] = m.nome
@@ -389,6 +393,7 @@ async def delete_foto(
 
 
 @router.post("/os/{os_id}/voz", status_code=202)
+@limiter.limit("20/minute")
 async def upload_voz(
     os_id: UUID,
     file: UploadFile,
@@ -884,7 +889,8 @@ async def atualizar_desconto(
     if row.status not in {s.value for s in EDITABLE_STATUSES}:
         raise HTTPException(status_code=409, detail="OS não pode ser editada neste status")
     updated = await repo.set_desconto(session, os_id, body.desconto)
-    assert updated is not None
+    if updated is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
     return {
         "desconto": str(updated.desconto),
         "total": str(updated.total),
@@ -1089,9 +1095,11 @@ async def cancelar_lembrete(
 
 
 @router.get("/os/{os_id}/cotacao")
+@limiter.limit("20/minute")
 async def get_cotacao(
     os_id: UUID,
     q: str,
+    request: Request,
     oficina: Oficina = Depends(get_current_oficina),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1213,7 +1221,10 @@ async def atribuir_mecanico(
     if req.mecanico_id is not None:
         mec_repo = MecanicoRepository()
         mec_row = await mec_repo.find_by_id(session, req.mecanico_id)
-        if mec_row is None:
+        # Scope to this oficina — find_by_id is tenant-agnostic, so without
+        # this check a user could reference (and confirm the existence of) a
+        # mechanic belonging to another oficina.
+        if mec_row is None or str(mec_row.oficina_id) != str(oficina.id):
             raise HTTPException(status_code=422, detail="Mecânico não encontrado nesta oficina")
 
     os_row.mecanico_id = req.mecanico_id

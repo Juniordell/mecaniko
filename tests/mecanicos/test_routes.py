@@ -335,6 +335,8 @@ class TestAtribuirMecanico:
             mock_os_repo_cls.return_value = mock_os_repo
 
             mock_mec_repo = AsyncMock()
+            # Mechanic must belong to the requesting oficina (tenant scope).
+            mock_mec_repo.find_by_id.return_value = _mecanico_row()
             mock_mec_repo_cls.return_value = mock_mec_repo
 
             resp = await client.patch(
@@ -455,6 +457,37 @@ class TestAtribuirMecanico:
             f"Expected 404 for wrong oficina, got {resp.status_code}: {resp.text}"
         )
         mock_os_repo.find_by_id.assert_called_once()
+
+    @pytest.mark.fast
+    async def test_fr04_mecanico_from_other_oficina_returns_422(self, client, mock_session):
+        """A mechanic belonging to another oficina must not be assignable — even
+        when the OS itself is owned by the caller. Guards the L-4 cross-tenant
+        mechanic-reference fix."""
+        os_row = _os_row()  # owned by _OFICINA_ID (the caller)
+        foreign_mec = _mecanico_row()
+        foreign_mec.oficina_id = _OTHER_OFICINA_ID
+
+        with (
+            patch("mecaniko.os.routes.OSRepository") as mock_os_repo_cls,
+            patch("mecaniko.os.routes.MecanicoRepository") as mock_mec_repo_cls,
+        ):
+            mock_os_repo = AsyncMock()
+            mock_os_repo.find_by_id.return_value = os_row
+            mock_os_repo_cls.return_value = mock_os_repo
+
+            mock_mec_repo = AsyncMock()
+            mock_mec_repo.find_by_id.return_value = foreign_mec
+            mock_mec_repo_cls.return_value = mock_mec_repo
+
+            resp = await client.patch(
+                f"/api/os/{_OS_ID}/mecanico",
+                json={"mecanico_id": str(_MECANICO_ID)},
+                headers={"Authorization": f"Bearer {_PILOT_KEY}"},
+            )
+
+        assert resp.status_code == 422, (
+            f"Expected 422 for foreign mechanic, got {resp.status_code}: {resp.text}"
+        )
 
     @pytest.mark.fast
     async def test_fr04_invalid_uuid_returns_422(self, client, mock_session):
