@@ -25,6 +25,7 @@ from mecaniko.agenda.routes import router as agenda_router
 from mecaniko.api.routes.health import router as health_router
 from mecaniko.api.routes.twilio_incoming import router as twilio_incoming_router
 from mecaniko.api.routes.twilio_webhook import router as twilio_webhook_router
+from mecaniko.api.max_body_size import MaxBodySizeMiddleware
 from mecaniko.api.security_headers import SecurityHeadersMiddleware
 from mecaniko.audit.routes import router as audit_router
 from mecaniko.auth_reset.routes import router as auth_reset_router
@@ -53,7 +54,7 @@ if _settings.sentry_dsn:
         dsn=_settings.sentry_dsn,
         integrations=[FastApiIntegration(), SqlalchemyIntegration()],
         traces_sample_rate=0.1,
-        environment="production",
+        environment=_settings.environment,
         send_default_pii=False,
     )
 
@@ -74,16 +75,24 @@ async def lifespan(app: FastAPI):
     logger.info("API shutting down")
 
 
+# Interactive docs enumerate every endpoint (incl. admin/audit) to anyone.
+# Keep them in dev/staging for convenience; close them in production.
+_docs_enabled = not _settings.is_production
 app = FastAPI(
     title="Mecaniko API",
     version="0.1.0",
     lifespan=lifespan,
+    docs_url="/docs" if _docs_enabled else None,
+    redoc_url="/redoc" if _docs_enabled else None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
 )
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
 app.add_middleware(SecurityHeadersMiddleware, is_production=_settings.is_production)
+# Reject oversized bodies before Starlette parses/spools them (DoS backstop).
+app.add_middleware(MaxBodySizeMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
