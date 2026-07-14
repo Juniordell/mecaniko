@@ -1,6 +1,15 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'textarea:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
 
 interface ModalProps {
   open: boolean
@@ -32,19 +41,61 @@ export function Modal({
   size = 'md',
 }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  // Keep the latest onClose without re-running the focus effect (which would
+  // re-steal focus) every time the parent re-renders a new callback identity.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
 
   useEffect(() => {
     if (!open) return
+    const dialog = ref.current
+    const previouslyFocused = document.activeElement as HTMLElement | null
+
+    const focusables = (): HTMLElement[] =>
+      dialog
+        ? Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+            (el) => el.offsetParent !== null,
+          )
+        : []
+
+    // Move focus into the dialog so keyboard/screen-reader users start inside.
+    ;(focusables()[0] ?? dialog)?.focus()
+
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        onCloseRef.current()
+        return
+      }
+      if (e.key !== 'Tab') return
+      // Trap Tab / Shift+Tab within the dialog.
+      const items = focusables()
+      if (items.length === 0) {
+        e.preventDefault()
+        dialog?.focus()
+        return
+      }
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (e.shiftKey && (active === first || active === dialog)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
+      }
     }
+
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
+      // Restore focus to whatever triggered the modal.
+      previouslyFocused?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
@@ -57,12 +108,14 @@ export function Modal({
         className={`modal ${sizeClass}`.trim()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
       >
         {title && (
           <div className="modal__head">
             <div className="flex-1 min-w-0">
-              <div className="modal__title">{title}</div>
+              <div className="modal__title" id={titleId}>{title}</div>
               {subtitle && <div className="modal__sub">{subtitle}</div>}
             </div>
             <button
