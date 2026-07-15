@@ -71,6 +71,10 @@ export function AprovacaoView({ token, data }: Props) {
             <img
               src={data.oficina_logo_url}
               alt={data.oficina_nome ?? 'Logo da oficina'}
+              // The approval URL carries the secret token in its path; if the
+              // logo is on a third-party host, the browser would leak that URL
+              // via the Referer header. Suppress it.
+              referrerPolicy="no-referrer"
               className="w-12 h-12 rounded-mk-md border border-line bg-surface object-contain"
             />
           )}
