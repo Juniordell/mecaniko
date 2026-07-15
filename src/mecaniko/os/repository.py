@@ -88,10 +88,14 @@ class OSRepository:
         row = result.scalar_one_or_none()
         if row is None:
             return None
-        if row.token_expira_em is not None and row.token_expira_em < datetime.now(
-            timezone.utc
-        ):
-            return None
+        expira = row.token_expira_em
+        if expira is not None:
+            # Postgres returns tz-aware datetimes; SQLite (dev/tests) returns
+            # naive. Normalize to UTC so the comparison never raises TypeError.
+            if expira.tzinfo is None:
+                expira = expira.replace(tzinfo=timezone.utc)
+            if expira < datetime.now(timezone.utc):
+                return None
         return row
 
     async def list_by_oficina(self, session: AsyncSession, oficina_id: UUID) -> list[OSTable]:
