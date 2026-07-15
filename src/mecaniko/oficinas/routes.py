@@ -8,7 +8,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mecaniko.auth import CurrentUser, Oficina, get_current_oficina, get_current_user
+from mecaniko.auth import (
+    CurrentUser,
+    Oficina,
+    get_current_oficina,
+    get_current_user,
+    hash_api_key,
+)
 from mecaniko.config import get_settings
 from mecaniko.nfse import make_nfse_client
 from mecaniko.oficinas.models import (
@@ -88,14 +94,16 @@ async def signup(
     if existing is not None:
         raise HTTPException(status_code=409, detail="Email already registered")
     senha_hash = _pwd_ctx.hash(body.senha)
+    # Issue the plaintext key to the client once; persist only its digest.
     api_key = str(uuid4())
+    api_key_hash = hash_api_key(api_key)
     row = await repo.create(
         session,
         id=uuid4(),
         nome=body.nome,
         email=body.email.lower(),
         senha_hash=senha_hash,
-        api_key=api_key,
+        api_key=api_key_hash,
     )
     # Mirror the oficina credentials into usuarios so the new account can
     # invite teammates without an extra step.
@@ -106,7 +114,7 @@ async def signup(
         nome=body.nome,
         email=body.email.lower(),
         senha_hash=senha_hash,
-        api_key=api_key,
+        api_key=api_key_hash,
         role="admin",
     )
     # Create the membership too so X-Oficina-Id resolution works from day 1.
@@ -116,7 +124,7 @@ async def signup(
         oficina_id=row.id,
         role="admin",
     )
-    return AuthResponse(api_key=row.api_key, oficina_id=row.id, nome=row.nome)
+    return AuthResponse(api_key=api_key, oficina_id=row.id, nome=row.nome)
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -151,14 +159,29 @@ async def login(
 
     if password_ok and candidate is not None:
         kind, obj = candidate
+        # Keys are stored hashed, so login can't hand back an existing key —
+        # it mints a fresh one, persists the digest, and returns the plaintext.
+        # This rotates the credential on every login (single active session
+        # per user: a login elsewhere invalidates the previous device).
+        old_hash = obj.api_key
+        new_key = str(uuid4())
+        new_hash = hash_api_key(new_key)
+        obj.api_key = new_hash
         if kind == "user":
             of_repo = OficinasRepository()
             of_row = await of_repo.find_by_id(session, obj.oficina_id)
+            # Signup mirrors the key onto the oficina row (a legacy fallback
+            # credential accepted by auth). Rotate it in lockstep — otherwise
+            # the pre-rotation key would still authenticate via that path.
+            if of_row is not None and of_row.api_key == old_hash:
+                of_row.api_key = new_hash
             nome = of_row.nome if of_row is not None else obj.nome
+            await session.commit()
             return AuthResponse(
-                api_key=obj.api_key, oficina_id=obj.oficina_id, nome=nome
+                api_key=new_key, oficina_id=obj.oficina_id, nome=nome
             )
-        return AuthResponse(api_key=obj.api_key, oficina_id=obj.id, nome=obj.nome)
+        await session.commit()
+        return AuthResponse(api_key=new_key, oficina_id=obj.id, nome=obj.nome)
 
     raise HTTPException(status_code=401, detail="Invalid credentials")
 

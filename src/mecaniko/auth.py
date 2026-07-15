@@ -7,6 +7,7 @@ the legacy api_key on the oficinas row directly. In that case the caller is
 treated as an admin user named after the oficina.
 """
 
+import hashlib
 from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException, Security, status
@@ -20,6 +21,20 @@ from mecaniko.usuarios.db import UsuariosTable
 from mecaniko.usuarios.membership_db import MembershipTable
 
 _security = HTTPBearer(auto_error=False)
+
+
+def hash_api_key(key: str) -> str:
+    """SHA-256 hex digest of an API key, as stored in the DB.
+
+    API keys are high-entropy random UUIDs (122 bits), so a fast hash is both
+    sufficient and necessary — a per-request bcrypt would be far too slow, and
+    the entropy makes brute-forcing the digest infeasible anyway. Storing only
+    the digest means a DB backup leak or read-only exposure yields no usable
+    credentials. Clients hold the plaintext key (issued once at login /
+    generation) and send it as the Bearer token; auth hashes the incoming
+    token and looks up by digest.
+    """
+    return hashlib.sha256(key.encode()).hexdigest()
 
 
 class CurrentUser:
@@ -86,11 +101,13 @@ async def get_current_oficina(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated",
         )
-    key = credentials.credentials
+    # The client sends the plaintext key; the DB stores only its SHA-256
+    # digest, so hash before every lookup.
+    key_hash = hash_api_key(credentials.credentials)
 
     user_row = (
         await session.execute(
-            select(UsuariosTable).where(UsuariosTable.api_key == key)
+            select(UsuariosTable).where(UsuariosTable.api_key == key_hash)
         )
     ).scalar_one_or_none()
 
@@ -154,7 +171,7 @@ async def get_current_oficina(
     # Legacy fallback: token belongs directly to an oficina row.
     of_row = (
         await session.execute(
-            select(OficinasTable).where(OficinasTable.api_key == key)
+            select(OficinasTable).where(OficinasTable.api_key == key_hash)
         )
     ).scalar_one_or_none()
     if of_row is None:

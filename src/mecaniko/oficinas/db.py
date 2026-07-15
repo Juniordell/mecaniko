@@ -13,7 +13,8 @@ class OficinasTable(Base):
     nome: Mapped[str] = mapped_column(String(100))
     email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
     senha_hash: Mapped[str] = mapped_column(String(200))
-    api_key: Mapped[str] = mapped_column(String(36), unique=True, index=True)
+    # Holds a SHA-256 hex digest (64 chars), not the raw key. See auth.hash_api_key.
+    api_key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     pix_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
     cnpj: Mapped[str | None] = mapped_column(String(20), nullable=True)
     nfse_provider: Mapped[str | None] = mapped_column(String(50), nullable=True)
