@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { CotacaoPanel } from '@/components/os/CotacaoPanel'
 import * as api from '@/lib/api'
+import { ToastProvider } from '@/components/primitives/Toast'
 
 vi.mock('@/lib/api', () => ({
   getCotacao: vi.fn(),
@@ -60,7 +61,7 @@ describe('CotacaoPanel', () => {
   })
 
   it('renders_search_input_and_button', () => {
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />)
+    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
 
     expect(screen.getByRole('heading', { name: /buscar peça/i })).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Ex: filtro de óleo')).toBeInTheDocument()
@@ -74,7 +75,7 @@ describe('CotacaoPanel', () => {
     })
     vi.mocked(api.getCotacao).mockReturnValue(searchPromise)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />)
+    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
 
     const input = screen.getByPlaceholderText('Ex: filtro de óleo')
     await userEvent.type(input, 'filtro oleo')
@@ -89,7 +90,7 @@ describe('CotacaoPanel', () => {
   it('renders_result_rows_after_search', async () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponseThreeResults)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />)
+    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
 
     const input = screen.getByPlaceholderText('Ex: filtro de óleo')
     await userEvent.type(input, 'filtro oleo')
@@ -103,7 +104,7 @@ describe('CotacaoPanel', () => {
   it('result_row_displays_supplier_part_and_price', async () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponse)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />)
+    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
 
     const input = screen.getByPlaceholderText('Ex: filtro de óleo')
     await userEvent.type(input, 'filtro oleo')
@@ -122,7 +123,7 @@ describe('CotacaoPanel', () => {
   it('adicionar_button_calls_onAdicionarItem', async () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponse)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />)
+    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
 
     const input = screen.getByPlaceholderText('Ex: filtro de óleo')
     await userEvent.type(input, 'filtro oleo')
@@ -147,7 +148,7 @@ describe('CotacaoPanel', () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponse)
     vi.mocked(api.pedirPeca).mockResolvedValue({ status: 'ok' })
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />)
+    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
 
     const input = screen.getByPlaceholderText('Ex: filtro de óleo')
     await userEvent.type(input, 'filtro oleo')
@@ -172,7 +173,7 @@ describe('CotacaoPanel', () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponse)
     vi.mocked(api.pedirPeca).mockResolvedValue({ status: 'ok' })
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />)
+    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
 
     const input = screen.getByPlaceholderText('Ex: filtro de óleo')
     await userEvent.type(input, 'filtro oleo')

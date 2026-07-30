@@ -4,6 +4,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import ConfiguracoesPage from '@/app/(app)/configuracoes/page'
 import { getMe, patchMe } from '@/lib/api'
 import { useRouter } from 'next/navigation'
+import type { ReactNode } from 'react'
+import { ToastProvider } from '@/components/primitives/Toast'
+import { ConfirmProvider } from '@/components/primitives/Confirm'
 
 vi.mock('@/lib/api', () => ({
   getMe: vi.fn(),
@@ -13,6 +16,12 @@ vi.mock('@/lib/api', () => ({
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn(),
 }))
+
+const Providers = ({ children }: { children: ReactNode }) => (
+  <ToastProvider>
+    <ConfirmProvider>{children}</ConfirmProvider>
+  </ToastProvider>
+)
 
 const mockMe = {
   nome: 'Tork Auto',
@@ -30,7 +39,7 @@ describe('ConfiguracoesPage', () => {
   it('prefills_form_with_getMe_data', async () => {
     vi.mocked(getMe).mockResolvedValue(mockMe)
 
-    render(<ConfiguracoesPage />)
+    render(<ConfiguracoesPage />, { wrapper: Providers })
 
     await waitFor(() => {
       expect(screen.getByLabelText(/nome/i)).toHaveValue('Tork Auto')
@@ -42,7 +51,7 @@ describe('ConfiguracoesPage', () => {
     vi.mocked(getMe).mockResolvedValue(mockMe)
     vi.mocked(patchMe).mockResolvedValue(mockMe)
 
-    render(<ConfiguracoesPage />)
+    render(<ConfiguracoesPage />, { wrapper: Providers })
 
     await waitFor(() => {
       expect(screen.getByLabelText(/nome/i)).toHaveValue('Tork Auto')
@@ -62,7 +71,7 @@ describe('ConfiguracoesPage', () => {
     vi.mocked(getMe).mockResolvedValue(mockMe)
     vi.mocked(patchMe).mockResolvedValue(mockMe)
 
-    render(<ConfiguracoesPage />)
+    render(<ConfiguracoesPage />, { wrapper: Providers })
 
     await waitFor(() => {
       expect(screen.getByLabelText(/nome/i)).toHaveValue('Tork Auto')
@@ -79,7 +88,7 @@ describe('ConfiguracoesPage', () => {
     vi.mocked(getMe).mockResolvedValue(mockMe)
     vi.mocked(patchMe).mockReturnValue(new Promise(() => {}))
 
-    render(<ConfiguracoesPage />)
+    render(<ConfiguracoesPage />, { wrapper: Providers })
 
     await waitFor(() => {
       expect(screen.getByLabelText(/nome/i)).toHaveValue('Tork Auto')
@@ -93,7 +102,7 @@ describe('ConfiguracoesPage', () => {
   it('renders_nome_pixkey_cnpj_inputs', async () => {
     vi.mocked(getMe).mockResolvedValue(mockMe)
 
-    render(<ConfiguracoesPage />)
+    render(<ConfiguracoesPage />, { wrapper: Providers })
 
     await waitFor(() => {
       expect(screen.getByLabelText(/nome/i)).toBeInTheDocument()
