@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useFocusTrap } from './useFocusTrap'
+import { Icon } from './Icon'
 
 interface ModalProps {
   open: boolean
@@ -32,6 +34,10 @@ export function Modal({
   size = 'md',
 }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  // 2026-07-30: the original Modal never actually trapped focus — Tab
+  // walked out into the page behind the dialog. Shared engine now.
+  useFocusTrap(ref, open)
 
   useEffect(() => {
     if (!open) return
@@ -54,15 +60,17 @@ export function Modal({
     <div className="modal-bg" onMouseDown={onClose}>
       <div
         ref={ref}
+        tabIndex={-1}
         className={`modal ${sizeClass}`.trim()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
         onMouseDown={(e) => e.stopPropagation()}
       >
         {title && (
           <div className="modal__head">
             <div className="flex-1 min-w-0">
-              <div className="modal__title">{title}</div>
+              <div className="modal__title" id={titleId}>{title}</div>
               {subtitle && <div className="modal__sub">{subtitle}</div>}
             </div>
             <button
@@ -71,10 +79,7 @@ export function Modal({
               className="icon-btn"
               aria-label="Fechar"
             >
-              <svg width="14" height="14" viewBox="0 0 12 12" fill="none">
-                <line x1="3" y1="3" x2="9" y2="9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                <line x1="9" y1="3" x2="3" y2="9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
+              <Icon name="x" size={14} />
             </button>
           </div>
         )}
