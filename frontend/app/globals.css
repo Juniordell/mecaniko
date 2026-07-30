@@ -1454,7 +1454,7 @@ button, a, [role="button"], input, select, textarea, label[for] {
   .mk-toast { width: 100%; max-width: 480px; }
 }
 .mk-toast--success { border-left-color: var(--green); }
-.mk-toast--error   { border-left-color: var(--red); }
+.mk-toast--danger  { border-left-color: var(--red); }
 .mk-toast--info    { border-left-color: var(--blue); }
 .mk-toast__icon {
   flex-shrink: 0;
@@ -1463,7 +1463,7 @@ button, a, [role="button"], input, select, textarea, label[for] {
   border-radius: 50%;
 }
 .mk-toast--success .mk-toast__icon { background: var(--green-soft); color: var(--green-deep); }
-.mk-toast--error   .mk-toast__icon { background: var(--red-soft); color: var(--red-deep); }
+.mk-toast--danger  .mk-toast__icon { background: var(--red-soft); color: var(--red-deep); }
 .mk-toast--info    .mk-toast__icon { background: var(--blue-soft); color: var(--blue-deep); }
 .mk-toast__body { flex: 1; min-width: 0; }
 .mk-toast__msg {

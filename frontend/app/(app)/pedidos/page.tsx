@@ -11,18 +11,7 @@ import { StatusDot, type DotTone } from '@/components/primitives/StatusDot'
 import { FormAlert } from '@/components/primitives/Form'
 import { useToast } from '@/components/primitives/Toast'
 import type { PedidoPeca } from '@/lib/types'
-
-const fmtBRL = (v: number | string) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v))
-
-const timeSince = (iso: string) => {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 60) return `${mins}min`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h`
-  return `${Math.floor(hours / 24)}d`
-}
+import { fmtBR, fmtDateBR } from '@/components/primitives/Design'
 
 // Pedido status → StatusDot tone + label. Replaces the old raw-hex
 // `dot:'#…'` + page-local badge classes (design rewrite Phase 3).
@@ -101,7 +90,7 @@ export default function PedidosPage() {
       subtitle={
         <>
             {pedidos.length} {pedidos.length === 1 ? 'pedido' : 'pedidos'}
-            {tab === 'abertos' && totalAberto > 0 && ` · ${fmtBRL(totalAberto)} em aberto`}
+            {tab === 'abertos' && totalAberto > 0 && ` · ${fmtBR(totalAberto)} em aberto`}
             {loading && initialized && (
               <span className="ml-2 inline-flex items-center text-ink-7">
                 <LoadingDots />
@@ -131,7 +120,7 @@ export default function PedidosPage() {
       </div>
 
       {error && (
-        <FormAlert tone="error" className="mb-4">
+        <FormAlert tone="danger" className="mb-4">
           {error}
         </FormAlert>
       )}
@@ -193,14 +182,14 @@ export default function PedidosPage() {
                 {p.part_number && (
                   <span className="font-mono text-ink-7">{p.part_number}</span>
                 )}
-                <span>{p.quantidade}× {fmtBRL(p.valor)}</span>
+                <span>{p.quantidade}× {fmtBR(p.valor)}</span>
                 <span className="ml-auto font-mono font-semibold text-ink-12">
-                  {fmtBRL(total)}
+                  {fmtBR(total)}
                 </span>
               </div>
 
               <div className="flex items-center gap-2 mt-3 pt-3 border-t border-line-soft flex-wrap">
-                <span className="text-micro text-ink-7 mr-auto">há {timeSince(p.criado_em)}</span>
+                <span className="text-micro text-ink-7 mr-auto">{fmtDateBR(p.criado_em, 'relative')}</span>
 
                 {p.status === 'aguardando_envio_manual' && p.wa_link && (
                   <a

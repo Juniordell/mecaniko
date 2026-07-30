@@ -127,7 +127,7 @@ export function LineItemEditor({
         </FormField>
       )}
 
-      {error && <FormAlert tone="error">{error}</FormAlert>}
+      {error && <FormAlert tone="danger">{error}</FormAlert>}
 
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="ghost" onClick={onCancel}>

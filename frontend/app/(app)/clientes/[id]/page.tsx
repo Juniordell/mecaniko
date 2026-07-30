@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { updateCliente, criarVeiculo } from '@/lib/api'
 import { useCliente, useOSList, mutateOSList } from '@/lib/cache'
 import { SkeletonProfileDetail } from '@/components/primitives/Skeleton'
-import { Avatar, fmtPhone, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
+import { Avatar, fmtPhone, fmtBRshort, fmtDateBR, osStatusLabel } from '@/components/primitives/Design'
 import { SettingsCard, FieldGrid, FormAlert } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
 import { PageShell } from '@/components/primitives/Layout'
@@ -60,7 +60,7 @@ export default function ClienteDetailPage() {
   if (error) {
     return (
       <PageShell title="Cliente" subtitle="Não foi possível carregar" maxWidth="max-w-2xl">
-        <FormAlert tone="error">Erro: {error}</FormAlert>
+        <FormAlert tone="danger">Erro: {error}</FormAlert>
       </PageShell>
     )
   }
@@ -228,15 +228,6 @@ function VeiculosCard({
 }
 
 function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
-  const STATUS_LABEL: Record<string, string> = {
-    rascunho: 'Rascunho',
-    aguardando_aprovacao: 'Aguardando',
-    aprovada: 'Aprovada',
-    em_andamento: 'Em andamento',
-    concluida: 'Concluída',
-    pago: 'Pago',
-    cancelada: 'Cancelada',
-  }
   const fmtDate = (iso: string) =>
     fmtDateBR(iso, 'short')
 
@@ -287,7 +278,7 @@ function VeiculoHistorico({ osList }: { osList: OrdemServico[] }) {
               {o.descricao_estruturada ?? <span className="italic text-ink-7">Sem descrição</span>}
             </p>
             <div className="flex items-center justify-between mt-1.5">
-              <span className="text-micro text-ink-7">{STATUS_LABEL[o.status] ?? o.status}</span>
+              <span className="text-micro text-ink-7">{osStatusLabel(o.status)}</span>
               <span className="font-mono text-caption font-semibold text-ink-12">
                 {fmtBRshort(Number(o.total))}
               </span>
@@ -395,7 +386,7 @@ function NewVeiculoForm({
           className="input"
         />
       </FormField>
-      {error && <FormAlert tone="error">{error}</FormAlert>}
+      {error && <FormAlert tone="danger">{error}</FormAlert>}
       <div className="flex gap-2 justify-end">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar

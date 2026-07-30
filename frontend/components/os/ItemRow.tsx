@@ -1,4 +1,5 @@
 import type { ItemOS } from '@/lib/types'
+import { fmtBR } from '@/components/primitives/Design'
 
 interface ItemRowProps {
   item: ItemOS
@@ -6,9 +7,6 @@ interface ItemRowProps {
   onDelete: (id: string) => void
   editable: boolean
 }
-
-const fmtBRL = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
 
 export function ItemRow({ item, onEdit, onDelete, editable }: ItemRowProps) {
   return (
@@ -33,11 +31,11 @@ export function ItemRow({ item, onEdit, onDelete, editable }: ItemRowProps) {
       </span>
 
       <span className="hidden sm:block text-micro text-ink-7 shrink-0 text-right">
-        {item.quantidade}× {fmtBRL(Number(item.valor_unitario))}
+        {item.quantidade}× {fmtBR(Number(item.valor_unitario))}
       </span>
 
       <span className="font-mono text-body font-semibold text-ink-12 shrink-0 min-w-[90px] text-right">
-        {fmtBRL(Number(item.valor_total))}
+        {fmtBR(Number(item.valor_total))}
       </span>
 
       {editable && (

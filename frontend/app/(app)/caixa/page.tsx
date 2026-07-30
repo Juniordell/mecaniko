@@ -5,7 +5,7 @@ import { criarDespesa, deletarDespesa } from '@/lib/api'
 import { useDashboard, useDespesas, mutateDespesas } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
-import { fmtBR, fmtBRshort, fmtDateBR, Icon } from '@/components/primitives/Design'
+import { fmtBR, fmtBRshort, fmtDateBR, Icon, parseBRMoney } from '@/components/primitives/Design'
 import { DataTable, type Column } from '@/components/primitives/DataTable'
 import { PageShell } from '@/components/primitives/Layout'
 import { MetricCard } from '@/components/primitives/MetricCard'
@@ -29,11 +29,6 @@ const CATEGORIA_LABELS: Record<DespesaCategoria, string> = {
 }
 
 const fmtDate = (iso: string) => fmtDateBR(iso, 'medium')
-
-const parseBRMoney = (value: string) => {
-  const normalized = value.replace(/\./g, '').replace(',', '.')
-  return Number(normalized)
-}
 
 export default function CaixaPage() {
   const { data: despesas = [], isLoading } = useDespesas(31)
@@ -156,7 +151,7 @@ export default function CaixaPage() {
       </div>
 
       {error && (
-        <FormAlert tone="error" className="mb-4">
+        <FormAlert tone="danger" className="mb-4">
           Erro: {error}
         </FormAlert>
       )}
@@ -284,7 +279,7 @@ function NewDespesaForm({
           </select>
         </FormField>
       </FieldGrid>
-      {error && <FormAlert tone="error">{error}</FormAlert>}
+      {error && <FormAlert tone="danger">{error}</FormAlert>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar

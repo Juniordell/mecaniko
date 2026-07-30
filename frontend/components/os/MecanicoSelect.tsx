@@ -69,7 +69,7 @@ export function MecanicoSelect({ osId, mecanicoId, mecanicoNome, onAtribuir }: P
         </button>
       </div>
 
-      {error && <FormAlert tone="error">{error}</FormAlert>}
+      {error && <FormAlert tone="danger">{error}</FormAlert>}
 
       {open && (
         <div className="rounded-lg border border-line bg-surface overflow-hidden">

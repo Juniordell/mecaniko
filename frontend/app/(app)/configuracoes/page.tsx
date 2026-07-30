@@ -164,7 +164,7 @@ function LogoBlock({
         </div>
       </div>
 
-      {err && <FormAlert tone="error" className="mt-2">{err}</FormAlert>}
+      {err && <FormAlert tone="danger" className="mt-2">{err}</FormAlert>}
     </div>
   )
 }
@@ -483,7 +483,7 @@ function IntegracoesTab({ me, onGoToFiscal }: { me: OficinaMeResponse; onGoToFis
           Conecte serviços externos para automatizar mensagens, notas fiscais e pagamentos.
         </p>
       </div>
-      {loadError && <FormAlert tone="error">{loadError}</FormAlert>}
+      {loadError && <FormAlert tone="danger">{loadError}</FormAlert>}
 
       <div className="space-y-3">
         {/* WhatsApp */}

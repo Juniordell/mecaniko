@@ -127,7 +127,7 @@ export default function NotasPage() {
     >
 
       {finalError && (
-        <FormAlert tone="error" className="mb-4">
+        <FormAlert tone="danger" className="mb-4">
           Erro: {finalError}
         </FormAlert>
       )}

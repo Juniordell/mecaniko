@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Button } from './Button'
+import type { Tone } from './tone'
 
 /* ---------------------------------------------------------------------------
  * FieldGrid — responsive form grid (pairs with FormField children)
@@ -104,10 +105,10 @@ export function SettingsCard({
 /* ---------------------------------------------------------------------------
  * FormAlert — the missing role="alert" banner
  * ------------------------------------------------------------------------- */
-type AlertTone = 'error' | 'info' | 'success'
+type AlertTone = Extract<Tone, 'danger' | 'info' | 'success'>
 
 const ALERT_TAG: Record<AlertTone, string> = {
-  error: 'tag--red',
+  danger: 'tag--red',
   info: 'tag--blue',
   success: 'tag--green',
 }
@@ -124,7 +125,7 @@ interface FormAlertProps {
  * on /login and /cadastro (no role, not announced).
  */
 export function FormAlert({
-  tone = 'error',
+  tone = 'danger',
   children,
   className = '',
 }: FormAlertProps) {
@@ -225,7 +226,7 @@ export function AuthForm({
       {subtitle && <p className="auth__sub">{subtitle}</p>}
       <form className="space-y-3.5" aria-labelledby={headingId} {...formProps}>
         {children}
-        {error && <FormAlert tone="error">{error}</FormAlert>}
+        {error && <FormAlert tone="danger">{error}</FormAlert>}
         <Button
           type="submit"
           variant="primary"

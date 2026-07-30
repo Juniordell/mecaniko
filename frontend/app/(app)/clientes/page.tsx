@@ -195,7 +195,7 @@ export default function ClientesPage() {
         </div>
       )}
       {error && (
-        <FormAlert tone="error" className="mt-4">
+        <FormAlert tone="danger" className="mt-4">
           Erro: {error}
         </FormAlert>
       )}
@@ -330,7 +330,7 @@ function NewClienteModal({
             className="input"
           />
         </FormField>
-        {error && <FormAlert tone="error">{error}</FormAlert>}
+        {error && <FormAlert tone="danger">{error}</FormAlert>}
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar

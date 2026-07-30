@@ -10,12 +10,13 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import type { Tone } from './tone'
 
-type ToastKind = 'success' | 'error' | 'info'
+type ToastTone = Extract<Tone, 'success' | 'danger' | 'info'>
 
 interface ToastItem {
   id: number
-  kind: ToastKind
+  tone: ToastTone
   message: string
   /** Optional descriptive line shown below the message. */
   detail?: string
@@ -26,7 +27,7 @@ interface ToastItem {
 interface ToastApi {
   show: (msg: string, opts?: Omit<Partial<ToastItem>, 'id' | 'message'>) => void
   success: (msg: string, detail?: string) => void
-  error: (msg: string, detail?: string) => void
+  danger: (msg: string, detail?: string) => void
   info: (msg: string, detail?: string) => void
   dismiss: (id: number) => void
 }
@@ -61,7 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const item: ToastItem = {
         id,
         message,
-        kind: opts?.kind ?? 'success',
+        tone: opts?.tone ?? 'success',
         detail: opts?.detail,
         duration: opts?.duration ?? 3500,
       }
@@ -85,9 +86,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const api = useMemo<ToastApi>(
     () => ({
       show,
-      success: (msg, detail) => show(msg, { kind: 'success', detail }),
-      error: (msg, detail) => show(msg, { kind: 'error', detail, duration: 6000 }),
-      info: (msg, detail) => show(msg, { kind: 'info', detail }),
+      success: (msg, detail) => show(msg, { tone: 'success', detail }),
+      danger: (msg, detail) => show(msg, { tone: 'danger', detail, duration: 6000 }),
+      info: (msg, detail) => show(msg, { tone: 'info', detail }),
       dismiss,
     }),
     [show, dismiss],
@@ -129,13 +130,13 @@ function ToastViewport({
   )
 }
 
-const ICONS: Record<ToastKind, ReactNode> = {
+const ICONS: Record<ToastTone, ReactNode> = {
   success: (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <path d="M5 13l4 4L19 7" />
     </svg>
   ),
-  error: (
+  danger: (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="9" />
       <path d="M12 8v5M12 16.5h.01" />
@@ -151,9 +152,9 @@ const ICONS: Record<ToastKind, ReactNode> = {
 
 function ToastBubble({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }) {
   return (
-    <div className={`mk-toast mk-toast--${item.kind}`} role="status">
+    <div className={`mk-toast mk-toast--${item.tone}`} role="status">
       <span className="mk-toast__icon" aria-hidden>
-        {ICONS[item.kind]}
+        {ICONS[item.tone]}
       </span>
       <div className="mk-toast__body">
         <div className="mk-toast__msg">{item.message}</div>

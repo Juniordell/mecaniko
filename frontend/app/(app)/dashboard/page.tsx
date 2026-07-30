@@ -138,7 +138,7 @@ export default function DashboardPage() {
   if (error)
     return (
       <PageShell title="Dashboard" subtitle="Pulso da oficina">
-        <FormAlert tone="error">Erro: {error}</FormAlert>
+        <FormAlert tone="danger">Erro: {error}</FormAlert>
       </PageShell>
     )
   if (!data) return null

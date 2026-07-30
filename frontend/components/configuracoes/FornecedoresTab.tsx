@@ -96,7 +96,7 @@ export function FornecedoresTab() {
         )}
       </div>
 
-      {error && <FormAlert tone="error">{error}</FormAlert>}
+      {error && <FormAlert tone="danger">{error}</FormAlert>}
 
       {showForm && (
         <form onSubmit={add} className="bg-surface-2 border border-line rounded-lg p-4 space-y-3">

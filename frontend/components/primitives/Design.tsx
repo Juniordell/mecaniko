@@ -41,6 +41,12 @@ export const fmtBRshort = (n: number | string | null | undefined): string => {
   return 'R$ ' + raw.toLocaleString('pt-BR')
 }
 
+/** Parse pt-BR money text ("1.234,56") into a number (1234.56). */
+export const parseBRMoney = (value: string): number => {
+  const normalized = value.replace(/\./g, '').replace(',', '.')
+  return Number(normalized)
+}
+
 type DateInput = string | number | Date | null | undefined
 type DateMode = 'short' | 'medium' | 'long' | 'monthYear' | 'time' | 'datetime' | 'relative'
 
@@ -149,6 +155,10 @@ export const StatusBadge = ({ status }: { status: OSStatus | string }) => {
   const [cls, label] = STATUS_BADGE_MAP[status] ?? STATUS_BADGE_MAP.rascunho
   return <span className={`badge ${cls}`}>{label}</span>
 }
+
+/** Canonical pt-BR label for an OS status (single source of truth). */
+export const osStatusLabel = (status: OSStatus | string): string =>
+  (STATUS_BADGE_MAP[status] ?? STATUS_BADGE_MAP.rascunho)[1]
 
 interface SparklineProps {
   values: number[]

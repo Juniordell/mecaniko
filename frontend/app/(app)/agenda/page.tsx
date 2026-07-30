@@ -17,16 +17,8 @@ import { PageShell } from '@/components/primitives/Layout'
 import { PlateInput } from '@/components/primitives/MaskedInputs'
 import { LoadingDots } from '@/components/primitives/Spinner'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
-import { ScheduleGrid } from '@/components/agenda/ScheduleGrid'
+import { ScheduleGrid, AGENDAMENTO_STATUS_LABEL } from '@/components/agenda/ScheduleGrid'
 import type { Agendamento, AgendamentoStatus } from '@/lib/types'
-
-const STATUS_LABEL: Record<AgendamentoStatus, string> = {
-  agendado: 'Agendado',
-  confirmado: 'Confirmado',
-  concluido: 'Concluído',
-  cancelado: 'Cancelado',
-  faltou: 'Faltou',
-}
 
 function startOfWeek(d: Date): Date {
   // Brazilian convention: week starts Sunday, but we render Monday-Saturday
@@ -168,7 +160,7 @@ export default function AgendaPage() {
     >
 
       {error && (
-        <FormAlert tone="error" className="mb-4">
+        <FormAlert tone="danger" className="mb-4">
           Erro: {error}
         </FormAlert>
       )}
@@ -423,14 +415,14 @@ function AgendamentoModal({
               value={status}
               onChange={(e) => setStatus(e.target.value as AgendamentoStatus)}
             >
-              {Object.entries(STATUS_LABEL).map(([k, l]) => (
+              {Object.entries(AGENDAMENTO_STATUS_LABEL).map(([k, l]) => (
                 <option key={k} value={k}>{l}</option>
               ))}
             </select>
           </FormField>
         )}
 
-        {error && <FormAlert tone="error">{error}</FormAlert>}
+        {error && <FormAlert tone="danger">{error}</FormAlert>}
       </form>
     </Modal>
   )

@@ -10,7 +10,7 @@ import {
 import { useEstoque, mutateEstoque } from '@/lib/cache'
 import { SkeletonList } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
-import { fmtBR, Icon } from '@/components/primitives/Design'
+import { fmtBR, Icon, parseBRMoney } from '@/components/primitives/Design'
 import { PageShell, Toolbar } from '@/components/primitives/Layout'
 import { DataTable, type Column } from '@/components/primitives/DataTable'
 import { FieldGrid, FormAlert } from '@/components/primitives/Form'
@@ -32,11 +32,6 @@ const CATEGORIA_LABELS: Record<PecaCategoria, string> = {
   arrefecimento: 'Arrefecimento',
   rodas: 'Rodas',
   outros: 'Outros',
-}
-
-const parseBRMoney = (value: string) => {
-  const normalized = value.replace(/\./g, '').replace(',', '.')
-  return Number(normalized)
 }
 
 const formatMoneyInput = (value: string | null | undefined) => {
@@ -257,7 +252,7 @@ export default function EstoquePage() {
       </Toolbar>
 
       {error && (
-        <FormAlert tone="error" className="mb-4">
+        <FormAlert tone="danger" className="mb-4">
           Erro: {error}
         </FormAlert>
       )}
@@ -526,7 +521,7 @@ function PecaForm({
         </FormField>
       </div>
 
-      {error && <FormAlert tone="error">{error}</FormAlert>}
+      {error && <FormAlert tone="danger">{error}</FormAlert>}
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>

@@ -3,7 +3,7 @@
 import { fmtDateBR } from '@/components/primitives/Design'
 import type { Agendamento, AgendamentoStatus } from '@/lib/types'
 
-const STATUS_LABEL: Record<AgendamentoStatus, string> = {
+export const AGENDAMENTO_STATUS_LABEL: Record<AgendamentoStatus, string> = {
   agendado: 'Agendado',
   confirmado: 'Confirmado',
   concluido: 'Concluído',
@@ -287,7 +287,7 @@ function AppointmentBlock({
   const cancelled = appointment.status === 'cancelado'
   const left = laneCount > 1 ? `calc(${(lane / laneCount) * 100}% + 4px)` : 4
   const right = laneCount > 1 ? `calc(${((laneCount - lane - 1) / laneCount) * 100}% + 4px)` : 4
-  const statusLabel = STATUS_LABEL[appointment.status as AgendamentoStatus] ?? appointment.status
+  const statusLabel = AGENDAMENTO_STATUS_LABEL[appointment.status as AgendamentoStatus] ?? appointment.status
   return (
     <button
       type="button"

@@ -2,16 +2,9 @@
 
 import type { ReactNode } from 'react'
 import type { OSStatus } from '@/lib/types'
+import type { Tone } from './tone'
 
-export type DotTone =
-  | 'neutral'
-  | 'info'
-  | 'success'
-  | 'warn'
-  | 'danger'
-  | 'progress'
-  | 'violet'
-  | 'orange'
+export type DotTone = Tone | 'progress' | 'violet' | 'orange'
 
 interface StatusDotProps {
   tone: DotTone

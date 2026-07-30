@@ -5,14 +5,12 @@ import type { AprovacaoView as AprovacaoData } from '@/lib/types'
 import { submitAprovacao } from '@/lib/api'
 import { FormField } from '@/components/primitives/FormField'
 import { FormAlert } from '@/components/primitives/Form'
+import { fmtBR } from '@/components/primitives/Design'
 
 interface Props {
   token: string
   data: AprovacaoData
 }
-
-const fmtBRL = (v: number | string) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v))
 
 export function AprovacaoView({ token, data }: Props) {
   const [selected, setSelected] = useState<Set<string>>(
@@ -54,7 +52,7 @@ export function AprovacaoView({ token, data }: Props) {
         <div className="text-6xl">✅</div>
         <p className="text-h1 font-bold text-ink-12">Orçamento aprovado!</p>
         <p className="text-ink-7 text-lead">
-          Total aprovado: <span className="font-semibold text-ink-9">{fmtBRL(total)}</span>
+          Total aprovado: <span className="font-semibold text-ink-9">{fmtBR(total)}</span>
         </p>
         <p className="text-caption text-ink-7 pt-2">Sua assinatura digital foi registrada.</p>
       </div>
@@ -135,20 +133,20 @@ export function AprovacaoView({ token, data }: Props) {
                   </p>
                 </div>
                 <span className="text-body font-semibold text-ink-9 flex-shrink-0">
-                  {fmtBRL(item.valor_total)}
+                  {fmtBR(item.valor_total)}
                 </span>
               </label>
             ))}
           </div>
           <div className="px-5 py-4 bg-bg flex items-center justify-between">
             <span className="text-body font-medium text-ink-7">Total selecionado</span>
-            <span className="text-h3 font-bold text-ink-12">{fmtBRL(total)}</span>
+            <span className="text-h3 font-bold text-ink-12">{fmtBR(total)}</span>
           </div>
         </div>
       ) : (
         <div className="bg-surface rounded-mk-lg shadow-mk-sm border border-line-soft p-5 flex items-center justify-between">
           <span className="text-body text-ink-7">Total do orçamento</span>
-          <span className="text-h3 font-bold text-ink-12">{fmtBRL(data.total)}</span>
+          <span className="text-h3 font-bold text-ink-12">{fmtBR(data.total)}</span>
         </div>
       )}
 
@@ -167,7 +165,7 @@ export function AprovacaoView({ token, data }: Props) {
           />
         </FormField>
 
-        {status === 'error' && <FormAlert tone="error">{errorMsg}</FormAlert>}
+        {status === 'error' && <FormAlert tone="danger">{errorMsg}</FormAlert>}
 
         <button
           onClick={submit}

@@ -8,6 +8,7 @@ import {
   getIntegrationsStatus,
   type PedirPecaResponse,
 } from '@/lib/api'
+import { fmtBR } from '@/components/primitives/Design'
 import { Spinner } from '@/components/primitives/Spinner'
 import { useToast } from '@/components/primitives/Toast'
 import type { CotacaoResult, Fornecedor } from '@/lib/types'
@@ -21,9 +22,6 @@ interface Props {
     valor_unitario: string
   }) => void
 }
-
-const fmtBRL = (v: number | string) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v))
 
 export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
   const toast = useToast()
@@ -150,7 +148,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
                     <p className="text-ink-7 text-caption">{result.supplier_name}</p>
                   </div>
                   <p className="font-mono font-semibold text-ink-12 shrink-0">
-                    {fmtBRL(result.price)}
+                    {fmtBR(result.price)}
                   </p>
                 </div>
 
@@ -286,7 +284,7 @@ function PedirModal({
       >
         <div>
           <h2 className="text-lead font-semibold text-ink-12">Pedir peça</h2>
-          <p className="text-caption text-ink-7 mt-0.5">{target.supplier_name} · {fmtBRL(target.price)}</p>
+          <p className="text-caption text-ink-7 mt-0.5">{target.supplier_name} · {fmtBR(target.price)}</p>
         </div>
 
         <div className="bg-surface-2 rounded-mk-lg p-3 text-body text-ink-9">

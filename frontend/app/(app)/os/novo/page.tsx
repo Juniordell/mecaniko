@@ -254,7 +254,7 @@ export default function NovaOSPage() {
             </FormField>
           </SettingsSection>
 
-          {error && <FormAlert tone="error">{error}</FormAlert>}
+          {error && <FormAlert tone="danger">{error}</FormAlert>}
 
           <div className="flex items-center justify-end gap-2 border-t border-line-soft pt-4">
             <Button type="button" variant="ghost" onClick={() => router.back()}>

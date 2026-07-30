@@ -23,7 +23,7 @@ import {
   type VeiculoHistorico,
 } from '@/lib/api'
 import { mutateOSList, mutateDashboard } from '@/lib/cache'
-import { StatusBadge, fmtDateBR } from '@/components/primitives/Design'
+import { StatusBadge, fmtBR, fmtDateBR } from '@/components/primitives/Design'
 import { FotoUpload } from '@/components/os/FotoUpload'
 import { VozUpload } from '@/components/os/VozUpload'
 import { ItemRow } from '@/components/os/ItemRow'
@@ -39,9 +39,6 @@ import { FormAlert } from '@/components/primitives/Form'
 import { useToast } from '@/components/primitives/Toast'
 import { useConfirm } from '@/components/primitives/Confirm'
 import type { OrdemServico, ItemOS, PixResponse, LembreteResponse } from '@/lib/types'
-
-const fmtBRL = (v: number | string) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v))
 
 /* Local layout helpers. Now composed from the design-system `.card`
    class (tokenized radius + shadow) instead of the old bespoke fork. */
@@ -358,7 +355,7 @@ export default function OSDetailPage() {
                         {fmtDateBR(h.criado_em, 'short')}
                       </span>
                       <span className="num text-caption font-semibold text-ink-12">
-                        {fmtBRL(Number(h.total))}
+                        {fmtBR(Number(h.total))}
                       </span>
                     </div>
                   </Link>
@@ -375,9 +372,9 @@ export default function OSDetailPage() {
           {/* Financial summary */}
           <div className="grid grid-cols-3 gap-3">
             {[
-              { label: 'Peças', value: fmtBRL(totalPecas) },
-              { label: 'Mão de obra', value: fmtBRL(totalMaoObra) },
-              { label: 'Total', value: fmtBRL(Number(os.total)), bold: true },
+              { label: 'Peças', value: fmtBR(totalPecas) },
+              { label: 'Mão de obra', value: fmtBR(totalMaoObra) },
+              { label: 'Total', value: fmtBR(Number(os.total)), bold: true },
             ].map(({ label, value, bold }) => (
               <div key={label} className="bg-surface border border-line rounded-mk-lg p-3.5 text-center">
                 <p className="text-meta font-semibold text-ink-7 uppercase mb-1.5">{label}</p>
@@ -399,7 +396,7 @@ export default function OSDetailPage() {
           {!editable && Number(os.desconto) > 0 && (
             <div className="bg-surface border border-line rounded-mk-lg p-3.5 flex items-center justify-between">
               <span className="text-caption text-ink-7 uppercase font-semibold">Desconto</span>
-              <span className="font-mono font-semibold text-orange">− {fmtBRL(Number(os.desconto))}</span>
+              <span className="font-mono font-semibold text-orange">− {fmtBR(Number(os.desconto))}</span>
             </div>
           )}
 
