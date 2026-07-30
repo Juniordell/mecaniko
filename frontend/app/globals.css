@@ -1488,6 +1488,24 @@ button, a, [role="button"], input, select, textarea, label[for] {
   to   { opacity: 1; transform: none; }
 }
 
+/* CALLOUT — page-level tone banner (primitives/Callout). Field-level
+   feedback stays FormAlert; this replaces stretched-.tag banner hacks.
+   Border tints are the tone hexes at low alpha (precedent: wf-card__alert). */
+.mk-callout {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid; border-radius: var(--r-lg);
+  font-size: 12.5px; line-height: 1.5;
+}
+.mk-callout__icon { flex-shrink: 0; margin-top: 1px; }
+.mk-callout__body { min-width: 0; flex: 1; }
+.mk-callout__title { font-weight: 650; margin: 0 0 2px; }
+.mk-callout--info    { background: var(--blue-soft);   border-color: rgba(37,99,235,0.2);   color: var(--blue-deep); }
+.mk-callout--success { background: var(--green-soft);  border-color: rgba(15,159,110,0.25); color: var(--green-deep); }
+.mk-callout--warn    { background: var(--accent-soft); border-color: rgba(232,183,53,0.35); color: var(--accent-deep); }
+.mk-callout--danger  { background: var(--red-soft);    border-color: rgba(217,45,32,0.25);  color: var(--red-deep); }
+.mk-callout--neutral { background: var(--surface-2);   border-color: var(--line);           color: var(--ink-9); }
+
 /* EMPTY STATE — illustrated container for "no data yet" pages */
 .mk-empty {
   display: flex; flex-direction: column; align-items: center;
