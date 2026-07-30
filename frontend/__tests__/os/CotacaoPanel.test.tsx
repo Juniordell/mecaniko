@@ -8,7 +8,8 @@ import { ToastProvider } from '@/components/primitives/Toast'
 vi.mock('@/lib/api', () => ({
   getCotacao: vi.fn(),
   pedirPeca: vi.fn(),
-  addItemOS: vi.fn(),
+  getFornecedores: vi.fn(),
+  getIntegrationsStatus: vi.fn(),
 }))
 
 const mockCotacaoResponse = {
@@ -53,19 +54,50 @@ const mockCotacaoResponseThreeResults = {
   ],
 }
 
+const mockPedidoRegistrado = {
+  pedido_id: 'ped-1',
+  status: 'solicitado' as const,
+  fornecedor_whatsapp: null,
+  wa_link: null,
+}
+
 describe('CotacaoPanel', () => {
   const onAdicionarItem = vi.fn()
 
   beforeEach(() => {
     vi.resetAllMocks()
+    // Panel-open side effects: fornecedores list + integration status.
+    // connected: true suppresses the "modo demonstração" banner (which is
+    // also role="status" and would collide with the spinner query).
+    vi.mocked(api.getFornecedores).mockResolvedValue([])
+    vi.mocked(api.getIntegrationsStatus).mockResolvedValue({
+      cotacao: { connected: true },
+    } as unknown as api.IntegrationsStatus)
   })
 
-  it('renders_search_input_and_button', () => {
+  // The panel renders collapsed behind a toggle; open it first.
+  async function renderAndOpen() {
+    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
+    await userEvent.click(screen.getByRole('button', { name: /cotar peça em fornecedor/i }))
+  }
+
+  async function searchFor(term: string) {
+    await userEvent.type(screen.getByPlaceholderText(/ex: filtro de óleo/i), term)
+    await userEvent.click(screen.getByRole('button', { name: 'Cotar' }))
+  }
+
+  it('renders_search_input_and_button', async () => {
     render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
 
-    expect(screen.getByRole('heading', { name: /buscar peça/i })).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('Ex: filtro de óleo')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /buscar/i })).toBeInTheDocument()
+    // Collapsed by default: only the toggle is visible.
+    expect(screen.getByRole('button', { name: /cotar peça em fornecedor/i })).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText(/ex: filtro de óleo/i)).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /cotar peça em fornecedor/i }))
+
+    expect(screen.getByPlaceholderText(/ex: filtro de óleo/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cotar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /fechar/i })).toBeInTheDocument()
   })
 
   it('shows_spinner_while_loading', async () => {
@@ -75,26 +107,23 @@ describe('CotacaoPanel', () => {
     })
     vi.mocked(api.getCotacao).mockReturnValue(searchPromise)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
-
-    const input = screen.getByPlaceholderText('Ex: filtro de óleo')
-    await userEvent.type(input, 'filtro oleo')
-    await userEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await renderAndOpen()
+    await searchFor('filtro oleo')
 
     // Spinner must appear before promise resolves
     expect(screen.getByRole('status')).toBeInTheDocument()
 
     resolveSearch(mockCotacaoResponse)
+    await waitFor(() => {
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
   })
 
   it('renders_result_rows_after_search', async () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponseThreeResults)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
-
-    const input = screen.getByPlaceholderText('Ex: filtro de óleo')
-    await userEvent.type(input, 'filtro oleo')
-    await userEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await renderAndOpen()
+    await searchFor('filtro oleo')
 
     await waitFor(() => {
       expect(screen.getAllByTestId('cotacao-result-row')).toHaveLength(3)
@@ -104,11 +133,8 @@ describe('CotacaoPanel', () => {
   it('result_row_displays_supplier_part_and_price', async () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponse)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
-
-    const input = screen.getByPlaceholderText('Ex: filtro de óleo')
-    await userEvent.type(input, 'filtro oleo')
-    await userEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await renderAndOpen()
+    await searchFor('filtro oleo')
 
     await waitFor(() => {
       expect(screen.getByTestId('cotacao-result-row')).toBeInTheDocument()
@@ -117,23 +143,21 @@ describe('CotacaoPanel', () => {
     const row = screen.getByTestId('cotacao-result-row')
     expect(row).toHaveTextContent('AutoPeças BR')
     expect(row).toHaveTextContent('Filtro de óleo 5W30')
-    expect(row).toHaveTextContent('45.00')
+    // Prices render BR-formatted via fmtBR
+    expect(row).toHaveTextContent('R$ 45,00')
   })
 
   it('adicionar_button_calls_onAdicionarItem', async () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponse)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
-
-    const input = screen.getByPlaceholderText('Ex: filtro de óleo')
-    await userEvent.type(input, 'filtro oleo')
-    await userEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await renderAndOpen()
+    await searchFor('filtro oleo')
 
     await waitFor(() => {
       expect(screen.getByTestId('cotacao-result-row')).toBeInTheDocument()
     })
 
-    await userEvent.click(screen.getByRole('button', { name: /adicionar/i }))
+    await userEvent.click(screen.getByRole('button', { name: /adicionar ao orçamento/i }))
 
     expect(onAdicionarItem).toHaveBeenCalledOnce()
     expect(onAdicionarItem).toHaveBeenCalledWith({
@@ -146,19 +170,20 @@ describe('CotacaoPanel', () => {
 
   it('pedir_button_calls_pedirPeca', async () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponse)
-    vi.mocked(api.pedirPeca).mockResolvedValue({ status: 'ok' })
+    vi.mocked(api.pedirPeca).mockResolvedValue(mockPedidoRegistrado)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
-
-    const input = screen.getByPlaceholderText('Ex: filtro de óleo')
-    await userEvent.type(input, 'filtro oleo')
-    await userEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await renderAndOpen()
+    await searchFor('filtro oleo')
 
     await waitFor(() => {
       expect(screen.getByTestId('cotacao-result-row')).toBeInTheDocument()
     })
 
+    // "Pedir" opens a confirmation modal; the request fires on "Enviar pedido".
     await userEvent.click(screen.getByRole('button', { name: /pedir/i }))
+    expect(screen.getByRole('heading', { name: /pedir peça/i })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /enviar pedido/i }))
 
     expect(api.pedirPeca).toHaveBeenCalledOnce()
     expect(api.pedirPeca).toHaveBeenCalledWith('os-123', {
@@ -166,28 +191,32 @@ describe('CotacaoPanel', () => {
       supplier_name: 'AutoPeças BR',
       part_description: 'Filtro de óleo 5W30',
       price: '45.00',
+      quantidade: 1,
+      fornecedor_id: null,
+      fornecedor_whatsapp: null,
+      salvar_fornecedor: true,
     })
   })
 
   it('pedir_shows_solicitado_on_success', async () => {
     vi.mocked(api.getCotacao).mockResolvedValue(mockCotacaoResponse)
-    vi.mocked(api.pedirPeca).mockResolvedValue({ status: 'ok' })
+    vi.mocked(api.pedirPeca).mockResolvedValue(mockPedidoRegistrado)
 
-    render(<CotacaoPanel osId="os-123" onAdicionarItem={onAdicionarItem} />, { wrapper: ToastProvider })
-
-    const input = screen.getByPlaceholderText('Ex: filtro de óleo')
-    await userEvent.type(input, 'filtro oleo')
-    await userEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await renderAndOpen()
+    await searchFor('filtro oleo')
 
     await waitFor(() => {
       expect(screen.getByTestId('cotacao-result-row')).toBeInTheDocument()
     })
 
     await userEvent.click(screen.getByRole('button', { name: /pedir/i }))
+    await userEvent.click(screen.getByRole('button', { name: /enviar pedido/i }))
 
+    // Row swaps its action buttons for the pedido status line, and a toast confirms.
     await waitFor(() => {
       const row = screen.getByTestId('cotacao-result-row')
-      expect(row).toHaveTextContent('Pedido solicitado!')
+      expect(row).toHaveTextContent('Pedido registrado')
     })
+    expect(screen.getByText('Pedido criado')).toBeInTheDocument()
   })
 })

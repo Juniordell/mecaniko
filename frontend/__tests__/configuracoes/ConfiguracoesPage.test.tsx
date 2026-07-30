@@ -11,6 +11,9 @@ import { ConfirmProvider } from '@/components/primitives/Confirm'
 vi.mock('@/lib/api', () => ({
   getMe: vi.fn(),
   patchMe: vi.fn(),
+  getIntegrationsStatus: vi.fn(),
+  uploadLogo: vi.fn(),
+  deleteLogo: vi.fn(),
 }))
 
 vi.mock('next/navigation', () => ({
@@ -28,6 +31,13 @@ const mockMe = {
   email: 'tork@test.com',
   pix_key: 'pix-123',
   cnpj: '12.345.678/0001-99',
+  logo_url: null,
+}
+
+// The page is split into sections behind a side nav: "Oficina" (nome/CNPJ)
+// is the default; the Pix key lives in "Fiscal e pagamento".
+async function goToFiscal() {
+  await userEvent.click(screen.getByRole('button', { name: /fiscal e pagamento/i }))
 }
 
 describe('ConfiguracoesPage', () => {
@@ -37,19 +47,21 @@ describe('ConfiguracoesPage', () => {
   })
 
   it('prefills_form_with_getMe_data', async () => {
-    vi.mocked(getMe).mockResolvedValue(mockMe)
+    vi.mocked(getMe).mockResolvedValue(mockMe as any)
 
     render(<ConfiguracoesPage />, { wrapper: Providers })
 
     await waitFor(() => {
       expect(screen.getByLabelText(/nome/i)).toHaveValue('Tork Auto')
-      expect(screen.getByLabelText(/pix/i)).toHaveValue('pix-123')
     })
+
+    await goToFiscal()
+    expect(screen.getByLabelText(/chave pix/i)).toHaveValue('pix-123')
   })
 
   it('submit_calls_patchMe_with_form_values', async () => {
-    vi.mocked(getMe).mockResolvedValue(mockMe)
-    vi.mocked(patchMe).mockResolvedValue(mockMe)
+    vi.mocked(getMe).mockResolvedValue(mockMe as any)
+    vi.mocked(patchMe).mockResolvedValue(mockMe as any)
 
     render(<ConfiguracoesPage />, { wrapper: Providers })
 
@@ -68,8 +80,8 @@ describe('ConfiguracoesPage', () => {
   })
 
   it('shows_salvo_on_success', async () => {
-    vi.mocked(getMe).mockResolvedValue(mockMe)
-    vi.mocked(patchMe).mockResolvedValue(mockMe)
+    vi.mocked(getMe).mockResolvedValue(mockMe as any)
+    vi.mocked(patchMe).mockResolvedValue(mockMe as any)
 
     render(<ConfiguracoesPage />, { wrapper: Providers })
 
@@ -80,12 +92,12 @@ describe('ConfiguracoesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /salvar/i }))
 
     await waitFor(() => {
-      expect(screen.getByText(/configurações salvas/i)).toBeInTheDocument()
+      expect(screen.getByText(/salvo!/i)).toBeInTheDocument()
     })
   })
 
   it('save_button_disabled_while_pending', async () => {
-    vi.mocked(getMe).mockResolvedValue(mockMe)
+    vi.mocked(getMe).mockResolvedValue(mockMe as any)
     vi.mocked(patchMe).mockReturnValue(new Promise(() => {}))
 
     render(<ConfiguracoesPage />, { wrapper: Providers })
@@ -100,14 +112,16 @@ describe('ConfiguracoesPage', () => {
   })
 
   it('renders_nome_pixkey_cnpj_inputs', async () => {
-    vi.mocked(getMe).mockResolvedValue(mockMe)
+    vi.mocked(getMe).mockResolvedValue(mockMe as any)
 
     render(<ConfiguracoesPage />, { wrapper: Providers })
 
     await waitFor(() => {
       expect(screen.getByLabelText(/nome/i)).toBeInTheDocument()
-      expect(screen.getByLabelText(/chave pix/i)).toBeInTheDocument()
       expect(screen.getByLabelText(/cnpj/i)).toBeInTheDocument()
     })
+
+    await goToFiscal()
+    expect(screen.getByLabelText(/chave pix/i)).toBeInTheDocument()
   })
 })
