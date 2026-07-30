@@ -153,6 +153,11 @@ check 'catch \{ /\* silent \*/ \}|catch \{ // silent \}' 'silent error catch (to
 # Lying UI hints — black hover with warm app
 check 'hover:bg-black\b' 'hover:bg-black (warm app uses hover:bg-ink-12)'
 
+# No-op hovers — a hover: utility that re-applies the exact class already
+# on the element (bg-ink-12 ... hover:bg-ink-12). 15 shipped dead hover
+# states were fixed 2026-07-30; this keeps them from coming back.
+check '(bg|text|border)-([a-z0-9-]+)(?![a-z0-9-])[^\x22\x27]*hover:\1-\2(?![A-Za-z0-9-])' 'no-op hover (hover class equals its own base class)'
+
 # Token parity: tailwind.config.ts mirrors globals.css :root. The 2026-05-16
 # audit found ink-6/ink-7 drift across the two (and the README). globals.css
 # is the source of truth; this guards the mirror from re-drifting.
