@@ -57,7 +57,7 @@ export function KeyboardHelp() {
       <div className="flex flex-col gap-5">
         {GROUPS.map((group) => (
           <div key={group.title}>
-            <p className="text-micro font-semibold text-ink-7 uppercasest mb-2">
+            <p className="text-micro font-semibold text-ink-7 uppercase mb-2">
               {group.title}
             </p>
             <div className="flex flex-col gap-1.5">
