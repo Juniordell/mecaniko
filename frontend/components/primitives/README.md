@@ -43,6 +43,16 @@ re-deriving a private design system per page.
 |---|---|---|---|
 | `<Icon name size>` | `Icon` | Every non-brand glyph (lucide-backed, curated registry) | per-file inline `<svg>`, `Design.Icon`, `×`/`‹`/`✓` text glyphs |
 | `type Tone` | `tone` | Semantic tone props on any stateful primitive | per-component vocab forks (`error`/`amber`/`wait`/`late`…) |
+| `<Drawer open onClose title>` | `Drawer` | Right-side panel (OS quick view) | hand-rolled `.drawer` shells without focus trap |
+| `<Tabs items value onChange>` + `<TabPanel>` | `Tabs` | Bucket switching with panels | raw `.tabs` button rows (no tablist/keyboard) |
+| `<Tag tone>` | `Tag` | Generic labels/pills | raw `className="tag tag--blue"` strings |
+| `<Callout tone title live>` | `Callout` | Page/section banner | stretched `.tag` banners, ad-hoc tinted divs |
+| `<Menu trigger items>` | `Menu` | Dropdown/row-action menus (Radix) | absolute-div popovers, dead "Mais ações" buttons |
+| `<Popover trigger>` | `Popover` | Anchored rich panels (Radix) | hand-rolled `absolute z-50` panels |
+| `<Tooltip content>` + `TooltipProvider` | `Tooltip` | Hover/focus hints (Radix) | `title=` attributes (invisible to touch/keyboard) |
+| `<Combobox options value onChange>` | `Combobox` | Searchable select (cmdk) | native `<select>`, bespoke MecanicoSelect |
+| DataTable v2: `loading error onRetry sortKey/sortDir/onSort pageSize` | `DataTable` | List states + sort + pagination | per-page error divs, full-array renders |
+| `useFocusTrap(ref, active)` | `useFocusTrap` | Overlay focus containment (Modal/Drawer only) | overlays that leak Tab to the page |
 
 Tone rules: the canonical union is `neutral | info | success | warn |
 danger`. Primitives take subsets via `Extract<Tone, …>` — never invent a
@@ -215,4 +225,5 @@ cd frontend && bash scripts/lint-design.sh
 - **2026-05-07 Sprint 6**: this README + CI lint.
 - **2026-05-16 Rewrite Phase 0**: token-parity guard; Playwright safety net; P0 ink-6/ink-7 drift fixed (globals = source of truth).
 - **2026-05-16 Rewrite Phase 1**: PageShell/Toolbar/Segmented/SearchInput/ActionPanel/DataTable/MetricCard/StatusDot/FieldGrid/SettingsSection/SettingsCard/FormAlert/PasswordInput/AuthForm + BR MaskedInputs; FormField label-association hardening; auth (login/cadastro/esqueci/reset) migrated; lint extended (INPUT/inputCls forks, rounded-xl, raw status hex — allow-listed pending migration).
+- **2026-07-30 Redesign Phase 1 (primitives)**: useFocusTrap engine (Modal finally traps focus + aria-labelledby); Drawer/Tabs/Tag/Callout; Radix-backed Menu/Popover/Tooltip; cmdk Combobox; DataTable v2 (loading/error+retry/sort/pagination). 16 unit tests.
 - **2026-07-30 Redesign Phase 0**: lucide-react + tailwind-variants added; `<Icon>` primitive (curated registry); canonical `Tone` union (Toast `kind`→`tone`, FormAlert `error`→`danger`); z-index/motion/focus tokens; formatter single-sourcing (5 local `fmtBRL` forks, `STATUS_LABEL` ×3, `parseBRMoney` ×2 deleted); dead `KpiCard`/`ClienteCard` removed; 15 no-op hovers fixed + lint ratchet; `uppercasest` typo fixed. Full audit: `temp/design-redesign-2026-07-30.md`.
