@@ -37,6 +37,19 @@ re-deriving a private design system per page.
 | `<AuthForm title submitLabel>` | `Form` | login / cadastro / reset / esqueci shell | hand-rolled `.auth__card` + raw submit |
 | `MoneyInput` `PhoneInput` `PlateInput` `CnpjInput` `CepInput` | `MaskedInputs` | Brazilian data entry | per-field regex masking |
 
+### Redesign 2026-07 primitives
+
+| Primitive | File | Use for | Replaces |
+|---|---|---|---|
+| `<Icon name size>` | `Icon` | Every non-brand glyph (lucide-backed, curated registry) | per-file inline `<svg>`, `Design.Icon`, `×`/`‹`/`✓` text glyphs |
+| `type Tone` | `tone` | Semantic tone props on any stateful primitive | per-component vocab forks (`error`/`amber`/`wait`/`late`…) |
+
+Tone rules: the canonical union is `neutral | info | success | warn |
+danger`. Primitives take subsets via `Extract<Tone, …>` — never invent a
+new spelling. `parseBRMoney`, `osStatusLabel`, `fmtBR`, `fmtDateBR` in
+`Design` are the only money/date/status-label helpers; page-local
+formatter consts are design drift.
+
 `<FormField>` now programmatically associates its label with a single
 child control (`htmlFor`/`id`) and wires `aria-describedby` + `aria-invalid`
 for hint/error. Always wrap inputs in `<FormField>` so this is automatic.
@@ -96,8 +109,20 @@ All visual properties live in `app/globals.css :root` and are mirrored in `tailw
 --green / --green-soft / --green-deep
 --blue / --blue-soft / --blue-deep
 --red / --red-soft / --red-deep
---orange / --orange-soft
---violet / --violet-soft
+--orange / --orange-soft / --orange-deep
+--violet / --violet-soft / --violet-deep
+
+/* Stacking (2026-07-30) — never a raw z-index number */
+--z-sticky 20 · --z-popover 30 · --z-overlay 50 · --z-modal 51 · --z-toast 100
+(Tailwind: z-sticky/z-popover/z-overlay/z-modal/z-toast)
+
+/* Motion (2026-07-30) — one rhythm app-wide */
+--dur-1 0.12s (hover/micro) · --dur-2 0.2s (reveals) · --dur-3 0.25s (overlays)
+--ease-out cubic-bezier(.2,.8,.2,1)
+
+/* Focus (2026-07-30) */
+--focus-ring   2px solid accent  → :focus-visible outline on controls
+--focus-shadow 0 0 0 3px ink/7%  → text-input focus + selection rings
 
 /* Sidebar (warm dark) */
 --sidebar-bg    #1C1F23
@@ -164,6 +189,7 @@ Same scale exists for `w-control-*` for square icon buttons.
 - token parity (`tailwind.config.ts` must mirror `globals.css :root`)
 - page-local `const INPUT` / `inputCls` design forks (allow-listed pending)
 - raw status hex in JS objects on app pages (allow-listed pending)
+- no-op hovers — `hover:X` re-applying the element's own base class
 
 Run locally before pushing:
 
@@ -189,3 +215,4 @@ cd frontend && bash scripts/lint-design.sh
 - **2026-05-07 Sprint 6**: this README + CI lint.
 - **2026-05-16 Rewrite Phase 0**: token-parity guard; Playwright safety net; P0 ink-6/ink-7 drift fixed (globals = source of truth).
 - **2026-05-16 Rewrite Phase 1**: PageShell/Toolbar/Segmented/SearchInput/ActionPanel/DataTable/MetricCard/StatusDot/FieldGrid/SettingsSection/SettingsCard/FormAlert/PasswordInput/AuthForm + BR MaskedInputs; FormField label-association hardening; auth (login/cadastro/esqueci/reset) migrated; lint extended (INPUT/inputCls forks, rounded-xl, raw status hex — allow-listed pending migration).
+- **2026-07-30 Redesign Phase 0**: lucide-react + tailwind-variants added; `<Icon>` primitive (curated registry); canonical `Tone` union (Toast `kind`→`tone`, FormAlert `error`→`danger`); z-index/motion/focus tokens; formatter single-sourcing (5 local `fmtBRL` forks, `STATUS_LABEL` ×3, `parseBRMoney` ×2 deleted); dead `KpiCard`/`ClienteCard` removed; 15 no-op hovers fixed + lint ratchet; `uppercasest` typo fixed. Full audit: `temp/design-redesign-2026-07-30.md`.
