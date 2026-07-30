@@ -63,8 +63,10 @@ const config: Config = {
         'red-deep':   '#912018',
         violet: '#7C3AED',
         'violet-soft': '#F0E7FF',
+        'violet-deep': '#5B21B6',
         orange: '#E66A21',
         'orange-soft': '#FFF0E6',
+        'orange-deep': '#9A3412',
         petrol: '#0F766E',
         'petrol-soft': '#DDF7F3',
         'petrol-deep': '#115E59',
@@ -90,6 +92,14 @@ const config: Config = {
         'mk-md': '6px',
         'mk-lg': '8px',
         'mk-pill': '999px',
+      },
+      zIndex: {
+        // Mirror of globals.css --z-* ladder (tokenized 2026-07-30).
+        sticky: 'var(--z-sticky)',
+        popover: 'var(--z-popover)',
+        overlay: 'var(--z-overlay)',
+        modal: 'var(--z-modal)',
+        toast: 'var(--z-toast)',
       },
       fontSize: {
         // Sprint 2.3: typography scale. Forbidden: text-[Xpx] arbitrary.
