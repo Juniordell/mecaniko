@@ -97,7 +97,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 'h-control-touch md:h-control px-3 text-caption font-semibold rounded-md transition-colors ' +
                 (opts?.variant === 'danger'
                   ? 'bg-red text-white hover:bg-red-deep'
-                  : 'bg-ink-12 text-white hover:bg-ink-12')
+                  : 'bg-ink-11 text-white hover:bg-ink-12')
               }
             >
               {opts?.confirmLabel ?? 'Confirmar'}

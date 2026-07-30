@@ -570,7 +570,7 @@ export default function OSDetailPage() {
                   <button
                     onClick={handleSendAprovacao}
                     disabled={sending}
-                    className="w-full h-control-touch bg-ink-12 text-white text-section font-semibold rounded-mk-lg hover:bg-ink-12 transition-colors disabled:opacity-50"
+                    className="w-full h-control-touch bg-ink-11 text-white text-section font-semibold rounded-mk-lg hover:bg-ink-12 transition-colors disabled:opacity-50"
                   >
                     {sending ? 'Enviando…' : 'Enviar para aprovação'}
                   </button>
@@ -595,7 +595,7 @@ export default function OSDetailPage() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleAction(() => pagarOS(id), 'registrar pagamento', 'Pagamento registrado')}
-                      className="flex-1 h-control-touch bg-ink-12 text-white text-body font-semibold rounded-mk-lg hover:bg-ink-12 transition-colors"
+                      className="flex-1 h-control-touch bg-ink-11 text-white text-body font-semibold rounded-mk-lg hover:bg-ink-12 transition-colors"
                     >
                       Registrar pagamento
                     </button>
@@ -816,7 +816,7 @@ function DescontoCard({
         <button
           onClick={save}
           disabled={saving}
-          className="h-control-lg px-4 bg-ink-12 text-white text-caption font-semibold rounded-mk-md hover:bg-ink-12 transition-colors disabled:opacity-50"
+          className="h-control-lg px-4 bg-ink-11 text-white text-caption font-semibold rounded-mk-md hover:bg-ink-12 transition-colors disabled:opacity-50"
         >
           {saving ? 'Salvando…' : 'Salvar'}
         </button>

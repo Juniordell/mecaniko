@@ -125,7 +125,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
         <button
           onClick={handleSearch}
           disabled={loading}
-          className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
+          className="h-control-lg px-4 bg-ink-11 text-white text-body font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
         >
           {loading ? <Spinner size="sm" /> : 'Cotar'}
         </button>
@@ -173,7 +173,7 @@ export function CotacaoPanel({ osId, onAdicionarItem }: Props) {
                     </button>
                     <button
                       onClick={() => setPedidoTarget(result)}
-                      className="text-caption rounded-mk-md bg-ink-12 text-white px-3 py-1.5 hover:bg-ink-12 transition-colors"
+                      className="text-caption rounded-mk-md bg-ink-11 text-white px-3 py-1.5 hover:bg-ink-12 transition-colors"
                     >
                       Pedir
                     </button>
@@ -374,7 +374,7 @@ function PedirModal({
           <button
             onClick={submit}
             disabled={sending}
-            className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-mk-md hover:bg-ink-12 transition-colors disabled:opacity-50"
+            className="h-control-lg px-4 bg-ink-11 text-white text-body font-semibold rounded-mk-md hover:bg-ink-12 transition-colors disabled:opacity-50"
           >
             {sending ? 'Enviando…' : 'Enviar pedido'}
           </button>

@@ -227,7 +227,7 @@ export default function PedidosPage() {
                   <button
                     onClick={() => handlePatch(p.id, 'concluido')}
                     disabled={busy}
-                    className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-ink-12 transition-colors disabled:opacity-50 inline-flex items-center"
+                    className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-11 text-white hover:bg-ink-12 transition-colors disabled:opacity-50 inline-flex items-center"
                   >
                     Marcar recebido
                   </button>

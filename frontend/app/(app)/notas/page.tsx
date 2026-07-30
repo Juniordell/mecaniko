@@ -50,7 +50,7 @@ export default function NotasPage() {
           href={o.nfse_pdf_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-12 text-white hover:bg-ink-12 transition-colors inline-flex items-center"
+          className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-11 text-white hover:bg-ink-12 transition-colors inline-flex items-center"
         >
           NFS-e
         </a>

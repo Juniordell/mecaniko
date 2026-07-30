@@ -322,7 +322,7 @@ export function UsuariosTab({ me }: { me: OficinaMeResponse }) {
             <button
               type="submit"
               disabled={busy}
-              className="h-control-lg px-4 bg-ink-12 text-white text-body font-semibold rounded-md hover:bg-ink-12 disabled:opacity-50"
+              className="h-control-lg px-4 bg-ink-11 text-white text-body font-semibold rounded-md hover:bg-ink-12 disabled:opacity-50"
             >
               {busy ? 'Criando…' : 'Criar usuário'}
             </button>
@@ -640,7 +640,7 @@ function AddGuestModal({
           <button
             type="submit"
             disabled={busy}
-            className="h-control-touch md:h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
+            className="h-control-touch md:h-control px-3 bg-ink-11 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
           >
             {busy ? 'Adicionando…' : 'Adicionar membro'}
           </button>
@@ -745,7 +745,7 @@ function ResetPasswordModal({
           <button
             type="submit"
             disabled={busy}
-            className="h-control-touch md:h-control px-3 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
+            className="h-control-touch md:h-control px-3 bg-ink-11 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
           >
             {busy ? 'Salvando…' : 'Definir senha'}
           </button>

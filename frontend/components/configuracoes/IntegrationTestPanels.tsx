@@ -57,7 +57,7 @@ export function TestWhatsAppPanel({ defaultPhone }: { defaultPhone?: string }) {
           type="button"
           onClick={send}
           disabled={sending}
-          className="h-control-lg px-4 bg-ink-12 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50 shrink-0"
+          className="h-control-lg px-4 bg-ink-11 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50 shrink-0"
         >
           {sending ? 'Enviando...' : 'Enviar'}
         </button>
