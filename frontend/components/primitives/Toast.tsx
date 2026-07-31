@@ -22,12 +22,15 @@ interface ToastItem {
   detail?: string
   /** Auto-dismiss after this many ms; 0 = sticky. Defaults to 3500. */
   duration?: number
+  /** Marked while the exit animation plays; removed 160ms later. */
+  exiting?: boolean
 }
 
 interface ToastApi {
-  show: (msg: string, opts?: Omit<Partial<ToastItem>, 'id' | 'message'>) => void
+  show: (msg: string, opts?: Omit<Partial<ToastItem>, 'id' | 'message' | 'exiting'>) => void
   success: (msg: string, detail?: string) => void
-  danger: (msg: string, detail?: string) => void
+  /** Public name stays `error` (CLAUDE.md rule 7); renders tone danger. */
+  error: (msg: string, detail?: string) => void
   info: (msg: string, detail?: string) => void
   dismiss: (id: number) => void
 }
@@ -52,8 +55,33 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer)
       timersRef.current.delete(id)
     }
-    setItems((prev) => prev.filter((t) => t.id !== id))
+    // Two-step exit: mark → animate out → remove (mk-toast-out, 150ms).
+    setItems((prev) => prev.map((t) => (t.id === id ? { ...t, exiting: true } : t)))
+    setTimeout(() => {
+      setItems((prev) => prev.filter((t) => t.id !== id))
+    }, 160)
   }, [])
+
+  /** Pause auto-dismiss while hovered/focused (WCAG 2.2.1). */
+  const pause = useCallback((id: number) => {
+    const timer = timersRef.current.get(id)
+    if (timer) {
+      clearTimeout(timer)
+      timersRef.current.delete(id)
+    }
+  }, [])
+
+  const resume = useCallback(
+    (item: ToastItem) => {
+      if (item.exiting || !item.duration || item.duration <= 0) return
+      if (timersRef.current.has(item.id)) return
+      timersRef.current.set(
+        item.id,
+        setTimeout(() => dismiss(item.id), item.duration),
+      )
+    },
+    [dismiss],
+  )
 
   const show = useCallback<ToastApi['show']>(
     (message, opts) => {
@@ -87,7 +115,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     () => ({
       show,
       success: (msg, detail) => show(msg, { tone: 'success', detail }),
-      danger: (msg, detail) => show(msg, { tone: 'danger', detail, duration: 6000 }),
+      error: (msg, detail) => show(msg, { tone: 'danger', detail, duration: 6000 }),
       info: (msg, detail) => show(msg, { tone: 'info', detail }),
       dismiss,
     }),
@@ -97,7 +125,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <ToastViewport items={items} onDismiss={dismiss} />
+      <ToastViewport items={items} onDismiss={dismiss} onPause={pause} onResume={resume} />
     </ToastContext.Provider>
   )
 }
@@ -113,9 +141,13 @@ export function useToast(): ToastApi {
 function ToastViewport({
   items,
   onDismiss,
+  onPause,
+  onResume,
 }: {
   items: ToastItem[]
   onDismiss: (id: number) => void
+  onPause: (id: number) => void
+  onResume: (item: ToastItem) => void
 }) {
   return (
     <div
@@ -124,7 +156,13 @@ function ToastViewport({
       aria-relevant="additions"
     >
       {items.map((t) => (
-        <ToastBubble key={t.id} item={t} onDismiss={() => onDismiss(t.id)} />
+        <ToastBubble
+          key={t.id}
+          item={t}
+          onDismiss={() => onDismiss(t.id)}
+          onPause={() => onPause(t.id)}
+          onResume={() => onResume(t)}
+        />
       ))}
     </div>
   )
@@ -150,9 +188,26 @@ const ICONS: Record<ToastTone, ReactNode> = {
   ),
 }
 
-function ToastBubble({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }) {
+function ToastBubble({
+  item,
+  onDismiss,
+  onPause,
+  onResume,
+}: {
+  item: ToastItem
+  onDismiss: () => void
+  onPause: () => void
+  onResume: () => void
+}) {
   return (
-    <div className={`mk-toast mk-toast--${item.tone}`} role="status">
+    <div
+      className={`mk-toast mk-toast--${item.tone}${item.exiting ? ' mk-toast--exit' : ''}`}
+      role={item.tone === 'danger' ? 'alert' : 'status'}
+      onMouseEnter={onPause}
+      onMouseLeave={onResume}
+      onFocus={onPause}
+      onBlur={onResume}
+    >
       <span className="mk-toast__icon" aria-hidden>
         {ICONS[item.tone]}
       </span>

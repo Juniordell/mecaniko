@@ -128,12 +128,12 @@ export const fmtPhone = (raw: string | null | undefined): string => {
 
 interface AvatarProps {
   name: string | null | undefined
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'default'
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   className?: string
 }
 
-export const Avatar = ({ name, size = 'default', className = '' }: AvatarProps) => {
-  const sizeCls = size === 'default' ? '' : `avatar--${size}`
+export const Avatar = ({ name, size = 'md', className = '' }: AvatarProps) => {
+  const sizeCls = `avatar--${size}`
   return (
     <div className={`avatar ${tintFor(name)} ${sizeCls} ${className}`.trim()}>
       {initials(name)}

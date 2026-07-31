@@ -9,6 +9,7 @@ import { CommandSearch } from '@/components/layout/CommandSearch'
 import { NotificationBell } from '@/components/layout/NotificationBell'
 import { ToastProvider } from '@/components/primitives/Toast'
 import { ConfirmProvider } from '@/components/primitives/Confirm'
+import { TooltipProvider } from '@/components/primitives/Tooltip'
 import { KeyboardHelp } from '@/components/layout/KeyboardHelp'
 import { useMe, useOSList, useClientes, usePedidos, useChatUnread } from '@/lib/cache'
 import { useHealth, type HealthState } from '@/hooks/useHealth'
@@ -105,6 +106,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <ToastProvider>
     <ConfirmProvider>
+    <TooltipProvider>
     <KeyboardHelp />
     <div className="app-shell">
       {/* Desktop layout */}
@@ -156,6 +158,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <BottomNav />
       </div>
     </div>
+    </TooltipProvider>
     </ConfirmProvider>
     </ToastProvider>
   )

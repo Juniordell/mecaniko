@@ -1487,6 +1487,12 @@ button, a, [role="button"], input, select, textarea, label[for] {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to   { opacity: 1; transform: none; }
 }
+/* Two-step dismiss: .mk-toast--exit plays while the item is still
+   mounted; the provider removes it 160ms later. */
+.mk-toast--exit { animation: mk-toast-out 0.15s ease-in forwards; }
+@keyframes mk-toast-out {
+  to { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
 
 /* CALLOUT — page-level tone banner (primitives/Callout). Field-level
    feedback stays FormAlert; this replaces stretched-.tag banner hacks.
