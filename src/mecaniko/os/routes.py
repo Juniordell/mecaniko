@@ -19,8 +19,8 @@ from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.clientes.db import ClienteTable, VeiculoTable
 from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
 from mecaniko.config import get_settings
-from mecaniko.database import get_session
-from mecaniko.notificacoes.service import notify_safe, get_session_factory
+from mecaniko.database import get_session, get_session_factory
+from mecaniko.notificacoes.service import notify_safe
 from mecaniko.mecanicos.db import MecanicoTable
 from mecaniko.mecanicos.models import AtribuirMecanicoRequest
 from mecaniko.mecanicos.repository import MecanicoRepository
