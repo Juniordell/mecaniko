@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useDashboard, useMe } from '@/lib/cache'
+import { Button } from '@/components/primitives/Button'
+import { useDashboard, mutateDashboard, useMe } from '@/lib/cache'
 import { SkeletonKpiGrid } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { Avatar, Icon, fmtBR, fmtBRshort, fmtDateBR } from '@/components/primitives/Design'
@@ -25,7 +26,7 @@ const fmtRelative = (iso: string | null): string => {
   return `há ${days} dias`
 }
 
-const ACTION_LABELS: Record<string, { kind: 'finalizou' | 'aprovou' | 'aguardando' | 'criada'; tpl: (e: AuditLogEntry) => React.ReactNode }> = {
+const ACTION_LABELS: Record<string, { kind: 'finalizou' | 'aprovou' | 'aguardando' | 'criada' | 'acesso'; tpl: (e: AuditLogEntry) => React.ReactNode }> = {
   'os.created': {
     kind: 'criada',
     tpl: (e) => (
@@ -70,7 +71,7 @@ const ACTION_LABELS: Record<string, { kind: 'finalizou' | 'aprovou' | 'aguardand
     ),
   },
   'user.created': {
-    kind: 'aprovou',
+    kind: 'acesso',
     tpl: (e) => (
       <span>
         Usuário <strong>{(e.meta?.email as string) ?? ''}</strong> criado
@@ -78,7 +79,7 @@ const ACTION_LABELS: Record<string, { kind: 'finalizou' | 'aprovou' | 'aguardand
     ),
   },
   'membership.granted': {
-    kind: 'aprovou',
+    kind: 'acesso',
     tpl: (e) => (
       <span>
         <strong>{(e.meta?.email as string) ?? 'Usuário'}</strong> ganhou acesso
@@ -89,7 +90,7 @@ const ACTION_LABELS: Record<string, { kind: 'finalizou' | 'aprovou' | 'aguardand
 
 interface ActivityEvent {
   id: string
-  kind: 'finalizou' | 'aprovou' | 'aguardando' | 'criada'
+  kind: 'finalizou' | 'aprovou' | 'aguardando' | 'criada' | 'acesso'
   text: React.ReactNode
   when: string
 }
@@ -138,7 +139,15 @@ export default function DashboardPage() {
   if (error)
     return (
       <PageShell title="Dashboard" subtitle="Pulso da oficina">
-        <FormAlert tone="danger">Erro: {error}</FormAlert>
+        <FormAlert tone="danger">
+          Não foi possível carregar o painel. Verifique a conexão e tente
+          novamente.
+        </FormAlert>
+        <div className="mt-3">
+          <Button variant="ghost" onClick={() => mutateDashboard()}>
+            Tentar novamente
+          </Button>
+        </div>
       </PageShell>
     )
   if (!data) return null
@@ -209,7 +218,6 @@ export default function DashboardPage() {
     {
       label: 'Taxa de retorno',
       value: `${parseFloat(data.taxa_retorno).toFixed(0)}%`,
-      deltaText: data.top_mecanico ? `Top: ${data.top_mecanico.mecanico_nome}` : undefined,
       // 90-day rolling metric, no daily series → no sparkline.
       spark: [] as number[],
       sparkColor: 'var(--violet)',
@@ -436,12 +444,23 @@ export default function DashboardPage() {
           </div>
           <div className="card__body">
             {!isAdmin ? (
-              <EmptyState
-                inline
-                icon={EmptyIcon.users}
-                title="Apenas administradores"
-                description="O histórico de ações fica disponível para o dono da oficina."
-              />
+              <div className="flex flex-col gap-2.5">
+                <p className="text-caption text-ink-7">
+                  O histórico de ações fica com o administrador. Atalhos
+                  rápidos:
+                </p>
+                <div className="flex gap-2 flex-wrap">
+                  <Link href="/os/novo" className="btn btn--ghost btn--sm">
+                    Nova OS
+                  </Link>
+                  <Link href="/agenda" className="btn btn--ghost btn--sm">
+                    Agenda
+                  </Link>
+                  <Link href="/chat" className="btn btn--ghost btn--sm">
+                    Conversas
+                  </Link>
+                </div>
+              </div>
             ) : activity.length === 0 ? (
               <EmptyState
                 inline
@@ -463,6 +482,7 @@ export default function DashboardPage() {
                       {e.kind === 'aprovou' && Icon.whats(10)}
                       {e.kind === 'aguardando' && Icon.flag(10)}
                       {e.kind === 'criada' && Icon.plus(10)}
+                      {e.kind === 'acesso' && Icon.check(10)}
                     </div>
                     <div>
                       <div className="timeline__txt">{e.text}</div>

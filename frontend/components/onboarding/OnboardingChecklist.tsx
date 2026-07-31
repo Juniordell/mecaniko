@@ -26,7 +26,7 @@ export function OnboardingChecklist() {
     if (!allDone) {
       const ok = await confirm({
         title: 'Esconder checklist',
-        message: 'Você pode pedir pra mostrar de novo via suporte. As tarefas que ainda faltam ficam pendentes.',
+        message: 'O guia some do painel, mas as tarefas continuam disponíveis nas próprias páginas.',
         confirmLabel: 'Esconder',
       })
       if (!ok) return
@@ -51,7 +51,7 @@ export function OnboardingChecklist() {
     <div
       role="region"
       aria-label="Primeiros passos"
-      className="bg-surface border border-line rounded-mk-lg shadow-mk-sm overflow-hidden mx-4 md:mx-7 mt-4 md:mt-5"
+      className="bg-surface border border-line rounded-mk-lg shadow-mk-sm overflow-hidden mx-[18px] md:mx-8 mt-4 md:mt-5"
     >
       {/* Accent header band — gives the card its own identity, distinct
           from the operational tables below. Turns green when complete. */}
