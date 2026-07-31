@@ -1,99 +1,127 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { useDashboard } from '@/lib/cache'
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { marcarNotificacaoLida, marcarTodasNotificacoesLidas } from '@/lib/api'
+import { useNotificacoes, mutateNotificacoes } from '@/lib/cache'
+import type { NotificacaoItem } from '@/lib/types'
+import { fmtDateBR } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
+import { Popover } from '@/components/primitives/Popover'
 import { SkeletonPanelRows } from '@/components/primitives/Skeleton'
+import { useToast } from '@/components/primitives/Toast'
 
-function urgencyClass(dias: number) {
-  if (dias <= 7) return 'text-red'
-  if (dias <= 30) return 'text-accent-deep'
-  return 'text-ink-7'
-}
-
+/**
+ * Real notifications: backend feed (OS aprovada, WhatsApp recebido,
+ * lembrete enviado) with read state, count badge, mark-read on open and
+ * mark-all. Replaces the old bell that just re-rendered dashboard
+ * "próximos retornos" with a bare dot.
+ */
 export function NotificationBell() {
+  const router = useRouter()
+  const toast = useToast()
   const [open, setOpen] = useState(false)
-  const { data: dashData, isLoading: loading } = useDashboard()
-  const panelRef = useRef<HTMLDivElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  const { data, isLoading } = useNotificacoes()
 
-  const retornos = dashData?.proximos_retornos ?? []
-  const deduped = retornos.reduce<typeof retornos>((acc, r) => {
-    const key = `${r.cliente_nome}|${r.veiculo_descricao}`
-    if (!acc.find((a) => `${a.cliente_nome}|${a.veiculo_descricao}` === key)) acc.push(r)
-    return acc
-  }, [])
+  const itens = data?.itens ?? []
+  const unread = data?.nao_lidas ?? 0
 
-  const urgentCount = deduped.filter((r) => r.dias_restantes <= 30).length
-
-  const handleToggle = () => setOpen((v) => !v)
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (
-        !panelRef.current?.contains(e.target as Node) &&
-        !buttonRef.current?.contains(e.target as Node)
-      ) {
-        setOpen(false)
-      }
+  function openItem(n: NotificacaoItem) {
+    setOpen(false)
+    if (!n.lida) {
+      marcarNotificacaoLida(n.id)
+        .then(() => mutateNotificacoes())
+        .catch(() => toast.error('Não foi possível marcar como lida'))
     }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
+    if (n.href) router.push(n.href)
+  }
+
+  function markAll() {
+    marcarTodasNotificacoesLidas()
+      .then(() => mutateNotificacoes())
+      .catch(() => toast.error('Não foi possível marcar todas como lidas'))
+  }
 
   return (
-    <div className="relative">
-      <button
-        ref={buttonRef}
-        onClick={handleToggle}
-        aria-label="Notificações"
-        className="relative w-9 h-control-lg flex items-center justify-center rounded-mk-md hover:bg-surface-2 border border-transparent hover:border-line transition-colors text-ink-7 hover:text-ink-12"
-      >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-        </svg>
-        {urgentCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red border border-surface" />
-        )}
-      </button>
-
-      {open && (
-        <div
-          ref={panelRef}
-          className="absolute top-full mt-2 right-0 w-72 bg-surface border border-line rounded-mk-lg shadow-mk-lg overflow-hidden z-50"
+    <Popover
+      align="end"
+      open={open}
+      onOpenChange={setOpen}
+      className="w-80 max-w-[calc(100vw-24px)] p-0 overflow-hidden"
+      trigger={
+        <button
+          type="button"
+          aria-label={
+            unread > 0 ? `Notificações — ${unread} não lidas` : 'Notificações'
+          }
+          className="relative w-9 h-control-lg flex items-center justify-center rounded-mk-md hover:bg-surface-2 border border-transparent hover:border-line transition-colors text-ink-7 hover:text-ink-12"
         >
-          <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between">
-            <p className="text-body font-semibold text-ink-12">Próximos retornos</p>
-            {urgentCount > 0 && (
-              <span className="text-micro text-accent-deep font-medium">{urgentCount} em breve</span>
-            )}
-          </div>
-
-          {loading ? (
-            <div aria-busy="true" aria-label="Carregando retornos">
-              <SkeletonPanelRows rows={3} />
-            </div>
-          ) : deduped.length === 0 ? (
-            <div className="px-4 py-5 text-center">
-              <p className="text-caption text-ink-7">Nenhum retorno agendado</p>
-            </div>
-          ) : (
-            <div className="divide-y divide-line-soft max-h-64 overflow-y-auto">
-              {deduped.map((r, i) => (
-                <div key={i} className="px-4 py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-body text-ink-12 font-medium truncate">{r.cliente_nome}</p>
-                    <p className="text-micro text-ink-7 truncate">{r.veiculo_descricao}</p>
-                  </div>
-                  <span className={`shrink-0 text-caption font-mono font-semibold ${urgencyClass(r.dias_restantes)}`}>
-                    {r.dias_restantes}d
-                  </span>
-                </div>
-              ))}
-            </div>
+          <Icon name="bell" size={16} />
+          {unread > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-mk-pill bg-red text-white text-meta font-bold flex items-center justify-center border border-surface">
+              {unread > 9 ? '9+' : unread}
+            </span>
           )}
+        </button>
+      }
+    >
+      <div className="px-4 py-3 border-b border-line-soft flex items-center justify-between gap-2">
+        <p className="text-body font-semibold text-ink-12">Notificações</p>
+        {unread > 0 && (
+          <button
+            type="button"
+            onClick={markAll}
+            className="text-micro font-medium text-ink-7 hover:text-ink-11 transition-colors"
+          >
+            Marcar todas como lidas
+          </button>
+        )}
+      </div>
+
+      {isLoading && itens.length === 0 ? (
+        <div aria-busy="true" aria-label="Carregando notificações">
+          <SkeletonPanelRows rows={3} />
+        </div>
+      ) : itens.length === 0 ? (
+        <div className="px-4 py-6 text-center">
+          <p className="text-caption text-ink-7">
+            Nenhuma notificação — aprovações de clientes e mensagens novas
+            aparecem aqui.
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y divide-line-soft max-h-80 overflow-y-auto">
+          {itens.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              onClick={() => openItem(n)}
+              className={`w-full text-left px-4 py-3 flex items-start gap-2.5 transition-colors hover:bg-ink-1 ${
+                n.lida ? 'opacity-70' : ''
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
+                  n.lida ? 'bg-ink-3' : 'bg-blue'
+                }`}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-body text-ink-12 font-medium truncate">
+                  {n.titulo}
+                </span>
+                {n.corpo && (
+                  <span className="block text-micro text-ink-7 truncate">{n.corpo}</span>
+                )}
+                <span className="block text-meta text-ink-7 mt-0.5">
+                  {fmtDateBR(n.criado_em, 'relative')}
+                </span>
+              </span>
+              {n.lida ? null : <span className="sr-only">não lida</span>}
+            </button>
+          ))}
         </div>
       )}
-    </div>
+    </Popover>
   )
 }

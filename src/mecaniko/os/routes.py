@@ -19,7 +19,8 @@ from mecaniko.auth import Oficina, get_current_oficina
 from mecaniko.clientes.db import ClienteTable, VeiculoTable
 from mecaniko.clientes.repository import ClienteRepository, VeiculoRepository
 from mecaniko.config import get_settings
-from mecaniko.database import get_session, get_session_factory
+from mecaniko.database import get_session
+from mecaniko.notificacoes.service import notify_safe, get_session_factory
 from mecaniko.mecanicos.db import MecanicoTable
 from mecaniko.mecanicos.models import AtribuirMecanicoRequest
 from mecaniko.mecanicos.repository import MecanicoRepository
@@ -597,6 +598,16 @@ async def submit_aprovacao(
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    await notify_safe(
+        session,
+        os_row.oficina_id,
+        tipo="os_aprovada",
+        titulo=f"OS {os_row.numero} aprovada pelo cliente",
+        corpo="Orcamento aprovado pelo link de aprovacao.",
+        href=f"/os/{os_row.id}",
+    )
+    await session.commit()
 
     return {
         "status": "aprovada",

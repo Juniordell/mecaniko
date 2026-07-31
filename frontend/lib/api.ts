@@ -1270,3 +1270,29 @@ export async function listarAuditLog(opts?: {
   const resp = await fetch(url, { headers: { ..._auth() } })
   return _json(resp)
 }
+
+// --- Notificações -----------------------------------------------------------
+
+export async function getNotificacoes(): Promise<import('./types').NotificacoesResponse> {
+  const resp = await fetch(`${API_URL}/api/notificacoes`, {
+    method: 'GET',
+    headers: { ..._auth() },
+  })
+  return _json(resp)
+}
+
+export async function marcarNotificacaoLida(id: string): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/notificacoes/${id}/ler`, {
+    method: 'POST',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) throw new Error('Falha ao marcar notificação como lida')
+}
+
+export async function marcarTodasNotificacoesLidas(): Promise<void> {
+  const resp = await fetch(`${API_URL}/api/notificacoes/ler-todas`, {
+    method: 'POST',
+    headers: { ..._auth() },
+  })
+  if (!resp.ok) throw new Error('Falha ao marcar notificações como lidas')
+}

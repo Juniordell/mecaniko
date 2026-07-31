@@ -303,3 +303,18 @@ export interface TopMecanico {
   total_faturado: string
   total_os: number
 }
+
+export interface NotificacaoItem {
+  id: string
+  tipo: string
+  titulo: string
+  corpo: string | null
+  href: string | null
+  lida: boolean
+  criado_em: string
+}
+
+export interface NotificacoesResponse {
+  itens: NotificacaoItem[]
+  nao_lidas: number
+}

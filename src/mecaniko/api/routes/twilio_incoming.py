@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from mecaniko.chat.repository import ChatRepository
 from mecaniko.config import get_settings
 from mecaniko.database import get_session
+from mecaniko.notificacoes.service import notify_safe
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/webhooks/twilio", tags=["webhooks"])
@@ -111,6 +112,15 @@ async def twilio_incoming(
         # Duplicate webhook for the same SID — Twilio retried. Already
         # have this message persisted.
         return
+
+    await notify_safe(
+        session,
+        oficina_id,
+        tipo="chat_recebido",
+        titulo="Nova mensagem no WhatsApp",
+        corpo=body[:200],
+        href="/chat",
+    )
 
     logger.info(
         "twilio incoming routed sid=%s oficina=%s cliente=%s",

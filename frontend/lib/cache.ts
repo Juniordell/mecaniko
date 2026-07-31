@@ -32,6 +32,7 @@ import {
   getChatInbox,
   getChatThread,
   getChatUnread,
+  getNotificacoes,
 } from './api'
 import type {
   UsuarioResponse,
@@ -232,4 +233,14 @@ export function useChatUnread() {
 }
 export function mutateChatUnread() {
   return globalMutate('chat-unread')
+}
+
+export function useNotificacoes() {
+  return useSWR<import('./types').NotificacoesResponse>('notificacoes', getNotificacoes, {
+    ...config,
+    refreshInterval: 30_000,
+  })
+}
+export function mutateNotificacoes() {
+  return globalMutate('notificacoes')
 }

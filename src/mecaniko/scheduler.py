@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from mecaniko.audit.repository import AuditRepository
 from mecaniko.database import get_session_factory
+from mecaniko.notificacoes.service import notify_safe
 from mecaniko.oficinas.db import OficinasTable
 from mecaniko.os.db import OSTable
 from mecaniko.os.repository import LembreteRepository
@@ -130,6 +131,15 @@ async def send_pending_lembretes(settings, engine: AsyncEngine) -> None:
                     variables=variables,
                 )
                 await repo.mark_sent(session, lembrete.id)
+                await notify_safe(
+                    session,
+                    oficina_id,
+                    tipo="lembrete_enviado",
+                    titulo="Lembrete de retorno enviado",
+                    corpo=f"Cliente {lembrete.cliente_telefone}",
+                    href=f"/os/{lembrete.os_id}",
+                )
+                await session.commit()
             except Exception as exc:
                 logger.error(
                     "scheduler.send_pending_lembretes failed lembrete_id=%s reason=%s",

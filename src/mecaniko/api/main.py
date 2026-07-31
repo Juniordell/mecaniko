@@ -38,6 +38,7 @@ from mecaniko.estoque.routes import router as estoque_router
 from mecaniko.fornecedores.routes import router as fornecedores_router
 from mecaniko.mecanicos.routes import router as mecanicos_router
 from mecaniko.oficinas.routes import router as auth_router
+from mecaniko.notificacoes.routes import router as notificacoes_router
 from mecaniko.onboarding.routes import router as onboarding_router
 from mecaniko.os.routes import router as os_router
 from mecaniko.rate_limit import limiter
@@ -120,6 +121,7 @@ app.include_router(auth_reset_router)
 app.include_router(twilio_webhook_router)
 app.include_router(twilio_incoming_router)
 app.include_router(onboarding_router)
+app.include_router(notificacoes_router)
 
 _storage_dir = Path(_settings.storage_path)
 _storage_dir.mkdir(parents=True, exist_ok=True)

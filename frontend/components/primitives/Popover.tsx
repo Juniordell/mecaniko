@@ -10,6 +10,9 @@ interface PopoverProps {
   align?: 'start' | 'center' | 'end'
   sideOffset?: number
   className?: string
+  /** Controlled mode (e.g. close-on-select flows). Omit for uncontrolled. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 /**
@@ -23,9 +26,11 @@ export function Popover({
   align = 'center',
   sideOffset = 6,
   className = '',
+  open,
+  onOpenChange,
 }: PopoverProps) {
   return (
-    <RadixPopover.Root>
+    <RadixPopover.Root open={open} onOpenChange={onOpenChange}>
       <RadixPopover.Trigger asChild>{trigger}</RadixPopover.Trigger>
       <RadixPopover.Portal>
         <RadixPopover.Content
