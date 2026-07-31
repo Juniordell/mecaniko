@@ -1299,6 +1299,10 @@ body {
   background: var(--red-soft); color: var(--red-deep);
 }
 .crumb__chip--warn::before { background: var(--red); }
+.crumb__chip--slow {
+  background: var(--accent-soft); color: var(--accent-deep);
+}
+.crumb__chip--slow::before { background: var(--accent); }
 .crumb__chip--mute {
   background: var(--ink-2); color: var(--ink-8);
 }

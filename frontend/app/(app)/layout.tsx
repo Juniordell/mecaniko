@@ -11,11 +11,12 @@ import { ToastProvider } from '@/components/primitives/Toast'
 import { ConfirmProvider } from '@/components/primitives/Confirm'
 import { TooltipProvider } from '@/components/primitives/Tooltip'
 import { KeyboardHelp } from '@/components/layout/KeyboardHelp'
-import { useMe, useOSList, useClientes, usePedidos, useChatUnread } from '@/lib/cache'
+import { Icon } from '@/components/primitives/Icon'
+import { useMe, useOSList, usePedidos, useChatUnread } from '@/lib/cache'
 import { useHealth, type HealthState } from '@/hooks/useHealth'
 
 const PAGE_LABELS: Record<string, string> = {
-  os: 'Workflow',
+  os: 'Ordens de Serviço',
   chat: 'Conversas',
   dashboard: 'Dashboard',
   clientes: 'Clientes',
@@ -34,6 +35,16 @@ const HEALTH_LABEL: Record<HealthState, string> = {
   offline: 'Sem conexão',
 }
 
+// Second-segment labels for detail routes: /os/novo → "Nova OS";
+// /os/[id] and /clientes/[id] → "Detalhes" (ids are opaque UUIDs —
+// the page header carries the human identifier).
+function detailLabel(seg0: string, seg1?: string): string | null {
+  if (!seg1) return null
+  if (seg0 === 'os' && seg1 === 'novo') return 'Nova OS'
+  if (seg0 === 'os' || seg0 === 'clientes') return 'Detalhes'
+  return null
+}
+
 function DesktopCrumb({
   pathname,
   workshopName,
@@ -43,19 +54,35 @@ function DesktopCrumb({
   workshopName: string
   health: HealthState
 }) {
-  const seg = pathname.split('/').filter(Boolean)[0] ?? 'os'
-  const label = PAGE_LABELS[seg] ?? 'Workflow'
+  const segs = pathname.split('/').filter(Boolean)
+  const seg0 = segs[0] ?? 'os'
+  const label = PAGE_LABELS[seg0] ?? 'Ordens de Serviço'
+  const detail = detailLabel(seg0, segs[1])
+  // Severity is graded, not binary: slow (amber) is not the same story
+  // as offline (red).
   const chipClass =
     health === 'ok'
       ? 'crumb__chip'
       : health === 'unknown'
       ? 'crumb__chip crumb__chip--mute'
+      : health === 'degraded'
+      ? 'crumb__chip crumb__chip--slow'
       : 'crumb__chip crumb__chip--warn'
   return (
-    <div className="crumb" style={{ flexShrink: 0 }}>
-      <span style={{ color: 'var(--ink-7)' }}>{workshopName}</span>
+    <div className="crumb shrink-0">
+      <span className="text-ink-7">{workshopName}</span>
       <span className="crumb__sep">/</span>
-      <span className="crumb__cur">{label}</span>
+      {detail ? (
+        <>
+          <Link href={`/${seg0}`} className="hover:text-ink-11 transition-colors">
+            {label}
+          </Link>
+          <span className="crumb__sep">/</span>
+          <span className="crumb__cur">{detail}</span>
+        </>
+      ) : (
+        <span className="crumb__cur">{label}</span>
+      )}
       <span className={chipClass}>{HEALTH_LABEL[health]}</span>
     </div>
   )
@@ -77,7 +104,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // Shared cached fetches — every page component reuses these via SWR keys
   const { data: me } = useMe()
   const { data: os } = useOSList()
-  const { data: clientes } = useClientes()
   const { data: pedidos } = usePedidos(true)
   const { data: chatUnread } = useChatUnread()
 
@@ -91,7 +117,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     pedidos: (pedidos ?? []).filter((p) =>
       p.status === 'aguardando_envio_manual' || p.status === 'enviado_whatsapp',
     ).length,
-    clientes: (clientes ?? []).length,
     chat: chatUnread?.total ?? 0,
   }
 
@@ -126,21 +151,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <DesktopCrumb pathname={pathname} workshopName={workshopName} health={healthState} />
             <CommandSearch />
             <div className="app-actions">
-              <Link href="/agenda" className="icon-btn" title="Agenda" aria-label="Abrir agenda">
-                <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-                  <rect x="1.8" y="2.8" width="10.4" height="9.4" rx="1.2" stroke="currentColor" strokeWidth="1.4"/>
-                  <line x1="1.8" y1="5.5" x2="12.2" y2="5.5" stroke="currentColor" strokeWidth="1.4"/>
-                  <line x1="4.5" y1="1.5" x2="4.5" y2="3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-                  <line x1="9.5" y1="1.5" x2="9.5" y2="3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-                </svg>
+              <Link href="/agenda" className="icon-btn" aria-label="Abrir agenda">
+                <Icon name="calendar" size={16} />
               </Link>
               <NotificationBell />
               <div className="app-actions__divider" />
               <Link href="/os/novo" className="btn btn--primary btn--sm">
-                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                  <line x1="7" y1="2.5" x2="7" y2="11.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                  <line x1="2.5" y1="7" x2="11.5" y2="7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                </svg>
+                <Icon name="plus" size={12} strokeWidth={2} />
                 Nova OS
               </Link>
             </div>

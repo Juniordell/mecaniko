@@ -13,12 +13,12 @@ interface Group {
   items: Shortcut[]
 }
 
-const GROUPS: Group[] = [
+const groupsFor = (mod: string): Group[] => [
   {
     title: 'Geral',
     items: [
       { keys: ['?'], label: 'Mostrar atalhos' },
-      { keys: ['⌘', 'K'], label: 'Buscar OS, cliente, peça' },
+      { keys: [mod, 'K'], label: 'Buscar OS, cliente, peça' },
       { keys: ['Esc'], label: 'Fechar modal / drawer' },
     ],
   },
@@ -30,6 +30,11 @@ const GROUPS: Group[] = [
  */
 export function KeyboardHelp() {
   const [open, setOpen] = useState(false)
+  const [isMac, setIsMac] = useState(true)
+
+  useEffect(() => {
+    setIsMac(/Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent))
+  }, [])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -51,11 +56,11 @@ export function KeyboardHelp() {
       open={open}
       onClose={() => setOpen(false)}
       title="Atalhos de teclado"
-      subtitle="Aperte ? a qualquer momento pra abrir esta janela."
+      subtitle="Aperte ? a qualquer momento para abrir esta janela."
       size="md"
     >
       <div className="flex flex-col gap-5">
-        {GROUPS.map((group) => (
+        {groupsFor(isMac ? '⌘' : 'Ctrl').map((group) => (
           <div key={group.title}>
             <p className="text-micro font-semibold text-ink-7 uppercase mb-2">
               {group.title}
