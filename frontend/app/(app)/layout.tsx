@@ -5,7 +5,11 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { Sidebar } from '@/components/layout/Sidebar'
-import { CommandSearch } from '@/components/layout/CommandSearch'
+import {
+  CommandSearch,
+  CommandTrigger,
+  openCommandPalette,
+} from '@/components/layout/CommandSearch'
 import { NotificationBell } from '@/components/layout/NotificationBell'
 import { ToastProvider } from '@/components/primitives/Toast'
 import { ConfirmProvider } from '@/components/primitives/Confirm'
@@ -133,6 +137,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <ConfirmProvider>
     <TooltipProvider>
     <KeyboardHelp />
+    <CommandSearch />
     <div className="app-shell">
       {/* Desktop layout */}
       <div className="app-shell--desktop">
@@ -149,7 +154,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {/* Topbar — sits at top, never scrolls */}
           <div className="app-topbar">
             <DesktopCrumb pathname={pathname} workshopName={workshopName} health={healthState} />
-            <CommandSearch />
+            <CommandTrigger />
             <div className="app-actions">
               <Link href="/agenda" className="icon-btn" aria-label="Abrir agenda">
                 <Icon name="calendar" size={16} />
@@ -169,8 +174,27 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      {/* Mobile layout */}
+      {/* Mobile layout — with real top chrome (search, notifications,
+          health), not just a bare content well. */}
       <div className="mobile-shell md:hidden">
+        <header className="mobile-topbar">
+          <span
+            className={`mobile-topbar__health mobile-topbar__health--${healthState}`}
+            role="status"
+          >
+            <span className="sr-only">{HEALTH_LABEL[healthState]}</span>
+          </span>
+          <span className="mobile-topbar__name">{workshopName}</span>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Buscar"
+            onClick={openCommandPalette}
+          >
+            <Icon name="search" size={18} />
+          </button>
+          <NotificationBell />
+        </header>
         {children}
         <BottomNav />
       </div>

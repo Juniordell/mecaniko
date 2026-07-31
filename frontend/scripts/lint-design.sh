@@ -68,7 +68,6 @@ check() {
 # .field__label, rounded-xl → token).
 PENDING_FILES='app/(app)/os/novo/page.tsx
 components/auth/AuthPanel.tsx
-components/layout/CommandSearch.tsx
 components/layout/NotificationBell.tsx
 components/os/PixModal.tsx
 components/os/CotacaoPanel.tsx'

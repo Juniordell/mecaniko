@@ -1,196 +1,367 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useOSList, useClientes } from '@/lib/cache'
-import { fmtPhone } from '@/components/primitives/Design'
-import { SkeletonPanelRows } from '@/components/primitives/Skeleton'
+import { Command } from 'cmdk'
+import { useOSList, useClientes, useEstoque } from '@/lib/cache'
+import { fmtPhone, osStatusLabel } from '@/components/primitives/Design'
+import { Icon, type IconName } from '@/components/primitives/Icon'
+import { useFocusTrap } from '@/components/primitives/useFocusTrap'
 
-const STATUS_LABEL: Record<string, string> = {
-  rascunho: 'Rascunho',
-  aguardando_aprovacao: 'Aguardando',
-  aprovada: 'Aprovada',
-  em_andamento: 'Em andamento',
-  concluida: 'Concluída',
-  pago: 'Pago',
-  cancelada: 'Cancelada',
+const PAGES: Array<{ label: string; href: string; icon: IconName }> = [
+  { label: 'Ordens de Serviço', href: '/os', icon: 'clipboard' },
+  { label: 'Conversas', href: '/chat', icon: 'message-circle' },
+  { label: 'Agenda', href: '/agenda', icon: 'calendar' },
+  { label: 'Pedidos', href: '/pedidos', icon: 'shopping-cart' },
+  { label: 'Caixa', href: '/caixa', icon: 'banknote' },
+  { label: 'Dashboard', href: '/dashboard', icon: 'chart' },
+  { label: 'Clientes', href: '/clientes', icon: 'users' },
+  { label: 'Estoque', href: '/estoque', icon: 'package' },
+  { label: 'Notas e recibos', href: '/notas', icon: 'file' },
+  { label: 'Configurações', href: '/configuracoes', icon: 'settings' },
+]
+
+interface Recent {
+  label: string
+  sub?: string
+  href: string
+  icon: IconName
+}
+
+const recentsKey = () =>
+  `mecaniko_palette_recents_${
+    typeof window !== 'undefined'
+      ? localStorage.getItem('mecaniko_active_oficina') ?? 'default'
+      : 'default'
+  }`
+
+function loadRecents(): Recent[] {
+  try {
+    const raw = localStorage.getItem(recentsKey())
+    return raw ? (JSON.parse(raw) as Recent[]) : []
+  } catch {
+    return []
+  }
+}
+
+function saveRecent(entry: Recent) {
+  try {
+    const next = [entry, ...loadRecents().filter((r) => r.href !== entry.href)].slice(0, 6)
+    localStorage.setItem(recentsKey(), JSON.stringify(next))
+  } catch {
+    // localStorage unavailable (private mode) — recents just don't persist.
+  }
+}
+
+const alnum = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+const digits = (s: string) => s.replace(/\D/g, '')
+
+/**
+ * Global command palette (⌘K / Ctrl+K). cmdk drives selection, arrow
+ * keys, Enter and combobox ARIA; we drive matching (placa/phone
+ * digit-insensitive) and grouping. Searches OS, clientes, estoque and
+ * pages — the placeholder promises exactly what it delivers. Recents
+ * are stored per oficina in localStorage.
+ *
+ * Also opens via the `mecaniko:focus-command` window event (mobile
+ * header search launcher dispatches it).
+ */
+export function openCommandPalette() {
+  window.dispatchEvent(new Event('mecaniko:focus-command'))
+}
+
+/** Desktop topbar launcher — the palette itself is `<CommandSearch>`,
+ * mounted once at the shell root. */
+export function CommandTrigger() {
+  const [isMac, setIsMac] = useState(true)
+  useEffect(() => {
+    setIsMac(/Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent))
+  }, [])
+  return (
+    <div className="relative flex-1 flex justify-center max-w-[440px] mx-auto">
+      <button type="button" className="topbar__cmd w-full" onClick={openCommandPalette}>
+        <Icon name="search" size={13} className="shrink-0" />
+        <span className="flex-1 text-left text-ink-7 truncate">
+          Buscar OS, cliente, placa, peça…
+        </span>
+        <span className="topbar__cmd-kbd">{isMac ? '⌘K' : 'Ctrl K'}</span>
+      </button>
+    </div>
+  )
 }
 
 export function CommandSearch() {
   const router = useRouter()
-  const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  // Cached fetches — AppLayout already populates these on mount, so the
-  // command palette is instantly searchable on focus.
+  const [query, setQuery] = useState('')
+  const [recents, setRecents] = useState<Recent[]>([])
+  const panelRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(panelRef, open)
+
   const { data: os = [], isLoading: osLoading } = useOSList()
   const { data: clientes = [], isLoading: cliLoading } = useClientes()
-  const loading = osLoading || cliLoading
-  const inputRef = useRef<HTMLInputElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
+  const { data: pecas = [], isLoading: pecasLoading } = useEstoque()
+  const loading = osLoading || cliLoading || pecasLoading
 
-  const q = query.toLowerCase().trim()
-
-  const filteredOS = q.length >= 1
-    ? os.filter((o) =>
-        o.numero.toLowerCase().includes(q) ||
-        (o.cliente_nome ?? '').toLowerCase().includes(q) ||
-        (o.veiculo_placa ?? '').toLowerCase().replace('-', '').includes(q.replace('-', ''))
-      ).slice(0, 5)
-    : []
-
-  const filteredClientes = q.length >= 1
-    ? clientes.filter((c) =>
-        c.nome.toLowerCase().includes(q) ||
-        c.telefone.replace(/\D/g, '').includes(q.replace(/\D/g, ''))
-      ).slice(0, 4)
-    : []
-
-  const hasResults = filteredOS.length > 0 || filteredClientes.length > 0
-  const showPanel = open && q.length >= 1
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (
-        !panelRef.current?.contains(e.target as Node) &&
-        !inputRef.current?.contains(e.target as Node)
-      ) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+  const show = useCallback(() => {
+    setRecents(loadRecents())
+    setQuery('')
+    setOpen(true)
   }, [])
 
   useEffect(() => {
-    const focus = () => {
-      inputRef.current?.focus()
-      setOpen(true)
-    }
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        focus()
+        show()
       }
     }
+    const onOpenEvent = () => show()
     window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('mecaniko:focus-command', focus)
+    window.addEventListener('mecaniko:focus-command', onOpenEvent)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('mecaniko:focus-command', focus)
+      window.removeEventListener('mecaniko:focus-command', onOpenEvent)
     }
-  }, [])
+  }, [show])
 
-  const handleSelect = (href: string) => {
-    router.push(href)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [open])
+
+  const q = query.trim().toLowerCase()
+
+  const filteredOS =
+    q.length >= 1
+      ? os
+          .filter(
+            (o) =>
+              o.numero.toLowerCase().includes(q) ||
+              (o.cliente_nome ?? '').toLowerCase().includes(q) ||
+              alnum(o.veiculo_placa ?? '').includes(alnum(q)),
+          )
+          .slice(0, 5)
+      : []
+
+  const filteredClientes =
+    q.length >= 1
+      ? clientes
+          .filter(
+            (c) =>
+              c.nome.toLowerCase().includes(q) ||
+              (digits(q).length >= 3 && digits(c.telefone).includes(digits(q))),
+          )
+          .slice(0, 4)
+      : []
+
+  const filteredPecas =
+    q.length >= 1
+      ? pecas
+          .filter(
+            (p) =>
+              p.descricao.toLowerCase().includes(q) ||
+              (p.sku ?? '').toLowerCase().includes(q) ||
+              (p.marca ?? '').toLowerCase().includes(q),
+          )
+          .slice(0, 4)
+      : []
+
+  const filteredPages = PAGES.filter((p) => q.length === 0 || p.label.toLowerCase().includes(q))
+
+  const go = (href: string, recent: Recent) => {
+    saveRecent(recent)
     setOpen(false)
-    setQuery('')
+    router.push(href)
   }
 
   return (
-    <div className="relative flex-1 flex justify-center max-w-[440px] mx-auto">
-      <div className="topbar__cmd w-full">
-        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" className="shrink-0">
-          <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.4" />
-          <line x1="9.2" y1="9.2" x2="12" y2="12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-        <input
-          ref={inputRef}
-          type="text"
-          placeholder="Buscar OS, cliente, placa, peça…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => setOpen(true)}
-          onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-        />
-        {query ? (
-          <button
-            onClick={() => setQuery('')}
-            aria-label="Limpar busca"
-            className="shrink-0 text-ink-7 hover:text-ink-11 text-base leading-none transition-colors"
-            style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
+    <>
+      {open && (
+        <div className="modal-bg" onMouseDown={() => setOpen(false)}>
+          <div
+            ref={panelRef}
+            tabIndex={-1}
+            onMouseDown={(e) => e.stopPropagation()}
+            className="w-full h-full md:h-auto md:max-w-lg md:self-start md:mt-24 bg-surface md:border md:border-line md:rounded-mk-lg shadow-mk-xl overflow-hidden flex flex-col"
           >
-            ×
-          </button>
-        ) : (
-          <span className="topbar__cmd-kbd">⌘K</span>
-        )}
-      </div>
+            <Command shouldFilter={false} label="Busca global">
+              <div className="flex items-center gap-2 px-4 border-b border-line">
+                <Icon name="search" size={16} className="text-ink-7 shrink-0" />
+                <Command.Input
+                  data-autofocus
+                  value={query}
+                  onValueChange={setQuery}
+                  placeholder="Buscar OS, cliente, placa, peça ou página…"
+                  className="flex-1 h-control-touch md:h-control-lg bg-transparent outline-none text-base md:text-body text-ink-11 placeholder:text-ink-6"
+                />
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Fechar busca"
+                  className="icon-btn md:hidden"
+                >
+                  <Icon name="x" size={16} />
+                </button>
+              </div>
 
-      {showPanel && (
-        <div
-          ref={panelRef}
-          className="absolute top-full mt-2 left-0 w-80 bg-surface border border-line rounded-mk-lg shadow-mk-lg overflow-hidden z-50"
-        >
-          {loading ? (
-            <div aria-busy="true" aria-label="Carregando resultados">
-              <SkeletonPanelRows rows={3} />
-            </div>
-          ) : !hasResults ? (
-            <div className="px-4 py-3 text-caption text-ink-7">
-              Nenhum resultado para &ldquo;{query}&rdquo;
-            </div>
-          ) : (
-            <>
-              {filteredOS.length > 0 && (
-                <div>
-                  <p className="px-3 pt-3 pb-1 text-meta font-semibold text-ink-7 uppercase">
-                    Ordens de Serviço
-                  </p>
-                  {filteredOS.map((o) => (
-                    <button
-                      key={o.id}
-                      onClick={() => handleSelect(`/os/${o.id}`)}
-                      className="w-full text-left px-3 py-2.5 hover:bg-surface-2 transition-colors flex items-center gap-3"
-                    >
-                      <span className="font-mono text-micro text-ink-7 shrink-0 w-16">{o.numero}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-body text-ink-12 font-medium truncate">
-                          {o.cliente_nome ?? 'Cliente desconhecido'}
-                        </p>
-                        <p className="text-micro text-ink-7">
-                          {o.veiculo_placa ?? '—'} · {STATUS_LABEL[o.status] ?? o.status}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {filteredClientes.length > 0 && (
-                <div className={filteredOS.length > 0 ? 'border-t border-line-soft' : ''}>
-                  <p className="px-3 pt-3 pb-1 text-meta font-semibold text-ink-7 uppercase">
-                    Clientes
-                  </p>
-                  {filteredClientes.map((c) => {
-                    const initials = c.nome.split(' ').map((p) => p[0]).slice(0, 2).join('')
-                    return (
-                      <button
-                        key={c.id}
-                        onClick={() => handleSelect(`/clientes/${c.id}`)}
-                        className="w-full text-left px-3 py-2.5 hover:bg-surface-2 transition-colors flex items-center gap-3"
+              <Command.List className="flex-1 md:max-h-[380px] overflow-y-auto p-1.5">
+                {loading && q.length >= 1 && (
+                  <div className="px-3 py-2 text-caption text-ink-7" aria-live="polite">
+                    Carregando…
+                  </div>
+                )}
+
+                <Command.Empty>
+                  <div className="px-3 py-6 text-center text-caption text-ink-7">
+                    Nenhum resultado para &ldquo;{query}&rdquo;
+                  </div>
+                </Command.Empty>
+
+                {q.length === 0 && recents.length > 0 && (
+                  <Command.Group heading="Recentes" className="cmd-group">
+                    {recents.map((r) => (
+                      <Command.Item
+                        key={`recent-${r.href}`}
+                        value={`recent-${r.href}`}
+                        onSelect={() => go(r.href, r)}
+                        className="cmd-item"
                       >
-                        <div className="w-7 h-control-sm rounded-full bg-ink-12 text-white flex items-center justify-center text-meta font-bold shrink-0">
-                          {initials}
+                        <Icon name={r.icon} size={14} className="text-ink-7 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-body text-ink-12 truncate">{r.label}</p>
+                          {r.sub && <p className="text-micro text-ink-7 truncate">{r.sub}</p>}
                         </div>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+
+                {filteredOS.length > 0 && (
+                  <Command.Group heading="Ordens de Serviço" className="cmd-group">
+                    {filteredOS.map((o) => (
+                      <Command.Item
+                        key={o.id}
+                        value={`os-${o.id}`}
+                        onSelect={() =>
+                          go(`/os/${o.id}`, {
+                            label: `${o.numero} · ${o.cliente_nome ?? 'Cliente'}`,
+                            sub: o.veiculo_placa ?? undefined,
+                            href: `/os/${o.id}`,
+                            icon: 'clipboard',
+                          })
+                        }
+                        className="cmd-item"
+                      >
+                        <span className="font-mono text-micro text-ink-7 shrink-0 w-16">
+                          {o.numero}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-body text-ink-12 font-medium truncate">
+                            {o.cliente_nome ?? 'Cliente desconhecido'}
+                          </p>
+                          <p className="text-micro text-ink-7">
+                            {o.veiculo_placa ?? '—'} · {osStatusLabel(o.status)}
+                          </p>
+                        </div>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+
+                {filteredClientes.length > 0 && (
+                  <Command.Group heading="Clientes" className="cmd-group">
+                    {filteredClientes.map((c) => (
+                      <Command.Item
+                        key={c.id}
+                        value={`cliente-${c.id}`}
+                        onSelect={() =>
+                          go(`/clientes/${c.id}`, {
+                            label: c.nome,
+                            sub: fmtPhone(c.telefone),
+                            href: `/clientes/${c.id}`,
+                            icon: 'user',
+                          })
+                        }
+                        className="cmd-item"
+                      >
+                        <Icon name="user" size={14} className="text-ink-7 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-body text-ink-12 font-medium truncate">{c.nome}</p>
                           <p className="text-micro text-ink-7 font-mono">{fmtPhone(c.telefone)}</p>
                         </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </>
-          )}
-          <div className="px-4 py-2 text-meta text-ink-7 border-t border-line-soft bg-surface-2 flex items-center justify-between gap-2">
-            <span>Esc fecha</span>
-            <span className="flex items-center gap-1">
-              <kbd className="font-mono text-meta px-1 py-0.5 bg-surface border border-line rounded-mk-sm">?</kbd>
-              <span>atalhos</span>
-            </span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+
+                {filteredPecas.length > 0 && (
+                  <Command.Group heading="Estoque" className="cmd-group">
+                    {filteredPecas.map((p) => (
+                      <Command.Item
+                        key={p.id}
+                        value={`peca-${p.id}`}
+                        onSelect={() =>
+                          go('/estoque', {
+                            label: p.descricao,
+                            sub: p.sku ?? p.marca ?? undefined,
+                            href: '/estoque',
+                            icon: 'package',
+                          })
+                        }
+                        className="cmd-item"
+                      >
+                        <Icon name="package" size={14} className="text-ink-7 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-body text-ink-12 font-medium truncate">
+                            {p.descricao}
+                          </p>
+                          <p className="text-micro text-ink-7">
+                            {p.sku ? `${p.sku} · ` : ''}
+                            {p.quantidade} em estoque
+                          </p>
+                        </div>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+
+                {filteredPages.length > 0 && (
+                  <Command.Group heading="Páginas" className="cmd-group">
+                    {filteredPages.map((p) => (
+                      <Command.Item
+                        key={p.href}
+                        value={`page-${p.href}`}
+                        onSelect={() =>
+                          go(p.href, { label: p.label, href: p.href, icon: p.icon })
+                        }
+                        className="cmd-item"
+                      >
+                        <Icon name={p.icon} size={14} className="text-ink-7 shrink-0" />
+                        <span className="text-body text-ink-12">{p.label}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+              </Command.List>
+
+              <div className="px-4 py-2 text-meta text-ink-7 border-t border-line-soft bg-surface-2 hidden md:flex items-center gap-3">
+                <span>↑↓ navega</span>
+                <span>↵ abre</span>
+                <span>Esc fecha</span>
+              </div>
+            </Command>
           </div>
         </div>
       )}
-    </div>
+    </>
   )
 }
