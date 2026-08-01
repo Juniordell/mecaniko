@@ -1,6 +1,9 @@
 export type { PixResponse } from '@/lib/types'
 import type { PixResponse } from '@/lib/types'
 import { useToast } from '@/components/primitives/Toast'
+import { Modal } from '@/components/primitives/Modal'
+import { Button } from '@/components/primitives/Button'
+import { Icon } from '@/components/primitives/Icon'
 
 interface PixModalProps {
   open: boolean
@@ -10,7 +13,7 @@ interface PixModalProps {
 
 export function PixModal({ open, onClose, pix }: PixModalProps) {
   const toast = useToast()
-  if (!open || pix === null) return null
+  if (pix === null) return null
 
   const copy = async () => {
     try {
@@ -22,27 +25,36 @@ export function PixModal({ open, onClose, pix }: PixModalProps) {
   }
 
   return (
-    <div data-testid="pix-modal" className="fixed inset-0 bg-ink-12/70 flex items-center justify-center z-50">
-      <div className="bg-ink-12 rounded-mk-lg p-6 max-w-sm w-full mx-4 space-y-4 text-white border border-white/10 shadow-mk-xl">
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="sm"
+      title="Pagamento via Pix"
+      subtitle={`${pix.os_numero} · ${pix.valor}`}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Pronto
+          </Button>
+          <Button variant="primary" onClick={copy} iconLeft={<Icon name="copy" size={14} />}>
+            Copiar código
+          </Button>
+        </>
+      }
+    >
+      <div data-testid="pix-modal" className="space-y-4 text-center">
         <img
           src={`data:image/png;base64,${pix.qr_image_base64}`}
-          alt="QR Pix"
-          className="mx-auto w-48 h-48"
+          alt="QR Code Pix"
+          className="mx-auto w-48 h-48 rounded-mk-md"
         />
-        <code className="block text-caption break-all">{pix.pix_copia_cola}</code>
-        <button
-          onClick={copy}
-          className="w-full bg-surface-2 text-ink-12 font-semibold py-2 rounded-mk-md"
-        >
-          Copiar código
-        </button>
-        <button
-          onClick={onClose}
-          className="w-full bg-accent text-ink-12 font-semibold py-2 rounded-mk-md"
-        >
-          Fechar
-        </button>
+        <div>
+          <div className="text-caption text-ink-7 mb-1">Pix copia e cola</div>
+          <code className="block text-caption break-all bg-surface-2 border border-line rounded-mk-md p-2.5 text-ink-11">
+            {pix.pix_copia_cola}
+          </code>
+        </div>
       </div>
-    </div>
+    </Modal>
   )
 }
