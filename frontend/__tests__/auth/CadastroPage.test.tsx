@@ -86,7 +86,7 @@ describe('CadastroPage', () => {
   })
 
   it('on_409_shows_email_conflict_message', async () => {
-    vi.mocked(signupOficina).mockRejectedValue(new Error('409: Conflict'))
+    vi.mocked(signupOficina).mockRejectedValue({ status: 409 })
 
     render(<CadastroPage />)
 
@@ -96,7 +96,7 @@ describe('CadastroPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /criar conta/i }))
 
     await waitFor(() => {
-      expect(screen.getByText(/email já cadastrado/i)).toBeInTheDocument()
+      expect(screen.getByText(/já tem uma conta/i)).toBeInTheDocument()
     })
   })
 

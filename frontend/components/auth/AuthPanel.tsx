@@ -1,11 +1,8 @@
 export function AuthPanel() {
   return (
     <div className="auth__panel">
-      <div
-        className="flex items-center gap-2.5"
-        style={{ position: 'relative', zIndex: 1 }}
-      >
-        <div className="w-control h-control rounded-mk-md bg-accent flex items-center justify-center text-ink-12 shrink-0 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_6px_-1px_rgba(232,183,53,0.35)]">
+      <div className="relative z-[1] flex items-center gap-2.5">
+        <div className="w-control h-control rounded-mk-md bg-accent flex items-center justify-center text-ink-12 shrink-0 shadow-mk-sm">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
             <rect x="9" y="5" width="6" height="6" rx="1.5" fill="currentColor" />

@@ -20,12 +20,24 @@ export default function CadastroPage() {
     e.preventDefault()
     setLoading(true)
     setError('')
+    if (senha.length < 8) {
+      setError('A senha precisa ter ao menos 8 caracteres.')
+      setLoading(false)
+      return
+    }
     try {
       const data = await signupOficina(nome, email, senha)
       localStorage.setItem('mecaniko_api_key', data.api_key)
       router.push('/os')
-    } catch {
-      setError('Email já cadastrado')
+    } catch (err) {
+      const status = (err as { status?: number })?.status
+      if (status === 409) {
+        setError('Este email já tem uma conta. Tente entrar.')
+      } else if (status === 422) {
+        setError('Confira os dados: email válido e senha de ao menos 8 caracteres.')
+      } else {
+        setError('Não foi possível criar a conta agora. Tente novamente em instantes.')
+      }
     } finally {
       setLoading(false)
     }
@@ -59,6 +71,8 @@ export default function CadastroPage() {
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               placeholder="Oficina do Zé"
+              required
+              minLength={2}
               className="input"
             />
           </FormField>
@@ -68,23 +82,26 @@ export default function CadastroPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="zé@oficina.com.br"
+              placeholder="ze@oficina.com.br"
               inputMode="email"
               autoComplete="email"
               autoCapitalize="none"
+              required
               className="input"
             />
           </FormField>
 
           <FormField
             label="Senha"
-            hint="Use letras, números e ao menos um símbolo."
+            hint="Mínimo de 8 caracteres."
           >
             <PasswordInput
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               placeholder="Mínimo 8 caracteres"
               autoComplete="new-password"
+              required
+              minLength={8}
             />
           </FormField>
         </AuthForm>

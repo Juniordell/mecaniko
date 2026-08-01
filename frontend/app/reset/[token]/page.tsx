@@ -7,6 +7,7 @@ import { resetPasswordWithToken } from '@/lib/api'
 import { AuthPanel } from '@/components/auth/AuthPanel'
 import { AuthForm, PasswordInput } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
+import { Icon } from '@/components/primitives/Icon'
 
 export default function ResetPasswordPage() {
   const params = useParams()
@@ -23,8 +24,8 @@ export default function ResetPasswordPage() {
     e.preventDefault()
     setError('')
 
-    if (senha.length < 6) {
-      setError('A senha precisa ter pelo menos 6 caracteres.')
+    if (senha.length < 8) {
+      setError('A senha precisa ter pelo menos 8 caracteres.')
       return
     }
     if (senha !== confirma) {
@@ -61,7 +62,7 @@ export default function ResetPasswordPage() {
         {!done ? (
           <AuthForm
             title="Nova senha"
-            subtitle="Escolha uma nova senha. Mínimo 6 caracteres."
+            subtitle="Escolha uma nova senha. Mínimo 8 caracteres."
             onSubmit={handleSubmit}
             error={error || undefined}
             submitLabel="Redefinir senha"
@@ -75,7 +76,7 @@ export default function ResetPasswordPage() {
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="••••••••"
                 autoComplete="new-password"
-                minLength={6}
+                minLength={8}
                 required
                 autoFocus
               />
@@ -87,7 +88,7 @@ export default function ResetPasswordPage() {
                 onChange={(e) => setConfirma(e.target.value)}
                 placeholder="••••••••"
                 autoComplete="new-password"
-                minLength={6}
+                minLength={8}
                 required
               />
             </FormField>
@@ -96,8 +97,9 @@ export default function ResetPasswordPage() {
           <div className="auth__card">
             <h1 className="auth__title">Senha redefinida!</h1>
             <p className="auth__sub">Pronto. Redirecionando pro login…</p>
-            <div className="text-body text-ink-9 text-center py-4">
-              ✓ Tudo certo. Você já pode entrar com a nova senha.
+            <div className="flex items-center justify-center gap-2 text-body text-ink-9 py-4">
+              <span className="text-green"><Icon name="check-circle" size={16} /></span>
+              Tudo certo. Você já pode entrar com a nova senha.
             </div>
             <div className="mt-6 text-center">{loginLink}</div>
           </div>

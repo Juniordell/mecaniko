@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { Button } from './Button'
 import type { Tone } from './tone'
+import { MecanikoLockup } from '@/components/landing/Brand'
 
 /* ---------------------------------------------------------------------------
  * FieldGrid — responsive form grid (pairs with FormField children)
@@ -220,6 +221,12 @@ export function AuthForm({
   const headingId = useId()
   return (
     <div className="auth__card">
+      {/* Mobile brand — the split-screen AuthPanel is hidden < md, so
+          without this a phone signup would see no branding at all. */}
+      <div className="md:hidden mb-6">
+        <MecanikoLockup iconSize={26} wordSize={19} />
+        <p className="text-caption text-ink-7 mt-2">Gestão para oficinas mecânicas</p>
+      </div>
       <h1 className="auth__title" id={headingId}>
         {title}
       </h1>

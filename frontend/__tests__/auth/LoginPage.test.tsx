@@ -82,7 +82,7 @@ describe('LoginPage', () => {
   })
 
   it('on_error_shows_error_message', async () => {
-    vi.mocked(loginOficina).mockRejectedValue(new Error('401: Unauthorized'))
+    vi.mocked(loginOficina).mockRejectedValue({ status: 401 })
 
     render(<LoginPage />)
 
@@ -93,6 +93,22 @@ describe('LoginPage', () => {
     await waitFor(() => {
       expect(screen.getByText(/email ou senha incorretos/i)).toBeInTheDocument()
     })
+  })
+
+  it('on_server_error_shows_distinct_message', async () => {
+    vi.mocked(loginOficina).mockRejectedValue({ status: 500 })
+
+    render(<LoginPage />)
+
+    await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'test@test.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
+    await userEvent.click(screen.getByRole('button', { name: /entrar/i }))
+
+    await waitFor(() => {
+      // Not the credentials message — a server/connection error instead.
+      expect(screen.getByText(/não foi possível entrar/i)).toBeInTheDocument()
+    })
+    expect(screen.queryByText(/email ou senha incorretos/i)).not.toBeInTheDocument()
   })
 
   it('button_shows_loading_text_while_pending', async () => {

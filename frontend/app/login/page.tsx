@@ -23,8 +23,13 @@ export default function LoginPage() {
       const data = await loginOficina(email, senha)
       localStorage.setItem('mecaniko_api_key', data.api_key)
       router.push('/os')
-    } catch {
-      setError('Email ou senha incorretos')
+    } catch (err) {
+      const status = (err as { status?: number })?.status
+      if (status === 401) {
+        setError('Email ou senha incorretos.')
+      } else {
+        setError('Não foi possível entrar agora. Verifique sua conexão e tente novamente.')
+      }
     } finally {
       setLoading(false)
     }
@@ -64,10 +69,11 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="zé@oficina.com.br"
+              placeholder="ze@oficina.com.br"
               inputMode="email"
               autoComplete="email"
               autoCapitalize="none"
+              required
               className="input"
             />
           </FormField>
@@ -78,6 +84,7 @@ export default function LoginPage() {
               onChange={(e) => setSenha(e.target.value)}
               placeholder="••••••••"
               autoComplete="current-password"
+              required
             />
           </FormField>
         </AuthForm>
