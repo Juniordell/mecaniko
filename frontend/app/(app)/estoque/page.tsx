@@ -153,7 +153,7 @@ export default function EstoquePage() {
         aria-label={`Apagar ${p.descricao}`}
         className="h-control-sm w-7 text-ink-7 rounded-mk-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center disabled:opacity-50"
       >
-        <Icon name="x" size={13} />
+        <Icon name="x" size={14} />
       </button>
     </span>
   )

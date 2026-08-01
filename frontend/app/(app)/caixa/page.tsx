@@ -81,7 +81,7 @@ export default function CaixaPage() {
         (mobile ? 'h-control-touch w-control-touch' : 'h-control-sm w-7')
       }
     >
-      <Icon name="x" size={mobile ? 20 : 13} />
+      <Icon name="x" size={mobile ? 20 : 14} />
     </button>
   )
 
