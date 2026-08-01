@@ -180,8 +180,9 @@ describe('CotacaoPanel', () => {
     })
 
     // "Pedir" opens a confirmation modal; the request fires on "Enviar pedido".
+    // The Modal primitive labels the dialog via aria-labelledby -> title.
     await userEvent.click(screen.getByRole('button', { name: /pedir/i }))
-    expect(screen.getByRole('heading', { name: /pedir peça/i })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: /pedir peça/i })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /enviar pedido/i }))
 

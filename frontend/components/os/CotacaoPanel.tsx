@@ -11,6 +11,10 @@ import {
 import { fmtBR } from '@/components/primitives/Design'
 import { Spinner } from '@/components/primitives/Spinner'
 import { useToast } from '@/components/primitives/Toast'
+import { Modal } from '@/components/primitives/Modal'
+import { Button } from '@/components/primitives/Button'
+import { FormField } from '@/components/primitives/FormField'
+import { PhoneInput } from '@/components/primitives/MaskedInputs'
 import type { CotacaoResult, Fornecedor } from '@/lib/types'
 
 interface Props {
@@ -277,107 +281,91 @@ function PedirModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink-12/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div
-        className="bg-surface rounded-mk-lg border border-line max-w-md w-full p-5 space-y-4 shadow-mk-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div>
-          <h2 className="text-lead font-semibold text-ink-12">Pedir peça</h2>
-          <p className="text-caption text-ink-7 mt-0.5">{target.supplier_name} · {fmtBR(target.price)}</p>
-        </div>
-
-        <div className="bg-surface-2 rounded-mk-lg p-3 text-body text-ink-9">
+    <Modal
+      open
+      onClose={onClose}
+      title="Pedir peça"
+      subtitle={`${target.supplier_name} · ${fmtBR(target.price)}`}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={sending}>
+            Cancelar
+          </Button>
+          <Button onClick={submit} loading={sending}>
+            {sending ? 'Enviando…' : 'Enviar pedido'}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="bg-surface-2 rounded-mk-md p-3 text-body text-ink-9">
           {target.part_description}
         </div>
 
-        <div className="space-y-3">
-          <div className="flex flex-col gap-1">
-            <label className="text-micro font-semibold text-ink-12 uppercase">Quantidade</label>
+        <FormField label="Quantidade">
+          <input
+            type="number"
+            inputMode="numeric"
+            min="1"
+            className="input w-24"
+            value={quantidade}
+            onChange={(e) => setQuantidade(e.target.value)}
+          />
+        </FormField>
+
+        {fornecedores.length > 0 && (
+          <FormField label="Fornecedor cadastrado">
+            <select
+              className="select"
+              value={fornecedorId ?? ''}
+              onChange={(e) => {
+                const id = e.target.value || null
+                setFornecedorId(id)
+                if (id) {
+                  const f = fornecedores.find((x) => x.id === id)
+                  setWhatsapp(f?.whatsapp ?? '')
+                  setSalvar(false)
+                }
+              }}
+            >
+              <option value="">— Não cadastrado —</option>
+              {fornecedores.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.nome}{f.whatsapp ? ` · ${f.whatsapp}` : ''}
+                </option>
+              ))}
+            </select>
+          </FormField>
+        )}
+
+        <FormField
+          label="WhatsApp do fornecedor"
+          hint={!whatsapp ? 'Sem WhatsApp, o pedido só fica registrado.' : undefined}
+        >
+          <PhoneInput
+            value={whatsapp}
+            onChange={setWhatsapp}
+            disabled={!!fornecedorId}
+          />
+        </FormField>
+
+        {!fornecedorId && whatsapp && (
+          <label className="flex items-center gap-2 text-caption text-ink-9 cursor-pointer">
             <input
-              type="number"
-              min="1"
-              className="input h-control-lg w-24"
-              value={quantidade}
-              onChange={(e) => setQuantidade(e.target.value)}
+              type="checkbox"
+              checked={salvar}
+              onChange={(e) => setSalvar(e.target.checked)}
             />
-          </div>
+            Salvar {target.supplier_name} pra próxima vez
+          </label>
+        )}
 
-          {fornecedores.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <label className="text-micro font-semibold text-ink-12 uppercase">Fornecedor cadastrado</label>
-              <select
-                className="select h-control-lg"
-                value={fornecedorId ?? ''}
-                onChange={(e) => {
-                  const id = e.target.value || null
-                  setFornecedorId(id)
-                  if (id) {
-                    const f = fornecedores.find((x) => x.id === id)
-                    setWhatsapp(f?.whatsapp ?? '')
-                    setSalvar(false)
-                  }
-                }}
-              >
-                <option value="">— Não cadastrado —</option>
-                {fornecedores.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.nome}{f.whatsapp ? ` · ${f.whatsapp}` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-1">
-            <label className="text-micro font-semibold text-ink-12 uppercase">WhatsApp do fornecedor</label>
-            <input
-              type="tel"
-              placeholder="+5511999999999"
-              inputMode="tel"
-              autoComplete="tel"
-              className="input h-control-lg"
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-              disabled={!!fornecedorId}
-            />
-            {!whatsapp && (
-              <p className="text-micro text-ink-7">Sem WhatsApp, o pedido só fica registrado.</p>
-            )}
-          </div>
-
-          {!fornecedorId && whatsapp && (
-            <label className="flex items-center gap-2 text-caption text-ink-9 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={salvar}
-                onChange={(e) => setSalvar(e.target.checked)}
-                className="rounded"
-              />
-              Salvar {target.supplier_name} pra próxima vez
-            </label>
-          )}
-        </div>
-
-        {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
-
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            onClick={onClose}
-            disabled={sending}
-            className="h-control-lg px-4 border border-line bg-surface text-body font-medium text-ink-12 rounded-mk-md hover:border-ink-12 transition-colors disabled:opacity-50"
-          >
-            Cancelar
-          </button>
-          <button
-            onClick={submit}
-            disabled={sending}
-            className="h-control-lg px-4 bg-ink-11 text-white text-body font-semibold rounded-mk-md hover:bg-ink-12 transition-colors disabled:opacity-50"
-          >
-            {sending ? 'Enviando…' : 'Enviar pedido'}
-          </button>
-        </div>
+        {error && (
+          <p className="text-caption text-red" role="alert" aria-live="polite">
+            {error}
+          </p>
+        )}
       </div>
-    </div>
+    </Modal>
   )
 }
