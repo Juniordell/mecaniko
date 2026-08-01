@@ -268,7 +268,7 @@ export function UsuariosTab({ me }: { me: OficinaMeResponse }) {
               }}
               className="btn btn--ghost btn--sm"
             >
-              <Icon name="copy" size={13} />
+              <Icon name="copy" size={14} />
               Copiar chave
             </button>
             <button

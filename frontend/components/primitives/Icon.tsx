@@ -141,7 +141,7 @@ const REGISTRY = {
 
 export type IconName = keyof typeof REGISTRY
 
-export type IconSize = 12 | 14 | 16 | 20 | 24
+export type IconSize = 12 | 14 | 16 | 20 | 24 | 32
 
 interface IconProps extends Omit<ComponentProps<typeof Plus>, 'size'> {
   name: IconName
