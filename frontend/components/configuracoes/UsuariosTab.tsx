@@ -22,6 +22,9 @@ import type { MecanicoResponse } from '@/lib/types'
 import { useConfirm } from '@/components/primitives/Confirm'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { Modal } from '@/components/primitives/Modal'
+import { Button } from '@/components/primitives/Button'
+import { FormField } from '@/components/primitives/FormField'
+import { Icon } from '@/components/primitives/Icon'
 import { SkeletonTable } from '@/components/primitives/Skeleton'
 import { useToast } from '@/components/primitives/Toast'
 
@@ -149,13 +152,46 @@ export function UsuariosTab({ me }: { me: OficinaMeResponse }) {
   }
 
   async function toggleAtivo(u: UsuarioResponse) {
-    await atualizarUsuario(u.id, { ativo: !u.ativo })
-    await refresh()
+    try {
+      await atualizarUsuario(u.id, { ativo: !u.ativo })
+      toast.success(u.ativo ? 'Acesso desativado' : 'Acesso reativado')
+      await refresh()
+    } catch (e) {
+      toast.error('Falha ao atualizar acesso', e instanceof Error ? e.message : undefined)
+      await refresh()
+    }
   }
 
   async function changeRole(u: UsuarioResponse, novo: UserRole) {
-    await atualizarUsuario(u.id, { role: novo })
-    await refresh()
+    if (novo === u.role) return
+    // Lockout guard: you can never strip your own admin access — another
+    // admin must do it. Detected by email (me has no user id). refresh()
+    // resets the <select> back to the stored role.
+    if (u.email === me.user_email && u.role === 'admin' && novo !== 'admin') {
+      toast.error(
+        'Você não pode remover seu próprio acesso de administrador',
+        'Peça a outro administrador para alterar seu papel.',
+      )
+      await refresh()
+      return
+    }
+    const ok = await confirm({
+      title: 'Alterar papel',
+      message: `Alterar o papel de ${u.nome} para ${ROLE_LABELS[novo]}? As permissões mudam imediatamente.`,
+      confirmLabel: 'Alterar papel',
+    })
+    if (!ok) {
+      await refresh()
+      return
+    }
+    try {
+      await atualizarUsuario(u.id, { role: novo })
+      toast.success('Papel atualizado')
+      await refresh()
+    } catch (e) {
+      toast.error('Falha ao alterar papel', e instanceof Error ? e.message : undefined)
+      await refresh()
+    }
   }
 
   async function regen(u: UsuarioResponse) {
@@ -212,20 +248,37 @@ export function UsuariosTab({ me }: { me: OficinaMeResponse }) {
       </div>
 
       {createdKey && (
-        <div className="bg-accent-soft border border-accent/30 rounded-md p-3 text-caption">
+        <div className="bg-accent-soft border border-accent/30 rounded-mk-md p-3 text-caption">
           <div className="font-semibold text-accent-deep mb-1">
-            Chave gerada — anote agora, não será exibida novamente:
+            Chave gerada — copie agora, não será exibida novamente:
           </div>
-          <code className="block text-micro font-mono break-all bg-white border border-accent/40 rounded p-2 text-accent-deep">
+          <code className="block text-micro font-mono break-all bg-surface border border-accent/40 rounded-mk-sm p-2 text-accent-deep">
             {createdKey}
           </code>
-          <button
-            type="button"
-            onClick={() => setCreatedKey(null)}
-            className="mt-2 text-accent-deep underline"
-          >
-            Já anotei, ocultar
-          </button>
+          <div className="mt-2 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(createdKey)
+                  toast.success('Chave copiada')
+                } catch {
+                  toast.error('Não foi possível copiar', 'Selecione e copie manualmente.')
+                }
+              }}
+              className="btn btn--ghost btn--sm"
+            >
+              <Icon name="copy" size={13} />
+              Copiar chave
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreatedKey(null)}
+              className="text-accent-deep underline"
+            >
+              Já copiei, ocultar
+            </button>
+          </div>
         </div>
       )}
 
@@ -266,13 +319,13 @@ export function UsuariosTab({ me }: { me: OficinaMeResponse }) {
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
             <div>
               <label className="field__label">Papel</label>
               <select
-                className="input"
+                className="select cursor-pointer"
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
               >
@@ -319,13 +372,9 @@ export function UsuariosTab({ me }: { me: OficinaMeResponse }) {
           )}
           {error && <div className="text-caption text-red" role="alert" aria-live="polite">{error}</div>}
           <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={busy}
-              className="h-control-lg px-4 bg-ink-11 text-white text-body font-semibold rounded-md hover:bg-ink-12 disabled:opacity-50"
-            >
+            <Button type="submit" size="lg" loading={busy}>
               {busy ? 'Criando…' : 'Criar usuário'}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -349,8 +398,8 @@ export function UsuariosTab({ me }: { me: OficinaMeResponse }) {
           }
         />
       ) : (
-        <div className="border border-line rounded-mk-lg overflow-hidden bg-surface shadow-xs">
-          <table className="w-full text-body">
+        <div className="border border-line rounded-mk-lg overflow-x-auto bg-surface shadow-xs">
+          <table className="w-full min-w-[560px] text-body">
             <thead className="bg-surface-2 text-micro uppercase text-ink-7">
               <tr>
                 <th className="text-left px-4 py-2.5 font-semibold">Nome</th>
@@ -594,10 +643,17 @@ function AddGuestModal({
       title="Adicionar membro"
       subtitle="O email precisa pertencer a um usuário já cadastrado em outra oficina. Ele continua usando a mesma senha — você só está dando acesso a esta oficina."
       size="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form="add-guest-form" loading={busy}>
+            {busy ? 'Adicionando…' : 'Adicionar membro'}
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={submit} className="space-y-4">
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">Email do usuário</label>
+      <form id="add-guest-form" onSubmit={submit} className="space-y-4">
+        <FormField label="Email do usuário">
           <input
             type="email"
             value={email}
@@ -608,43 +664,26 @@ function AddGuestModal({
             autoCapitalize="none"
             autoFocus
             required
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
+            className="input"
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">Papel</label>
+        </FormField>
+        <FormField label="Papel">
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as UserRole)}
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
+            className="select cursor-pointer"
           >
             <option value="mecanico">{ROLE_LABELS.mecanico}</option>
             <option value="recepcao">{ROLE_LABELS.recepcao}</option>
             <option value="gerente">{ROLE_LABELS.gerente}</option>
             <option value="admin">{ROLE_LABELS.admin}</option>
           </select>
-        </div>
+        </FormField>
         {err && (
           <p className="text-caption text-red" role="alert" aria-live="polite">
             {err}
           </p>
         )}
-        <div className="flex justify-end gap-2 pt-2 border-t border-line-soft">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-control-touch md:h-control px-3 border border-line bg-surface text-caption font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="h-control-touch md:h-control px-3 bg-ink-11 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
-          >
-            {busy ? 'Adicionando…' : 'Adicionar membro'}
-          </button>
-        </div>
       </form>
     </Modal>
   )
@@ -674,8 +713,8 @@ function ResetPasswordModal({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (senha.length < 6) {
-      setErr('Mínimo de 6 caracteres.')
+    if (senha.length < 8) {
+      setErr('Mínimo de 8 caracteres.')
       return
     }
     if (senha !== confirma) {
@@ -702,54 +741,44 @@ function ResetPasswordModal({
       title="Definir nova senha"
       subtitle={`Define a senha de ${target.nome}. O usuário precisará usá-la no próximo login.`}
       size="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form="reset-senha-form" loading={busy}>
+            {busy ? 'Salvando…' : 'Definir senha'}
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={submit} className="space-y-4">
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">Nova senha</label>
+      <form id="reset-senha-form" onSubmit={submit} className="space-y-4">
+        <FormField label="Nova senha" hint="Mínimo de 8 caracteres.">
           <input
             type="password"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
             autoComplete="new-password"
             autoFocus
-            minLength={6}
+            minLength={8}
             required
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
+            className="input"
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-ink-12">Confirmar nova senha</label>
+        </FormField>
+        <FormField label="Confirmar nova senha">
           <input
             type="password"
             value={confirma}
             onChange={(e) => setConfirma(e.target.value)}
             autoComplete="new-password"
-            minLength={6}
+            minLength={8}
             required
-            className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
+            className="input"
           />
-        </div>
+        </FormField>
         {err && (
           <p className="text-caption text-red" role="alert" aria-live="polite">
             {err}
           </p>
         )}
-        <div className="flex justify-end gap-2 pt-2 border-t border-line-soft">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-control-touch md:h-control px-3 border border-line bg-surface text-caption font-medium text-ink-12 rounded-md hover:border-ink-12 transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="h-control-touch md:h-control px-3 bg-ink-11 text-white text-caption font-semibold rounded-md hover:bg-ink-12 transition-colors disabled:opacity-50"
-          >
-            {busy ? 'Salvando…' : 'Definir senha'}
-          </button>
-        </div>
       </form>
     </Modal>
   )

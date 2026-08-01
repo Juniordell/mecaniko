@@ -128,9 +128,7 @@ export function AtividadeTab({ me }: { me: OficinaMeResponse }) {
                 const numero = (meta.numero as string | undefined) ?? null
                 const detalhe = numero
                   ? `OS ${numero}`
-                  : (meta.email as string | undefined) ??
-                    e.target_id?.slice(0, 8) ??
-                    ''
+                  : (meta.email as string | undefined) ?? '—'
                 return (
                   <tr key={e.id} className="border-t border-line-soft">
                     <td className="px-3 py-2 text-ink-7 whitespace-nowrap">

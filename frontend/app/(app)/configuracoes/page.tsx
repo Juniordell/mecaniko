@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getMe,
   patchMe,
@@ -156,9 +156,9 @@ function LogoBlock({
               type="button"
               onClick={handleRemove}
               disabled={busy}
-              className="text-micro text-ink-7 hover:text-red text-left"
+              className="btn btn--danger-quiet btn--sm self-start"
             >
-              Remover
+              Remover logo
             </button>
           )}
         </div>
@@ -169,7 +169,7 @@ function LogoBlock({
   )
 }
 
-function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: OficinaMeResponse) => void }) {
+function OficinaTab({ me, onSaved, onDirtyChange }: { me: OficinaMeResponse; onSaved: (m: OficinaMeResponse) => void; onDirtyChange?: (d: boolean) => void }) {
   const [nome, setNome] = useState(me.nome)
   const [cnpj, setCnpj] = useState(me.cnpj ?? '')
   const [endereco, setEndereco] = useState(me.endereco ?? '')
@@ -184,6 +184,18 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+
+  const diasNow = Array.from(diasSet).sort().join(',')
+  const diasInit = (me.dias_funcionamento ?? '1,2,3,4,5,6').split(',').map((d) => d.trim()).filter(Boolean).sort().join(',')
+  const dirty =
+    nome !== me.nome || cnpj !== (me.cnpj ?? '') || endereco !== (me.endereco ?? '') ||
+    cidade !== (me.cidade ?? '') || estado !== (me.estado ?? '') || cep !== (me.cep ?? '') ||
+    horarioInicio !== (me.horario_inicio ?? '08:00') || horarioFim !== (me.horario_fim ?? '18:00') ||
+    diasNow !== diasInit
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+    return () => onDirtyChange?.(false)
+  }, [dirty, onDirtyChange])
 
   const toggleDia = (d: string) => {
     setDiasSet((prev) => {
@@ -317,7 +329,7 @@ function OficinaTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Ofici
                 onClick={() => toggleDia(num)}
                 aria-pressed={active}
                 className={
-                  'h-9 min-w-[44px] px-2.5 text-caption font-semibold rounded-md border transition-colors ' +
+                  'h-control-touch md:h-control min-w-control-touch px-2.5 text-caption font-semibold rounded-mk-md border transition-colors ' +
                   (active
                     ? 'bg-ink-12 text-white border-ink-12 shadow-sm'
                     : 'bg-surface text-ink-9 border-line hover:border-ink-9 hover:text-ink-12')
@@ -342,7 +354,7 @@ const NFSE_OPTIONS = [
   { value: 'nfse_nacional_direto', label: 'NFS-e Nacional direto (gov.br)' },
 ]
 
-function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: OficinaMeResponse) => void }) {
+function FiscalTab({ me, onSaved, onDirtyChange }: { me: OficinaMeResponse; onSaved: (m: OficinaMeResponse) => void; onDirtyChange?: (d: boolean) => void }) {
   const [pixKey, setPixKey] = useState(me.pix_key ?? '')
   const [nfse, setNfse] = useState(me.nfse_provider ?? '')
   const [inscricao, setInscricao] = useState(me.inscricao_municipal ?? '')
@@ -350,6 +362,14 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+
+  const dirty =
+    pixKey !== (me.pix_key ?? '') || nfse !== (me.nfse_provider ?? '') ||
+    inscricao !== (me.inscricao_municipal ?? '') || ibge !== (me.municipio_codigo_ibge ?? '')
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+    return () => onDirtyChange?.(false)
+  }, [dirty, onDirtyChange])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -436,12 +456,11 @@ function FiscalTab({ me, onSaved }: { me: OficinaMeResponse; onSaved: (m: Oficin
           />
         </FormField>
       </FieldGrid>
-      <div className="bg-surface-2 border border-line rounded-lg p-3 text-caption text-ink-7 leading-relaxed">
-        <strong className="text-ink-12">Status da emissão:</strong> a integração Focus NFe está
-        codada e pronta. A emissão automática só começa quando o token{' '}
-        <code className="font-mono bg-surface px-1 rounded">FOCUS_NFE_TOKEN</code> for configurado
-        no Railway. Até lá, o pagamento de uma OS apenas registra um protocolo stub —
-        nenhuma nota fiscal real é emitida.
+      <div className="bg-surface-2 border border-line rounded-mk-md p-3 text-caption text-ink-7 leading-relaxed">
+        <strong className="text-ink-12">Emissão de nota fiscal:</strong> ainda não está ativa.
+        Preencha os dados fiscais acima — assim que a emissão automática de NFS-e for
+        liberada para a sua oficina, cada OS paga gerará a nota sozinha. Por enquanto, o
+        pagamento é registrado normalmente, mas sem nota fiscal.
       </div>
       <SettingsSaveRow saving={saving} saved={saved} error={error} />
     </form>
@@ -698,13 +717,52 @@ function _initialSection(): Section {
 }
 
 export default function ConfiguracoesPage() {
+  const confirm = useConfirm()
   const [section, setSection] = useState<Section>(_initialSection)
   const [me, setMe] = useState<OficinaMeResponse | null>(null)
   const [loading, setLoading] = useState(true)
+  // Live dirty flag for the active editable tab. Read synchronously at
+  // tab-switch time so we can warn before the tab unmounts and its edits
+  // are discarded.
+  const dirtyRef = useRef(false)
+  const onDirtyChange = useCallback((d: boolean) => { dirtyRef.current = d }, [])
 
   useEffect(() => {
     getMe().then(setMe).finally(() => setLoading(false))
   }, [])
+
+  // Reflect the active tab in the URL (?tab=) so back/forward + deep links
+  // and refreshes land on the same section.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('tab') !== section) {
+      url.searchParams.set('tab', section)
+      window.history.replaceState(null, '', url)
+    }
+  }, [section])
+
+  useEffect(() => {
+    function onPop() { setSection(_initialSection()) }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  const selectSection = useCallback(async (k: Section) => {
+    if (k === section) return
+    if (dirtyRef.current) {
+      const ok = await confirm({
+        title: 'Descartar alterações?',
+        message: 'Você tem alterações não salvas nesta aba. Se sair agora, elas serão perdidas.',
+        confirmLabel: 'Descartar',
+        cancelLabel: 'Continuar editando',
+        variant: 'danger',
+      })
+      if (!ok) return
+    }
+    dirtyRef.current = false
+    setSection(k)
+  }, [section, confirm])
 
   return (
     <PageShell
@@ -723,7 +781,7 @@ export default function ConfiguracoesPage() {
             return (
               <button
                 key={k}
-                onClick={() => setSection(k)}
+                onClick={() => void selectSection(k)}
                 aria-current={active ? 'page' : undefined}
                 className={
                   'shrink-0 md:shrink text-left px-3 h-9 md:h-10 inline-flex items-center text-body rounded-md transition-colors relative ' +
@@ -743,12 +801,12 @@ export default function ConfiguracoesPage() {
             <SkeletonForm rows={4} />
           ) : (
             <>
-              {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} />}
-              {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} />}
+              {section === 'oficina' && <OficinaTab me={me} onSaved={setMe} onDirtyChange={onDirtyChange} />}
+              {section === 'fiscal' && <FiscalTab me={me} onSaved={setMe} onDirtyChange={onDirtyChange} />}
               {section === 'equipe' && <UsuariosTab me={me} />}
               {section === 'atividade' && <AtividadeTab me={me} />}
               {section === 'fornecedores' && <FornecedoresTab />}
-              {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => setSection('fiscal')} />}
+              {section === 'integracoes' && <IntegracoesTab me={me} onGoToFiscal={() => void selectSection('fiscal')} />}
               {section === 'conta' && <ContaTab me={me} onSaved={setMe} />}
             </>
           )}
