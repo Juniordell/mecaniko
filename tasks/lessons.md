@@ -568,3 +568,19 @@
   2. CI must run what the deploy runs. Added a `Frontend build` step to `ci.yml` (2026-05-18) so this class of failure is caught in PRs, not on `main`. When you add a new deploy-time check (build, migration, etc.), mirror it in CI in the same change.
   3. Empty/truncated files survive most gates. After a large merge, `git diff --name-only BASE HEAD | while read f; do [ -f "$f" ] && [ ! -s "$f" ] && echo "EMPTY $f"; done` (excluding intentional `__init__.py`/`py.typed`).
   4. `tsc --noEmit` over the whole repo is *stricter* than `next build` (build only type-checks its graph, not `__tests__`). Don't read repo-wide `tsc` test-file noise as a build blocker — and don't let it hide a real route-file error either. Filter to non-test paths to judge build health.
+
+---
+
+## 2026-08 — An operable kanban can't ignore the state machine's shape
+
+- **What was non-obvious:** the read-only board grouped statuses into 4 tidy columns, but the OS lifecycle is a *partial, client-gated* state machine: the only shop-triggerable transitions are single-step endpoints (`enviarAprovacao`, `iniciarOS`, `concluirOS`, `pagarOS`), and one step — `aguardando_aprovacao → aprovada` — happens on the customer's approval link, not in the app at all. A naive "drop card anywhere → set status" board would fabricate transitions that no endpoint can perform (and silently imply the shop can approve on the customer's behalf).
+- **Why:** columns that merge multiple statuses (`[aprovada, em_andamento]`, `[concluida, pago]`) hide which drags are legal. Drag UIs invite *any* move; the domain allows only a few.
+- **How to apply:** model the board as **one column per lifecycle stage** so each forward drag maps 1:1 to exactly one real endpoint, and put the legality in a **pure function** (`kanbanTransition(status, targetColumn) → {ok, action, optimisticStatus} | {ok:false, reason}`) that the component calls — so it's unit-testable without simulating drag events (dnd-kit drag simulation in jsdom is unreliable; test the brain, not the gesture). Reject client-gated and backward drags with a customer-facing reason instead of pretending they worked. Optimism belongs on the drop: move immediately, roll back + `toast.error` on failure.
+
+---
+
+## 2026-08 — `next build` type-checks app code; `tsc --noEmit` also checks tests — and forks can inherit each other's masked errors
+
+- **What happened:** building Phase 3 on the Phase 2 branch, `tsc` surfaced 3 production errors (`<Icon size={13}/18}` off the `IconSize` union in layout/CommandSearch/Sidebar) plus stale `__tests__` type errors (`ItemOS` mock missing a field; a login mock with excess props). The Phase 2 fork had reported "tsc clean" but had **held its final tsc for a backend run and never completed it**, so those slipped onto the base I inherited.
+- **Why:** the CI gate is `next build` (types the app graph only) + vitest (no types) + design-lint. Test-file type errors block *nothing* in CI, so they accumulate silently; a fork that skips its final tsc ships production type errors that only the *next* fork discovers.
+- **How to apply:** (1) a fork's last verification step must actually finish before it reports — "held for X" is not "passed." (2) When you inherit a branch, run `tsc` early and split the output: `grep -v __tests__` is your real build-health signal (fix those; they block `next build`), test-file errors are pre-existing debt to note, not necessarily fix. (3) `<Icon>`'s `size` is a closed union (12/14/16/20/24) — don't reach for 11/13/18.

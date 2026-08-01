@@ -61,9 +61,9 @@ describe('LembreteList', () => {
 
   it('shows 30/60/90 day labels', () => {
     render(<LembreteList lembretes={mockLembretes} onCancel={onCancel} />)
-    expect(screen.getByText('30 dias')).toBeInTheDocument()
-    expect(screen.getByText('60 dias')).toBeInTheDocument()
-    expect(screen.getByText('90 dias')).toBeInTheDocument()
+    expect(screen.getByText('30d')).toBeInTheDocument()
+    expect(screen.getByText('60d')).toBeInTheDocument()
+    expect(screen.getByText('90d')).toBeInTheDocument()
   })
 
   it('shows Pendente badge for unsent, uncancelled lembrete', () => {
