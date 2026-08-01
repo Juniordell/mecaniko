@@ -28,6 +28,7 @@ import { Icon } from '@/components/primitives/Icon'
 import { Button } from '@/components/primitives/Button'
 import { MoneyInput, moneyToMasked } from '@/components/primitives/MaskedInputs'
 import { parseBRMoney } from '@/components/primitives/Design'
+import { Tabs, TabPanel } from '@/components/primitives/Tabs'
 import { FotoUpload } from '@/components/os/FotoUpload'
 import { VozUpload } from '@/components/os/VozUpload'
 import { ItemRow } from '@/components/os/ItemRow'
@@ -59,6 +60,8 @@ function CardHeader({ title, right }: { title: string; right?: React.ReactNode }
   )
 }
 
+type OSTab = 'orcamento' | 'pecas' | 'midia' | 'historico'
+
 export default function OSDetailPage() {
   const params = useParams()
   const id = params.id as string
@@ -68,6 +71,7 @@ export default function OSDetailPage() {
   const [os, setOS] = useState<OrdemServico | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [tab, setTab] = useState<OSTab>('orcamento')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -251,7 +255,7 @@ export default function OSDetailPage() {
   if (error) {
     return (
       <PageShell title="Ordem de serviço" subtitle="Não foi possível carregar">
-        <p className="text-caption text-red" role="alert" aria-live="polite">Erro: {error}</p>
+        <FormAlert tone="danger">Não foi possível carregar esta OS. Recarregue a página.</FormAlert>
       </PageShell>
     )
   }
@@ -265,6 +269,51 @@ export default function OSDetailPage() {
     .filter(Boolean)
     .join(' ')
 
+  const histCount = (veiculoHist?.historico.length ?? 0) + lembretes.length
+
+  // The single contextual next-action for the current status. Rendered in
+  // the desktop rail AND (on phones) the sticky bottom bar — extracted so
+  // advancing the OS is always one tap, never a scroll past the tabs.
+  const primaryAction =
+    os.status === 'rascunho' ? (
+      <Button block size="lg" onClick={handleSendAprovacao} loading={sending}>
+        {sending ? 'Enviando…' : 'Enviar para aprovação'}
+      </Button>
+    ) : os.status === 'aprovada' ? (
+      <Button
+        block
+        size="lg"
+        loading={actionBusy}
+        onClick={() => handleAction(() => iniciarOS(id), 'iniciar OS', 'OS iniciada')}
+      >
+        Iniciar OS
+      </Button>
+    ) : os.status === 'em_andamento' ? (
+      <Button
+        block
+        size="lg"
+        loading={actionBusy}
+        onClick={() => handleAction(() => concluirOS(id), 'concluir OS', 'OS concluída')}
+      >
+        Concluir OS
+      </Button>
+    ) : os.status === 'concluida' ? (
+      <Button
+        block
+        size="lg"
+        loading={actionBusy}
+        onClick={() => handleAction(() => pagarOS(id), 'registrar pagamento', 'Pagamento registrado')}
+      >
+        Registrar pagamento
+      </Button>
+    ) : null
+
+  const actionAlert = (sendError || actionError) && (
+    <p className="text-body text-red" role="alert" aria-live="polite">
+      {sendError || actionError}
+    </p>
+  )
+
   return (
     <PageShell
       title={`OS ${os.numero}`}
@@ -275,6 +324,14 @@ export default function OSDetailPage() {
       }
       actions={<StatusBadge status={os.status} />}
       className="pb-10"
+      stickyAction={
+        primaryAction ? (
+          <div className="space-y-2">
+            {actionAlert}
+            {primaryAction}
+          </div>
+        ) : undefined
+      }
     >
       <div className="flex items-center gap-2 text-body mb-4">
         <Link
@@ -286,357 +343,343 @@ export default function OSDetailPage() {
         </Link>
       </div>
 
-      {/* Two-column operational workspace on desktop; single column on mobile */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-5 lg:items-start">
-        {/* LEFT — vehicle, history, financials, items, parts, media */}
-        <div className="space-y-4 min-w-0">
-
-          {/* Vehicle / Client / Mechanic */}
-          <Card>
-            <div className="p-4">
-              <div className="flex items-start gap-3 justify-between">
-                <div className="min-w-0">
-                  {vehicleLabel ? (
-                    <p className="font-semibold text-lead text-ink-12 leading-snug">{vehicleLabel}</p>
-                  ) : null}
-                  {os.veiculo_placa && (
-                    <p className="font-mono text-caption font-medium text-ink-7 mt-0.5">
-                      {os.veiculo_placa.replace(/(.{3})(.{4})/, '$1-$2')}
-                    </p>
-                  )}
-                  {(os.veiculo_cor || os.quilometragem !== null) && (
-                    <p className="text-caption text-ink-7 mt-0.5">
-                      {os.veiculo_cor && <span>{os.veiculo_cor}</span>}
-                      {os.veiculo_cor && os.quilometragem !== null && <span> · </span>}
-                      {os.quilometragem !== null && os.quilometragem !== undefined && (
-                        <span className="font-mono">{os.quilometragem.toLocaleString('pt-BR')} km</span>
-                      )}
-                    </p>
-                  )}
-                  {os.cliente_nome && (
-                    <p className="text-body text-ink-9 mt-1.5">{os.cliente_nome}</p>
-                  )}
-                </div>
-                <div className="shrink-0">
-                  <MecanicoSelect
-                    osId={os.id}
-                    mecanicoId={os.mecanico_id ?? null}
-                    mecanicoNome={os.mecanico_nome ?? null}
-                    onAtribuir={fetchOS}
-                  />
-                </div>
-              </div>
-              {os.descricao_estruturada && (
-                <p className="text-body text-ink-9 mt-3 pt-3 border-t border-line-soft leading-relaxed">
-                  {os.descricao_estruturada}
+      {/* Persistent identity header — vehicle, client, assigned mechanic.
+          Always visible above the tabs so context never scrolls away. */}
+      <Card>
+        <div className="p-4">
+          <div className="flex items-start gap-3 justify-between">
+            <div className="min-w-0">
+              {vehicleLabel ? (
+                <p className="font-semibold text-lead text-ink-12 leading-snug">{vehicleLabel}</p>
+              ) : null}
+              {os.veiculo_placa && (
+                <p className="font-mono text-caption font-medium text-ink-7 mt-0.5">
+                  {os.veiculo_placa.replace(/(.{3})(.{4})/, '$1-$2')}
                 </p>
               )}
-            </div>
-          </Card>
-
-          {/* Vehicle history — only when there are prior OS for this placa */}
-          {veiculoHist && veiculoHist.historico.length > 0 && (
-            <Card>
-              <CardHeader
-                title="Histórico do veículo"
-                right={
-                  <span className="text-caption text-ink-7">
-                    {veiculoHist.historico.length}{' '}
-                    {veiculoHist.historico.length === 1 ? 'OS anterior' : 'OS anteriores'}
-                  </span>
-                }
-              />
-              <div className="divide-y divide-line-soft">
-                {veiculoHist.historico.slice(0, 5).map((h) => (
-                  <Link
-                    key={h.id}
-                    href={`/os/${h.id}`}
-                    className="flex items-center justify-between gap-3 p-3 hover:bg-surface-2 transition-colors"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-caption font-semibold text-ink-9 shrink-0">
-                        {h.numero}
-                      </span>
-                      <StatusBadge status={h.status as OrdemServico['status']} />
-                      <span className="text-caption text-ink-9 truncate">
-                        {h.descricao_estruturada ?? h.tipo_servico?.replace(/_/g, ' ') ?? '—'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="num text-caption text-ink-7">
-                        {fmtDateBR(h.criado_em, 'short')}
-                      </span>
-                      <span className="num text-caption font-semibold text-ink-12">
-                        {fmtBR(Number(h.total))}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </Card>
-          )}
-          {veiculoHistError && (
-            <FormAlert tone="info">
-              Histórico do veículo indisponível agora. A OS continua carregada.
-            </FormAlert>
-          )}
-
-          {/* Financial summary */}
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { label: 'Peças', value: fmtBR(totalPecas) },
-              { label: 'Mão de obra', value: fmtBR(totalMaoObra) },
-              { label: 'Total', value: fmtBR(Number(os.total)), bold: true },
-            ].map(({ label, value, bold }) => (
-              <div key={label} className="bg-surface border border-line rounded-mk-lg p-3.5 text-center">
-                <p className="text-meta font-semibold text-ink-7 uppercase mb-1.5">{label}</p>
-                <p className={`font-mono text-ink-12 leading-tight ${bold ? 'font-bold text-lead' : 'font-semibold text-body'}`}>
-                  {value}
+              {(os.veiculo_cor || os.quilometragem !== null) && (
+                <p className="text-caption text-ink-7 mt-0.5">
+                  {os.veiculo_cor && <span>{os.veiculo_cor}</span>}
+                  {os.veiculo_cor && os.quilometragem !== null && <span> · </span>}
+                  {os.quilometragem !== null && os.quilometragem !== undefined && (
+                    <span className="font-mono">{os.quilometragem.toLocaleString('pt-BR')} km</span>
+                  )}
                 </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Desconto */}
-          {editable && (
-            <DescontoCard
-              osId={id}
-              desconto={Number(os.desconto)}
-              onSaved={fetchOS}
-            />
-          )}
-          {!editable && Number(os.desconto) > 0 && (
-            <div className="bg-surface border border-line rounded-mk-lg p-3.5 flex items-center justify-between">
-              <span className="text-caption text-ink-7 uppercase font-semibold">Desconto</span>
-              <span className="font-mono font-semibold text-orange">− {fmtBR(Number(os.desconto))}</span>
-            </div>
-          )}
-
-          {/* Items */}
-          <Card>
-            <CardHeader
-              title="Itens do orçamento"
-              right={
-                <span className="text-micro text-ink-7">
-                  {os.itens.length} {os.itens.length === 1 ? 'item' : 'itens'}
-                </span>
-              }
-            />
-
-            <div className="divide-y divide-line-soft">
-              {os.itens.map((item) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  editable={editable}
-                  onEdit={(i) => {
-                    setEditingItem({ ...i, valor_unitario: moneyToMasked(Number(i.valor_unitario)) })
-                    setShowAddForm(false)
-                    setItemError(null)
-                  }}
-                  onDelete={handleDeleteItem}
-                />
-              ))}
-              {os.itens.length === 0 && !showAddForm && !editingItem && (
-                <EmptyState
-                  inline
-                  icon={EmptyIcon.box}
-                  title="Nenhum item adicionado"
-                  description={
-                    editable
-                      ? 'Clique em + Adicionar item para começar o orçamento.'
-                      : undefined
-                  }
-                />
+              )}
+              {os.cliente_nome && (
+                <p className="text-body text-ink-9 mt-1.5">{os.cliente_nome}</p>
               )}
             </div>
-
-            {/* Add item form */}
-            {editable && showAddForm && !editingItem && (
-              <LineItemEditor
-                title="Nova linha"
-                descricao={newItem.descricao}
-                onDescricao={(v) => setNewItem({ ...newItem, descricao: v })}
-                descricaoPlaceholder="Descrição (ex: Troca de pastilha dianteira)"
-                tipo={newItem.tipo}
-                onTipo={(v) => setNewItem({ ...newItem, tipo: v })}
-                quantidade={newItem.quantidade}
-                onQuantidade={(v) => setNewItem({ ...newItem, quantidade: v })}
-                valorUnitario={newItem.valor_unitario}
-                onValorUnitario={(v) => setNewItem({ ...newItem, valor_unitario: v })}
-                garantiaMeses={newItem.garantia_meses}
-                onGarantiaMeses={(v) => setNewItem({ ...newItem, garantia_meses: v })}
-                error={itemError}
-                onCancel={() => { setShowAddForm(false); setItemError(null) }}
-                onSubmit={handleAddItem}
-                autoFocusDescricao
-                submitOnEnter
-              />
-            )}
-
-            {/* Edit item form */}
-            {editingItem && (
-              <LineItemEditor
-                title="Editar item"
-                descricao={editingItem.descricao}
-                onDescricao={(v) => setEditingItem({ ...editingItem, descricao: v })}
-                tipo={editingItem.tipo}
-                onTipo={(v) => setEditingItem({ ...editingItem, tipo: v })}
-                quantidade={editingItem.quantidade}
-                onQuantidade={(v) => setEditingItem({ ...editingItem, quantidade: v })}
-                valorUnitario={editingItem.valor_unitario}
-                onValorUnitario={(v) => setEditingItem({ ...editingItem, valor_unitario: v })}
-                garantiaMeses={editingItem.garantia_meses != null ? String(editingItem.garantia_meses) : ''}
-                onGarantiaMeses={(v) =>
-                  setEditingItem({
-                    ...editingItem,
-                    garantia_meses: v ? Number(v) : null,
-                  })
-                }
-                error={itemError}
-                onCancel={() => { setEditingItem(null); setItemError(null) }}
-                onSubmit={handleUpdateItem}
-                autoFocusDescricao
-              />
-            )}
-
-            {/* Add item CTA */}
-            {editable && !showAddForm && !editingItem && (
-              <div className="px-4 py-3 border-t border-line-soft">
-                <button
-                  onClick={() => setShowAddForm(true)}
-                  className="text-body font-medium text-blue hover:text-blue-deep transition-colors"
-                >
-                  + Adicionar item
-                </button>
-              </div>
-            )}
-          </Card>
-
-          {/* Parts search */}
-          <Card>
-            <CardHeader title="Buscar peça" />
-            <div className="p-4">
-              <CotacaoPanel
+            <div className="shrink-0">
+              <MecanicoSelect
                 osId={os.id}
-                onAdicionarItem={({ tipo, descricao, quantidade, valor_unitario }) => {
-                  addItem(os.id, {
-                    tipo,
-                    descricao,
-                    quantidade,
-                    valor_unitario: parseFloat(valor_unitario),
-                  })
-                    .then(fetchOS)
-                    .catch((err) => setItemError(`Erro ao adicionar peça: ${String(err)}`))
-                }}
+                mecanicoId={os.mecanico_id ?? null}
+                mecanicoNome={os.mecanico_nome ?? null}
+                onAtribuir={fetchOS}
               />
             </div>
-          </Card>
-
-          {/* Media */}
-          <Card>
-            <CardHeader title="Fotos e mídia" />
-            <div className="p-4 space-y-4">
-              <div>
-                <p className="text-meta font-semibold text-ink-7 uppercase mb-2.5">Fotos</p>
-                <FotoUpload osId={id} fotos={os.fotos} onUploaded={fetchOS} />
-              </div>
-              <div className="pt-3 border-t border-line-soft">
-                <p className="text-meta font-semibold text-ink-7 uppercase mb-2.5">Áudio de voz</p>
-                <VozUpload osId={id} onProcessing={fetchOS} />
-              </div>
-            </div>
-          </Card>
-
-          {/* Lembretes */}
-          {lembretes.length > 0 && (
-            <Card>
-              <CardHeader title="Lembretes de revisão" />
-              <div className="p-4">
-                <LembreteList
-                  lembretes={lembretes}
-                  onCancel={async (lembreteId) => {
-                    await cancelLembrete(lembreteId)
-                    toast.success('Lembrete cancelado')
-                    fetchLembretes()
-                  }}
-                />
-              </div>
-            </Card>
+          </div>
+          {os.descricao_estruturada && (
+            <p className="text-body text-ink-9 mt-3 pt-3 border-t border-line-soft leading-relaxed">
+              {os.descricao_estruturada}
+            </p>
           )}
         </div>
+      </Card>
 
-        {/* RIGHT — sticky action rail (single current primary action) */}
+      {/* Two-column operational workspace on desktop; single column on mobile */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-5 lg:items-start mt-4">
+        {/* LEFT — tabbed sections so the money (Orçamento) is never buried
+            under parts-search or media. */}
+        <div className="min-w-0">
+          <Tabs
+            aria-label="Seções da ordem de serviço"
+            value={tab}
+            onChange={setTab}
+            items={[
+              { value: 'orcamento', label: 'Orçamento' },
+              { value: 'pecas', label: 'Peças' },
+              { value: 'midia', label: 'Mídia' },
+              { value: 'historico', label: 'Histórico', count: histCount || undefined },
+            ]}
+          >
+            {/* ORÇAMENTO — financials, desconto, line items */}
+            <TabPanel value="orcamento" className="space-y-4 pt-4">
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { label: 'Peças', value: fmtBR(totalPecas) },
+                  { label: 'Mão de obra', value: fmtBR(totalMaoObra) },
+                  { label: 'Total', value: fmtBR(Number(os.total)), bold: true },
+                ].map(({ label, value, bold }) => (
+                  <div key={label} className="bg-surface border border-line rounded-mk-lg p-3.5 text-center">
+                    <p className="text-meta font-semibold text-ink-7 uppercase mb-1.5">{label}</p>
+                    <p className={`font-mono text-ink-12 leading-tight ${bold ? 'font-bold text-lead' : 'font-semibold text-body'}`}>
+                      {value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {editable && (
+                <DescontoCard osId={id} desconto={Number(os.desconto)} onSaved={fetchOS} />
+              )}
+              {!editable && Number(os.desconto) > 0 && (
+                <div className="bg-surface border border-line rounded-mk-lg p-3.5 flex items-center justify-between">
+                  <span className="text-caption text-ink-7 uppercase font-semibold">Desconto</span>
+                  <span className="font-mono font-semibold text-orange">− {fmtBR(Number(os.desconto))}</span>
+                </div>
+              )}
+
+              <Card>
+                <CardHeader
+                  title="Itens do orçamento"
+                  right={
+                    <span className="text-micro text-ink-7">
+                      {os.itens.length} {os.itens.length === 1 ? 'item' : 'itens'}
+                    </span>
+                  }
+                />
+
+                <div className="divide-y divide-line-soft">
+                  {os.itens.map((item) => (
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      editable={editable}
+                      onEdit={(i) => {
+                        setEditingItem({ ...i, valor_unitario: moneyToMasked(Number(i.valor_unitario)) })
+                        setShowAddForm(false)
+                        setItemError(null)
+                      }}
+                      onDelete={handleDeleteItem}
+                    />
+                  ))}
+                  {os.itens.length === 0 && !showAddForm && !editingItem && (
+                    <EmptyState
+                      inline
+                      icon={EmptyIcon.box}
+                      title="Nenhum item adicionado"
+                      description={
+                        editable
+                          ? 'Clique em + Adicionar item para começar o orçamento.'
+                          : undefined
+                      }
+                    />
+                  )}
+                </div>
+
+                {editable && showAddForm && !editingItem && (
+                  <LineItemEditor
+                    title="Nova linha"
+                    descricao={newItem.descricao}
+                    onDescricao={(v) => setNewItem({ ...newItem, descricao: v })}
+                    descricaoPlaceholder="Descrição (ex: Troca de pastilha dianteira)"
+                    tipo={newItem.tipo}
+                    onTipo={(v) => setNewItem({ ...newItem, tipo: v })}
+                    quantidade={newItem.quantidade}
+                    onQuantidade={(v) => setNewItem({ ...newItem, quantidade: v })}
+                    valorUnitario={newItem.valor_unitario}
+                    onValorUnitario={(v) => setNewItem({ ...newItem, valor_unitario: v })}
+                    garantiaMeses={newItem.garantia_meses}
+                    onGarantiaMeses={(v) => setNewItem({ ...newItem, garantia_meses: v })}
+                    error={itemError}
+                    onCancel={() => { setShowAddForm(false); setItemError(null) }}
+                    onSubmit={handleAddItem}
+                    autoFocusDescricao
+                    submitOnEnter
+                  />
+                )}
+
+                {editingItem && (
+                  <LineItemEditor
+                    title="Editar item"
+                    descricao={editingItem.descricao}
+                    onDescricao={(v) => setEditingItem({ ...editingItem, descricao: v })}
+                    tipo={editingItem.tipo}
+                    onTipo={(v) => setEditingItem({ ...editingItem, tipo: v })}
+                    quantidade={editingItem.quantidade}
+                    onQuantidade={(v) => setEditingItem({ ...editingItem, quantidade: v })}
+                    valorUnitario={editingItem.valor_unitario}
+                    onValorUnitario={(v) => setEditingItem({ ...editingItem, valor_unitario: v })}
+                    garantiaMeses={editingItem.garantia_meses != null ? String(editingItem.garantia_meses) : ''}
+                    onGarantiaMeses={(v) =>
+                      setEditingItem({
+                        ...editingItem,
+                        garantia_meses: v ? Number(v) : null,
+                      })
+                    }
+                    error={itemError}
+                    onCancel={() => { setEditingItem(null); setItemError(null) }}
+                    onSubmit={handleUpdateItem}
+                    autoFocusDescricao
+                  />
+                )}
+
+                {editable && !showAddForm && !editingItem && (
+                  <div className="px-4 py-3 border-t border-line-soft">
+                    <button
+                      onClick={() => setShowAddForm(true)}
+                      className="text-body font-medium text-blue hover:text-blue-deep transition-colors"
+                    >
+                      + Adicionar item
+                    </button>
+                  </div>
+                )}
+              </Card>
+            </TabPanel>
+
+            {/* PEÇAS — supplier quote / parts search */}
+            <TabPanel value="pecas" className="pt-4">
+              <Card>
+                <CardHeader title="Buscar peça" />
+                <div className="p-4">
+                  <CotacaoPanel
+                    osId={os.id}
+                    onAdicionarItem={({ tipo, descricao, quantidade, valor_unitario }) => {
+                      addItem(os.id, {
+                        tipo,
+                        descricao,
+                        quantidade,
+                        valor_unitario: parseFloat(valor_unitario),
+                      })
+                        .then(fetchOS)
+                        .catch((err) => setItemError(`Erro ao adicionar peça: ${String(err)}`))
+                    }}
+                  />
+                </div>
+              </Card>
+            </TabPanel>
+
+            {/* MÍDIA — photos + voice */}
+            <TabPanel value="midia" className="pt-4">
+              <Card>
+                <CardHeader title="Fotos e mídia" />
+                <div className="p-4 space-y-4">
+                  <div>
+                    <p className="text-meta font-semibold text-ink-7 uppercase mb-2.5">Fotos</p>
+                    <FotoUpload osId={id} fotos={os.fotos} onUploaded={fetchOS} />
+                  </div>
+                  <div className="pt-3 border-t border-line-soft">
+                    <p className="text-meta font-semibold text-ink-7 uppercase mb-2.5">Áudio de voz</p>
+                    <VozUpload osId={id} onProcessing={fetchOS} />
+                  </div>
+                </div>
+              </Card>
+            </TabPanel>
+
+            {/* HISTÓRICO — prior OS for this vehicle + revision reminders */}
+            <TabPanel value="historico" className="space-y-4 pt-4">
+              {veiculoHist && veiculoHist.historico.length > 0 && (
+                <Card>
+                  <CardHeader
+                    title="Histórico do veículo"
+                    right={
+                      <span className="text-caption text-ink-7">
+                        {veiculoHist.historico.length}{' '}
+                        {veiculoHist.historico.length === 1 ? 'OS anterior' : 'OS anteriores'}
+                      </span>
+                    }
+                  />
+                  <div className="divide-y divide-line-soft">
+                    {veiculoHist.historico.slice(0, 5).map((h) => (
+                      <Link
+                        key={h.id}
+                        href={`/os/${h.id}`}
+                        className="flex items-center justify-between gap-3 p-3 hover:bg-surface-2 transition-colors"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-caption font-semibold text-ink-9 shrink-0">
+                            {h.numero}
+                          </span>
+                          <StatusBadge status={h.status as OrdemServico['status']} />
+                          <span className="text-caption text-ink-9 truncate">
+                            {h.descricao_estruturada ?? h.tipo_servico?.replace(/_/g, ' ') ?? '—'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="num text-caption text-ink-7">
+                            {fmtDateBR(h.criado_em, 'short')}
+                          </span>
+                          <span className="num text-caption font-semibold text-ink-12">
+                            {fmtBR(Number(h.total))}
+                          </span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </Card>
+              )}
+              {veiculoHistError && (
+                <FormAlert tone="info">
+                  Histórico do veículo indisponível agora. A OS continua carregada.
+                </FormAlert>
+              )}
+
+              {lembretes.length > 0 && (
+                <Card>
+                  <CardHeader title="Lembretes de revisão" />
+                  <div className="p-4">
+                    <LembreteList
+                      lembretes={lembretes}
+                      onCancel={async (lembreteId) => {
+                        await cancelLembrete(lembreteId)
+                        toast.success('Lembrete cancelado')
+                        fetchLembretes()
+                      }}
+                    />
+                  </div>
+                </Card>
+              )}
+
+              {(!veiculoHist || veiculoHist.historico.length === 0) &&
+                !veiculoHistError &&
+                lembretes.length === 0 && (
+                  <EmptyState
+                    inline
+                    icon={EmptyIcon.calendar}
+                    title="Sem histórico ainda"
+                    description="OS anteriores deste veículo e lembretes de revisão aparecem aqui."
+                  />
+                )}
+            </TabPanel>
+          </Tabs>
+        </div>
+
+        {/* RIGHT — action rail. On desktop it's a sticky side rail; on
+            mobile/tablet it stacks below the tabs. The primary action is
+            hidden on phones (the sticky bottom bar carries it) to avoid
+            showing the same CTA twice. */}
         <div className="mt-4 lg:mt-0">
           <ActionPanel>
             <Card>
               <div className="p-4 space-y-3">
-                {(sendError || actionError) && (
-                  <p className="text-body text-red" role="alert" aria-live="polite">{sendError || actionError}</p>
-                )}
+                {actionAlert}
 
-                {os.status === 'rascunho' && (
-                  <Button
-                    block
-                    size="lg"
-                    onClick={handleSendAprovacao}
-                    loading={sending}
-                  >
-                    {sending ? 'Enviando…' : 'Enviar para aprovação'}
-                  </Button>
-                )}
-                {os.status === 'aprovada' && (
-                  <Button
-                    block
-                    size="lg"
-                    loading={actionBusy}
-                    onClick={() => handleAction(() => iniciarOS(id), 'iniciar OS', 'OS iniciada')}
-                  >
-                    Iniciar OS
-                  </Button>
-                )}
-                {os.status === 'em_andamento' && (
-                  <Button
-                    block
-                    size="lg"
-                    loading={actionBusy}
-                    onClick={() => handleAction(() => concluirOS(id), 'concluir OS', 'OS concluída')}
-                  >
-                    Concluir OS
-                  </Button>
-                )}
+                {primaryAction && <div className="hidden md:block">{primaryAction}</div>}
+
                 {os.status === 'concluida' && (
-                  <div className="flex gap-2">
-                    <Button
-                      block
-                      size="lg"
-                      loading={actionBusy}
-                      onClick={() => handleAction(() => pagarOS(id), 'registrar pagamento', 'Pagamento registrado')}
-                    >
-                      Registrar pagamento
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="lg"
-                      loading={pixBusy}
-                      onClick={async () => {
-                        if (pixBusy) return
-                        setPixBusy(true)
-                        setActionError(null)
-                        try {
-                          const data = await getPixOS(id)
-                          setPix(data)
-                          setPixOpen(true)
-                        } catch {
-                          setActionError('Erro ao gerar Pix. Verifique a chave Pix nas configurações.')
-                        } finally {
-                          setPixBusy(false)
-                        }
-                      }}
-                    >
-                      Gerar Pix
-                    </Button>
-                  </div>
+                  <Button
+                    block
+                    variant="ghost"
+                    size="lg"
+                    loading={pixBusy}
+                    onClick={async () => {
+                      if (pixBusy) return
+                      setPixBusy(true)
+                      setActionError(null)
+                      try {
+                        const data = await getPixOS(id)
+                        setPix(data)
+                        setPixOpen(true)
+                      } catch {
+                        setActionError('Erro ao gerar Pix. Verifique a chave Pix nas configurações.')
+                      } finally {
+                        setPixBusy(false)
+                      }
+                    }}
+                  >
+                    Gerar Pix
+                  </Button>
                 )}
                 {os.status === 'pago' && (
                   <div className="rounded-mk-lg bg-green-soft border border-green/20 p-4 flex items-center gap-3">
