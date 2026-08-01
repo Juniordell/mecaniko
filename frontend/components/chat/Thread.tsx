@@ -5,6 +5,7 @@ import {
   sendChatMessage,
   sendChatTemplate,
   markChatRead,
+  type ChatMessage,
 } from '@/lib/api'
 import {
   useChatThread,
@@ -13,6 +14,9 @@ import {
   mutateChatUnread,
 } from '@/lib/cache'
 import { Avatar, fmtPhone } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
+import { Tag } from '@/components/primitives/Tag'
+import { Callout } from '@/components/primitives/Callout'
 import { SkeletonChatThread } from '@/components/primitives/Skeleton'
 import { MessageBubble } from './MessageBubble'
 import { ComposeBox } from './ComposeBox'
@@ -21,6 +25,13 @@ import { TemplatePicker } from './TemplatePicker'
 interface Props {
   clienteId: string | null
   onBack?: () => void
+}
+
+interface Pending {
+  tempId: string
+  body: string
+  sentAt: string
+  status: 'queued' | 'failed'
 }
 
 function fmtDayLabel(d: Date): string {
@@ -32,18 +43,39 @@ function fmtDayLabel(d: Date): string {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })
 }
 
+const pendingToMessage = (p: Pending): ChatMessage => ({
+  id: p.tempId,
+  direction: 'outbound',
+  body: p.body,
+  status: p.status,
+  status_at: null,
+  template_name: null,
+  os_id: null,
+  sent_at: p.sentAt,
+  read_by_at: null,
+})
+
 export function Thread({ clienteId, onBack }: Props) {
   const { data: thread, isLoading } = useChatThread(clienteId)
   const [templatesOpen, setTemplatesOpen] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const [templateError, setTemplateError] = useState<string | null>(null)
+  const [pending, setPending] = useState<Pending[]>([])
+  const [showNewPill, setShowNewPill] = useState(false)
 
-  // Auto-scroll to bottom on new messages
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
+  const atBottomRef = useRef(true)
+  const firstLoadRef = useRef(true)
+  const tmpCounter = useRef(0)
+
+  // Reset per-conversation transient state when switching threads.
   useEffect(() => {
-    if (thread?.messages.length) {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }
-  }, [thread?.messages.length])
+    setPending([])
+    setTemplateError(null)
+    setShowNewPill(false)
+    firstLoadRef.current = true
+    atBottomRef.current = true
+  }, [clienteId])
 
   // Mark unread on open
   useEffect(() => {
@@ -53,6 +85,76 @@ export function Thread({ clienteId, onBack }: Props) {
       void mutateChatUnread()
     })
   }, [clienteId])
+
+  const merged: ChatMessage[] = thread
+    ? [...thread.messages, ...pending.map(pendingToMessage)]
+    : []
+
+  // Scroll manager: only auto-scroll when the user is already at the
+  // bottom; otherwise surface a "novas mensagens" pill so a background
+  // poll never yanks them away from history they're reading.
+  useEffect(() => {
+    if (!merged.length) return
+    if (atBottomRef.current) {
+      bottomRef.current?.scrollIntoView({
+        behavior: firstLoadRef.current ? 'auto' : 'smooth',
+      })
+      firstLoadRef.current = false
+    } else {
+      setShowNewPill(true)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [merged.length])
+
+  function onScroll() {
+    const el = scrollRef.current
+    if (!el) return
+    const dist = el.scrollHeight - el.scrollTop - el.clientHeight
+    atBottomRef.current = dist < 80
+    if (atBottomRef.current) setShowNewPill(false)
+  }
+
+  function jumpToBottom() {
+    atBottomRef.current = true
+    setShowNewPill(false)
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  function doSend(body: string, existingId?: string) {
+    if (!clienteId) return
+    const tempId = existingId ?? `tmp-${tmpCounter.current++}`
+    atBottomRef.current = true
+    setPending((prev) => {
+      const rest = prev.filter((p) => p.tempId !== tempId)
+      return [...rest, { tempId, body, sentAt: new Date().toISOString(), status: 'queued' }]
+    })
+    sendChatMessage(clienteId, body)
+      .then(() => {
+        setPending((prev) => prev.filter((p) => p.tempId !== tempId))
+        void mutateChatThread(clienteId)
+        void mutateChatInbox()
+      })
+      .catch(() => {
+        setPending((prev) =>
+          prev.map((p) => (p.tempId === tempId ? { ...p, status: 'failed' } : p)),
+        )
+      })
+  }
+
+  async function handleSendTemplate(
+    templateKey: string,
+    variables: Record<string, string>,
+  ) {
+    if (!clienteId) return
+    setTemplateError(null)
+    try {
+      await sendChatTemplate(clienteId, templateKey, variables)
+      await mutateChatThread(clienteId)
+      void mutateChatInbox()
+    } catch (e) {
+      setTemplateError(e instanceof Error ? e.message : 'Falha ao enviar o template.')
+    }
+  }
 
   if (!clienteId) {
     return (
@@ -71,91 +173,66 @@ export function Thread({ clienteId, onBack }: Props) {
     return <SkeletonChatThread />
   }
 
-  async function handleSend(body: string) {
-    setError(null)
-    try {
-      await sendChatMessage(clienteId!, body)
-      await mutateChatThread(clienteId!)
-      void mutateChatInbox()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  async function handleSendTemplate(
-    templateKey: string,
-    variables: Record<string, string>,
-  ) {
-    setError(null)
-    try {
-      await sendChatTemplate(clienteId!, templateKey, variables)
-      await mutateChatThread(clienteId!)
-      void mutateChatInbox()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  // Group messages by day for date separators
-  const grouped: Array<{ day: string; items: typeof thread.messages }> = []
-  for (const m of thread.messages) {
+  // Group by day for separators; compute per-message showMeta (only the
+  // last of a consecutive same-direction run shows time + receipt).
+  const groups: Array<{ day: string; items: Array<{ m: ChatMessage; showMeta: boolean }> }> = []
+  merged.forEach((m, i) => {
     const dayKey = new Date(m.sent_at).toDateString()
-    const last = grouped[grouped.length - 1]
-    if (!last || last.day !== dayKey) {
-      grouped.push({ day: dayKey, items: [m] })
-    } else {
-      last.items.push(m)
-    }
-  }
+    const next = merged[i + 1]
+    const lastOfRun =
+      !next ||
+      next.direction !== m.direction ||
+      new Date(next.sent_at).toDateString() !== dayKey
+    const g = groups[groups.length - 1]
+    if (!g || g.day !== dayKey) groups.push({ day: dayKey, items: [{ m, showMeta: lastOfRun }] })
+    else g.items.push({ m, showMeta: lastOfRun })
+  })
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Header */}
       <div className="border-b border-line bg-surface px-4 py-3 flex items-center gap-3">
         {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="icon-btn md:hidden"
-            aria-label="Voltar"
-          >
-            ‹
+          <button type="button" onClick={onBack} className="icon-btn md:hidden" aria-label="Voltar">
+            <Icon name="chevron-left" size={20} aria-hidden />
           </button>
         )}
         <Avatar name={thread.cliente_nome} size="md" />
         <div className="flex-1 min-w-0">
           <div className="text-body font-semibold text-ink-12">{thread.cliente_nome}</div>
-          <div className="text-meta text-ink-7 font-mono">
-            {fmtPhone(thread.cliente_telefone)}
-          </div>
+          <div className="text-meta text-ink-7 font-mono">{fmtPhone(thread.cliente_telefone)}</div>
         </div>
-        {thread.within_window ? (
-          <span className="text-meta text-green-deep bg-green-soft px-2 py-1 rounded-mk-sm">
-            Janela 24h aberta
-          </span>
-        ) : (
-          <span className="text-meta text-ink-7 bg-ink-2 px-2 py-1 rounded-mk-sm">
-            Fora da janela
-          </span>
-        )}
+        <Tag tone={thread.within_window ? 'success' : 'neutral'}>
+          {thread.within_window ? 'Janela 24h aberta' : 'Fora da janela'}
+        </Tag>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 bg-bg space-y-3">
-        {grouped.length === 0 ? (
+      <div ref={scrollRef} onScroll={onScroll} className="relative flex-1 overflow-y-auto p-4 bg-bg">
+        {groups.length === 0 ? (
           <div className="text-center text-caption text-ink-7 py-8">
             Nenhuma mensagem ainda. Envie a primeira ou aguarde o cliente responder.
           </div>
         ) : (
-          grouped.map((group) => (
-            <div key={group.day} className="space-y-2">
-              <div className="flex items-center justify-center my-3">
-                <span className="text-meta text-ink-7 bg-surface border border-line rounded-mk-pill px-2 py-0.5">
+          groups.map((group) => (
+            <div key={group.day} className="space-y-1.5 mb-1.5">
+              <div className="sticky top-0 z-sticky flex items-center justify-center py-1.5 pointer-events-none">
+                <span className="text-meta text-ink-7 bg-surface border border-line rounded-mk-pill px-2 py-0.5 shadow-mk-xs">
                   {fmtDayLabel(new Date(group.day))}
                 </span>
               </div>
-              {group.items.map((m) => (
-                <MessageBubble key={m.id} m={m} />
+              {group.items.map(({ m, showMeta }) => (
+                <MessageBubble
+                  key={m.id}
+                  m={m}
+                  showMeta={showMeta}
+                  onRetry={
+                    m.direction === 'outbound' &&
+                    (m.status === 'failed' || m.status === 'undelivered')
+                      ? () => doSend(m.body, m.id.startsWith('tmp-') ? m.id : undefined)
+                      : undefined
+                  }
+                />
               ))}
             </div>
           ))
@@ -163,15 +240,30 @@ export function Thread({ clienteId, onBack }: Props) {
         <div ref={bottomRef} />
       </div>
 
-      {error && (
-        <div className="px-4 py-2 text-caption text-red bg-red-soft border-t border-red-deep/20">
-          {error}
+      {showNewPill && (
+        <div className="relative">
+          <button
+            type="button"
+            onClick={jumpToBottom}
+            className="absolute -top-12 left-1/2 -translate-x-1/2 btn btn--primary btn--sm shadow-mk-md"
+          >
+            <Icon name="chevron-down" size={14} aria-hidden />
+            Novas mensagens
+          </button>
+        </div>
+      )}
+
+      {templateError && (
+        <div className="px-4 pt-2">
+          <Callout tone="danger" live>
+            {templateError}
+          </Callout>
         </div>
       )}
 
       <ComposeBox
         withinWindow={thread.within_window}
-        onSend={handleSend}
+        onSend={doSend}
         onOpenTemplates={() => setTemplatesOpen(true)}
       />
 

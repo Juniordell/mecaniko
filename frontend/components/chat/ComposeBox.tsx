@@ -1,35 +1,48 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { Button } from '@/components/primitives/Button'
+import { Icon } from '@/components/primitives/Icon'
 
 interface Props {
   withinWindow: boolean
-  onSend: (body: string) => Promise<void> | void
+  /** Fire-and-forget: the message becomes an optimistic bubble in the
+   *  thread immediately, so the composer clears on send and a failure is
+   *  surfaced on the bubble (tap-to-retry), never by losing typed text. */
+  onSend: (body: string) => void
   onOpenTemplates: () => void
   disabled?: boolean
 }
 
+const MAX_TEXTAREA_PX = 160
+
 export function ComposeBox({ withinWindow, onSend, onOpenTemplates, disabled }: Props) {
   const [body, setBody] = useState('')
-  const [sending, setSending] = useState(false)
+  const ref = useRef<HTMLTextAreaElement>(null)
 
-  async function handleSend() {
+  function autosize() {
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = Math.min(el.scrollHeight, MAX_TEXTAREA_PX) + 'px'
+  }
+
+  function send() {
     const trimmed = body.trim()
-    if (!trimmed || sending || disabled) return
-    setSending(true)
-    try {
-      await onSend(trimmed)
-      setBody('')
-    } finally {
-      setSending(false)
-    }
+    if (!trimmed || !withinWindow || disabled) return
+    // Clear immediately — the text is now an optimistic bubble upstream.
+    setBody('')
+    requestAnimationFrame(() => {
+      if (ref.current) ref.current.style.height = 'auto'
+    })
+    onSend(trimmed)
   }
 
   function handleKey(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    // Cmd/Ctrl+Enter envia. Enter sozinho quebra linha (espaço pra parágrafo).
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    // Enter sends; Shift+Enter inserts a newline — the messaging-app norm.
+    if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      void handleSend()
+      send()
     }
   }
 
@@ -37,46 +50,45 @@ export function ComposeBox({ withinWindow, onSend, onOpenTemplates, disabled }: 
     <div className="border-t border-line bg-surface p-3">
       {!withinWindow && (
         <div className="text-meta text-ink-7 mb-2 flex items-center gap-2">
-          <span aria-hidden>⚠</span>
+          <Icon name="alert-triangle" size={14} aria-hidden />
           <span>
-            Fora da janela de 24h. WhatsApp não permite mensagem livre — use um
+            Fora da janela de 24h. O WhatsApp não permite mensagem livre — use um
             template aprovado.
           </span>
         </div>
       )}
       <div className="flex gap-2 items-end">
         <textarea
+          ref={ref}
           value={body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={(e) => { setBody(e.target.value); autosize() }}
           onKeyDown={handleKey}
-          rows={2}
+          rows={1}
           disabled={!withinWindow || disabled}
-          placeholder={
-            withinWindow
-              ? 'Digite uma mensagem… (⌘/Ctrl+Enter envia)'
-              : 'Use o botão Templates →'
-          }
-          className="flex-1 textarea resize-none disabled:opacity-50"
+          aria-label="Mensagem"
+          placeholder={withinWindow ? 'Digite uma mensagem…' : 'Use o botão Templates'}
+          className="flex-1 textarea resize-none disabled:opacity-50 min-h-control-lg"
         />
-        <div className="flex flex-col gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenTemplates}
-            disabled={disabled}
-            className="btn btn--ghost btn--sm"
-            title="Enviar template aprovado"
-          >
-            Templates
-          </button>
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={!body.trim() || !withinWindow || sending || disabled}
-            className="btn btn--primary btn--sm"
-          >
-            {sending ? 'Enviando…' : 'Enviar'}
-          </button>
-        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onOpenTemplates}
+          disabled={disabled}
+          title="Enviar template aprovado"
+          iconLeft={<Icon name="file" size={14} aria-hidden />}
+        >
+          <span className="hidden sm:inline">Templates</span>
+        </Button>
+        <Button
+          type="button"
+          onClick={send}
+          disabled={!body.trim() || !withinWindow || disabled}
+          aria-label="Enviar mensagem"
+          iconLeft={<Icon name="send" size={14} aria-hidden />}
+        >
+          <span className="hidden sm:inline">Enviar</span>
+        </Button>
       </div>
     </div>
   )
