@@ -87,6 +87,16 @@ function maskCep(raw: string): string {
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d
 }
 
+/**
+ * Convert a stored number of reais (e.g. 1234.5) into the masked string
+ * MoneyInput expects ("1.234,50"). Use to seed a MoneyInput from existing
+ * data; pair with parseBRMoney (Design) on submit.
+ */
+export function moneyToMasked(n: number | null | undefined): string {
+  if (!n || !Number.isFinite(n)) return ''
+  return maskMoney(Math.round(n * 100).toString())
+}
+
 /* ---- components ---------------------------------------------------------- */
 
 /** R$ 1.234,56 — `value` is the formatted string without the "R$" prefix. */

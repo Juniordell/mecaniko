@@ -3,6 +3,7 @@
 import { FormField } from '@/components/primitives/FormField'
 import { FieldGrid, FormAlert } from '@/components/primitives/Form'
 import { Button } from '@/components/primitives/Button'
+import { MoneyInput } from '@/components/primitives/MaskedInputs'
 
 /**
  * OS line-item add/edit form (design rewrite Phase 2, 2026-05-16).
@@ -93,6 +94,7 @@ export function LineItemEditor({
         <FormField label="Qtd">
           <input
             type="number"
+            inputMode="numeric"
             min="1"
             className="input"
             placeholder="Qtd"
@@ -101,14 +103,10 @@ export function LineItemEditor({
           />
         </FormField>
         <FormField label="Valor unitário">
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            className="input"
+          <MoneyInput
             placeholder="R$ 0,00"
             value={valorUnitario}
-            onChange={(e) => onValorUnitario(e.target.value)}
+            onChange={onValorUnitario}
           />
         </FormField>
       </FieldGrid>

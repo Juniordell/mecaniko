@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   enviarAprovacao,
@@ -24,6 +24,10 @@ import {
 } from '@/lib/api'
 import { mutateOSList, mutateDashboard } from '@/lib/cache'
 import { StatusBadge, fmtBR, fmtDateBR } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
+import { Button } from '@/components/primitives/Button'
+import { MoneyInput, moneyToMasked } from '@/components/primitives/MaskedInputs'
+import { parseBRMoney } from '@/components/primitives/Design'
 import { FotoUpload } from '@/components/os/FotoUpload'
 import { VozUpload } from '@/components/os/VozUpload'
 import { ItemRow } from '@/components/os/ItemRow'
@@ -58,7 +62,6 @@ function CardHeader({ title, right }: { title: string; right?: React.ReactNode }
 export default function OSDetailPage() {
   const params = useParams()
   const id = params.id as string
-  const router = useRouter()
   const toast = useToast()
   const confirm = useConfirm()
 
@@ -68,6 +71,8 @@ export default function OSDetailPage() {
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [actionBusy, setActionBusy] = useState(false)
+  const [pixBusy, setPixBusy] = useState(false)
   const [pix, setPix] = useState<PixResponse | null>(null)
   const [pixOpen, setPixOpen] = useState(false)
   const [lembretes, setLembretes] = useState<LembreteResponse[]>([])
@@ -163,20 +168,24 @@ export default function OSDetailPage() {
     label: string,
     successMsg?: string,
   ) => {
+    if (actionBusy) return
     setActionError(null)
+    setActionBusy(true)
     try {
       await fn()
       if (successMsg) toast.success(successMsg)
-      fetchOS()
+      await fetchOS()
     } catch {
       setActionError(`Falha ao ${label}. Tente novamente.`)
+    } finally {
+      setActionBusy(false)
     }
   }
 
   const handleAddItem = async () => {
     if (!newItem.descricao.trim()) { setItemError('Informe a descrição do item.'); return }
-    const valor = parseFloat(newItem.valor_unitario)
-    if (!newItem.valor_unitario || isNaN(valor) || valor < 0) { setItemError('Valor unitário inválido.'); return }
+    const valor = parseBRMoney(newItem.valor_unitario)
+    if (!newItem.valor_unitario || !Number.isFinite(valor) || valor < 0) { setItemError('Valor unitário inválido.'); return }
     setItemError(null)
     try {
       const garantia = newItem.tipo === 'peca' && newItem.garantia_meses
@@ -200,8 +209,8 @@ export default function OSDetailPage() {
   const handleUpdateItem = async () => {
     if (!editingItem) return
     if (!editingItem.descricao.trim()) { setItemError('Descrição não pode ser vazia.'); return }
-    const valor = parseFloat(editingItem.valor_unitario)
-    if (isNaN(valor) || valor < 0) { setItemError('Valor unitário inválido.'); return }
+    const valor = parseBRMoney(editingItem.valor_unitario)
+    if (!Number.isFinite(valor) || valor < 0) { setItemError('Valor unitário inválido.'); return }
     setItemError(null)
     try {
       await updateItem(id, editingItem.id, {
@@ -219,6 +228,14 @@ export default function OSDetailPage() {
   }
 
   const handleDeleteItem = async (itemId: string) => {
+    const ok = await confirm({
+      title: 'Remover item',
+      message: 'Remover este item do orçamento? O total será recalculado.',
+      confirmLabel: 'Remover',
+      cancelLabel: 'Manter',
+      variant: 'danger',
+    })
+    if (!ok) return
     setItemError(null)
     try {
       await deleteItem(id, itemId)
@@ -260,18 +277,13 @@ export default function OSDetailPage() {
       className="pb-10"
     >
       <div className="flex items-center gap-2 text-body mb-4">
-        <button
-          type="button"
-          onClick={() => router.back()}
+        <Link
+          href="/os"
           className="text-ink-7 hover:text-ink-12 transition-colors flex items-center gap-1.5"
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-            <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Ordens
-        </button>
-        <span className="text-line">/</span>
-        <span className="font-mono font-semibold text-ink-12">{os.numero}</span>
+          <Icon name="arrow-left" size={14} />
+          Ordens de serviço
+        </Link>
       </div>
 
       {/* Two-column operational workspace on desktop; single column on mobile */}
@@ -418,7 +430,7 @@ export default function OSDetailPage() {
                   item={item}
                   editable={editable}
                   onEdit={(i) => {
-                    setEditingItem(i)
+                    setEditingItem({ ...i, valor_unitario: moneyToMasked(Number(i.valor_unitario)) })
                     setShowAddForm(false)
                     setItemError(null)
                   }}
@@ -564,58 +576,72 @@ export default function OSDetailPage() {
                 )}
 
                 {os.status === 'rascunho' && (
-                  <button
+                  <Button
+                    block
+                    size="lg"
                     onClick={handleSendAprovacao}
-                    disabled={sending}
-                    className="w-full h-control-touch bg-ink-11 text-white text-section font-semibold rounded-mk-lg hover:bg-ink-12 transition-colors disabled:opacity-50"
+                    loading={sending}
                   >
                     {sending ? 'Enviando…' : 'Enviar para aprovação'}
-                  </button>
+                  </Button>
                 )}
                 {os.status === 'aprovada' && (
-                  <button
+                  <Button
+                    block
+                    size="lg"
+                    loading={actionBusy}
                     onClick={() => handleAction(() => iniciarOS(id), 'iniciar OS', 'OS iniciada')}
-                    className="w-full h-control-touch bg-blue text-white text-section font-semibold rounded-mk-lg hover:bg-blue-deep transition-colors"
                   >
                     Iniciar OS
-                  </button>
+                  </Button>
                 )}
                 {os.status === 'em_andamento' && (
-                  <button
+                  <Button
+                    block
+                    size="lg"
+                    loading={actionBusy}
                     onClick={() => handleAction(() => concluirOS(id), 'concluir OS', 'OS concluída')}
-                    className="w-full h-control-touch bg-green text-white text-section font-semibold rounded-mk-lg hover:bg-green-deep transition-colors"
                   >
                     Concluir OS
-                  </button>
+                  </Button>
                 )}
                 {os.status === 'concluida' && (
                   <div className="flex gap-2">
-                    <button
+                    <Button
+                      block
+                      size="lg"
+                      loading={actionBusy}
                       onClick={() => handleAction(() => pagarOS(id), 'registrar pagamento', 'Pagamento registrado')}
-                      className="flex-1 h-control-touch bg-ink-11 text-white text-body font-semibold rounded-mk-lg hover:bg-ink-12 transition-colors"
                     >
                       Registrar pagamento
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="lg"
+                      loading={pixBusy}
                       onClick={async () => {
+                        if (pixBusy) return
+                        setPixBusy(true)
+                        setActionError(null)
                         try {
                           const data = await getPixOS(id)
                           setPix(data)
                           setPixOpen(true)
                         } catch {
                           setActionError('Erro ao gerar Pix. Verifique a chave Pix nas configurações.')
+                        } finally {
+                          setPixBusy(false)
                         }
                       }}
-                      className="flex-1 h-control-touch border border-line bg-surface text-ink-12 text-body font-medium rounded-mk-lg hover:border-ink-12 transition-colors"
                     >
                       Gerar Pix
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {os.status === 'pago' && (
                   <div className="rounded-mk-lg bg-green-soft border border-green/20 p-4 flex items-center gap-3">
-                    <div className="w-8 h-control rounded-full bg-green/15 flex items-center justify-center text-green font-bold shrink-0">
-                      ✓
+                    <div className="w-8 h-8 rounded-full bg-green/15 flex items-center justify-center text-green shrink-0">
+                      <Icon name="check" size={16} />
                     </div>
                     <div>
                       <p className="text-section font-semibold text-green">Pagamento confirmado</p>
@@ -639,7 +665,9 @@ export default function OSDetailPage() {
                 )}
 
                 {os.status !== 'pago' && os.status !== 'cancelada' && (
-                  <button
+                  <Button
+                    block
+                    variant="danger-quiet"
                     onClick={async () => {
                       const subject = os.status === 'rascunho' ? 'esta OS' : `a OS ${os.numero}`
                       const ok = await confirm({
@@ -658,10 +686,9 @@ export default function OSDetailPage() {
                         setActionError(`Falha ao cancelar OS: ${String(err)}`)
                       }
                     }}
-                    className="w-full h-control-lg text-caption font-medium text-ink-7 hover:text-red border border-line bg-surface rounded-mk-md hover:border-red transition-colors"
                   >
                     Cancelar OS
-                  </button>
+                  </Button>
                 )}
 
                 {os.status === 'cancelada' && (
@@ -704,29 +731,28 @@ function DocumentosRow({ os }: { os: OrdemServico }) {
     <div className="pt-3 border-t border-line-soft space-y-2">
       <p className="text-meta font-semibold text-ink-7 uppercase">Documentos</p>
       <div className="flex gap-2 flex-wrap">
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => dl('orc')}
           disabled={!hasItems || busy !== null}
+          loading={busy === 'orc'}
           title={!hasItems ? 'Adicione pelo menos um item para gerar o orçamento' : ''}
-          className="h-control-lg px-3.5 text-caption font-medium border border-line bg-surface text-ink-12 rounded-mk-md hover:border-ink-12 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+          iconLeft={<Icon name="file" size={14} />}
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-          </svg>
           {busy === 'orc' ? 'Gerando…' : 'Baixar orçamento (PDF)'}
-        </button>
+        </Button>
         {os.status === 'pago' && (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => dl('rec')}
             disabled={busy !== null}
-            className="h-control-lg px-3.5 text-caption font-medium border border-line bg-surface text-ink-12 rounded-mk-md hover:border-ink-12 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+            loading={busy === 'rec'}
+            iconLeft={<Icon name="check" size={14} />}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
             {busy === 'rec' ? 'Gerando…' : 'Baixar recibo (PDF)'}
-          </button>
+          </Button>
         )}
       </div>
       {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
@@ -744,12 +770,12 @@ function DescontoCard({
   onSaved: () => void
 }) {
   const [editing, setEditing] = useState(false)
-  const [value, setValue] = useState(desconto > 0 ? desconto.toFixed(2) : '')
+  const [value, setValue] = useState(moneyToMasked(desconto))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const save = async () => {
-    const n = parseFloat(value || '0')
+    const n = parseBRMoney(value || '0')
     if (!Number.isFinite(n) || n < 0) {
       setError('Valor inválido')
       return
@@ -783,7 +809,7 @@ function DescontoCard({
       <div className="bg-surface border border-line rounded-mk-lg p-3.5 flex items-center justify-between">
         <span className="text-caption text-ink-7 uppercase font-semibold">Desconto</span>
         <div className="flex items-center gap-3">
-          <span className="font-mono font-semibold text-orange">− R$ {desconto.toFixed(2).replace('.', ',')}</span>
+          <span className="font-mono font-semibold text-orange">− {fmtBR(desconto)}</span>
           <button
             onClick={() => setEditing(true)}
             className="text-caption text-ink-7 hover:text-ink-12 transition-colors"
@@ -799,30 +825,24 @@ function DescontoCard({
     <div className="bg-surface-2 border border-line rounded-mk-lg p-4 space-y-2">
       <p className="text-meta font-semibold text-ink-7 uppercase">Desconto</p>
       <div className="flex gap-2">
-        <input
-          type="number"
-          min="0"
-          step="0.01"
+        <MoneyInput
           autoFocus
-          placeholder="0,00"
-          className="input w-32"
+          aria-label="Valor do desconto"
+          className="w-32"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={setValue}
           onKeyDown={(e) => e.key === 'Enter' && save()}
         />
-        <button
-          onClick={save}
-          disabled={saving}
-          className="h-control-lg px-4 bg-ink-11 text-white text-caption font-semibold rounded-mk-md hover:bg-ink-12 transition-colors disabled:opacity-50"
-        >
+        <Button size="lg" onClick={save} loading={saving}>
           {saving ? 'Salvando…' : 'Salvar'}
-        </button>
-        <button
-          onClick={() => { setEditing(false); setValue(desconto > 0 ? desconto.toFixed(2) : ''); setError(null) }}
-          className="h-control-lg px-3 text-caption text-ink-7 hover:text-ink-12"
+        </Button>
+        <Button
+          variant="quiet"
+          size="lg"
+          onClick={() => { setEditing(false); setValue(moneyToMasked(desconto)); setError(null) }}
         >
           Cancelar
-        </button>
+        </Button>
       </div>
       {error && <p className="text-caption text-red" role="alert" aria-live="polite">{error}</p>}
     </div>
