@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
+from typing import Any, cast
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select, update
+from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.notificacoes.db import NotificacaoTable
@@ -76,7 +77,7 @@ class NotificacaoRepository:
             .values(lida=True)
         )
         result = await session.execute(stmt)
-        return (result.rowcount or 0) > 0
+        return (cast(CursorResult[Any], result).rowcount or 0) > 0
 
     async def mark_all_read(self, session: AsyncSession, oficina_id: UUID) -> int:
         stmt = (
@@ -88,4 +89,4 @@ class NotificacaoRepository:
             .values(lida=True)
         )
         result = await session.execute(stmt)
-        return result.rowcount or 0
+        return cast(CursorResult[Any], result).rowcount or 0
