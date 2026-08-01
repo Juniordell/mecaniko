@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import { criarDespesa, deletarDespesa } from '@/lib/api'
 import { useDashboard, useDespesas, mutateDespesas } from '@/lib/cache'
-import { SkeletonList } from '@/components/primitives/Skeleton'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
-import { fmtBR, fmtBRshort, fmtDateBR, Icon, parseBRMoney } from '@/components/primitives/Design'
+import { fmtBR, fmtBRshort, fmtDateBR, parseBRMoney } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
 import { DataTable, type Column } from '@/components/primitives/DataTable'
-import { PageShell } from '@/components/primitives/Layout'
+import { CollectionShell } from '@/components/primitives/Collection'
 import { MetricCard } from '@/components/primitives/MetricCard'
+import { Tag } from '@/components/primitives/Tag'
+import { Modal } from '@/components/primitives/Modal'
 import { FieldGrid, FormAlert } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
 import { MoneyInput } from '@/components/primitives/MaskedInputs'
@@ -31,12 +33,11 @@ const CATEGORIA_LABELS: Record<DespesaCategoria, string> = {
 const fmtDate = (iso: string) => fmtDateBR(iso, 'medium')
 
 export default function CaixaPage() {
-  const { data: despesas = [], isLoading } = useDespesas(31)
+  const { data: despesas = [], isLoading, error: loadError, mutate } = useDespesas(31)
   const { data: dash } = useDashboard()
   const [error, setError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const loading = isLoading
   const confirm = useConfirm()
 
   const totalDespesas = despesas.reduce((s, d) => s + Number(d.valor), 0)
@@ -64,9 +65,9 @@ export default function CaixaPage() {
 
   const categoriaTag = (d: Despesa) =>
     d.categoria ? (
-      <span className="tag tag--mute">{CATEGORIA_LABELS[d.categoria] ?? d.categoria}</span>
+      <Tag>{CATEGORIA_LABELS[d.categoria] ?? d.categoria}</Tag>
     ) : (
-      <span className="text-micro text-ink-6">—</span>
+      <span className="text-micro text-ink-7">—</span>
     )
 
   const deleteBtn = (d: Despesa, mobile = false) => (
@@ -74,13 +75,13 @@ export default function CaixaPage() {
       type="button"
       onClick={() => handleDelete(d.id)}
       disabled={busyId === d.id}
-      aria-label="Apagar"
+      aria-label="Apagar despesa"
       className={
         'text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-all flex items-center justify-center ml-auto disabled:opacity-50 ' +
-        (mobile ? 'h-control-touch w-control-touch text-body' : 'h-control-sm w-7')
+        (mobile ? 'h-control-touch w-control-touch' : 'h-control-sm w-7')
       }
     >
-      ×
+      <Icon name="x" size={mobile ? 20 : 13} />
     </button>
   )
 
@@ -111,50 +112,92 @@ export default function CaixaPage() {
         </span>
       ),
     },
-    { key: 'acoes', header: '', width: '60px', align: 'right', render: deleteBtn },
+    { key: 'acoes', header: '', width: '60px', align: 'right', render: (d) => deleteBtn(d) },
   ]
 
   return (
-    <PageShell
+    <CollectionShell
       title="Caixa do mês"
       subtitle="Entradas das OS pagas menos despesas registradas"
+      maxWidth="max-w-6xl"
       actions={
-        <button
-          type="button"
+        <Button
+          size="sm"
           onClick={() => setShowForm(true)}
-          className="btn btn--primary btn--sm"
+          iconLeft={<Icon name="plus" size={12} />}
         >
-          {Icon.plus(12)} Nova despesa
-        </button>
+          Nova despesa
+        </Button>
+      }
+      metrics={
+        <div className="kpi-grid">
+          <MetricCard
+            label="Entradas · mês"
+            value={fmtBR(entradas)}
+            source="Faturamento das OS pagas"
+          />
+          <MetricCard
+            label="Despesas · mês"
+            value={<span className="text-orange">− {fmtBR(totalDespesas)}</span>}
+            source={`${despesas.length} lançamento${despesas.length === 1 ? '' : 's'} · últimos 31 dias`}
+          />
+          <MetricCard
+            label="Líquido"
+            value={<span className={liquido >= 0 ? 'text-green' : 'text-red'}>{fmtBR(liquido)}</span>}
+            delta={{ value: liquido >= 0 ? 'Saldo positivo' : 'Saldo negativo', direction: liquido >= 0 ? 'up' : 'down' }}
+            source="Entradas menos despesas"
+          />
+        </div>
       }
     >
-
-      <div className="kpi-grid mb-4">
-        <MetricCard
-          label="Entradas · mês"
-          value={fmtBR(entradas)}
-          delta={{ value: 'OS pagas', direction: 'up' }}
-          source="Faturamento confirmado"
-        />
-        <MetricCard
-          label="Despesas · mês"
-          value={<span className="text-orange">− {fmtBR(totalDespesas)}</span>}
-          delta={{ value: `${despesas.length} lançamento${despesas.length === 1 ? '' : 's'}`, direction: 'flat' }}
-          source="Últimos 31 dias"
-        />
-        <MetricCard
-          label="Líquido"
-          value={<span className={liquido >= 0 ? 'text-green' : 'text-red'}>{fmtBR(liquido)}</span>}
-          delta={{ value: liquido >= 0 ? 'Saldo positivo' : 'Saldo negativo', direction: liquido >= 0 ? 'up' : 'down' }}
-          source="Entradas menos despesas"
-        />
-      </div>
-
       {error && (
         <FormAlert tone="danger" className="mb-4">
-          Erro: {error}
+          {error}
         </FormAlert>
       )}
+
+      <DataTable<Despesa>
+        columns={columns}
+        rows={despesas}
+        getRowKey={(d) => d.id}
+        loading={isLoading}
+        error={loadError ? 'Não foi possível carregar o caixa.' : undefined}
+        onRetry={() => mutate()}
+        empty={
+          <EmptyState
+            icon={EmptyIcon.activity}
+            title="Sem despesas neste mês"
+            description="Registre fornecedores, contas e gastos da oficina pra ver o saldo real do caixa."
+            action={
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setShowForm(true)}
+                iconLeft={<Icon name="plus" size={12} />}
+              >
+                Nova despesa
+              </Button>
+            }
+          />
+        }
+        renderCard={(d) => (
+          <div className="card p-3.5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-body font-medium text-ink-12">{d.descricao}</div>
+                <div className="mt-1">{categoriaTag(d)}</div>
+                <div className="text-micro text-ink-7 mt-1">{fmtDate(d.criado_em)}</div>
+              </div>
+              <div className="flex flex-col items-end gap-2 shrink-0">
+                <span className="num text-body font-semibold text-orange">
+                  − {fmtBRshort(Number(d.valor))}
+                </span>
+                {deleteBtn(d, true)}
+              </div>
+            </div>
+          </div>
+        )}
+      />
 
       {showForm && (
         <NewDespesaForm
@@ -165,47 +208,7 @@ export default function CaixaPage() {
           }}
         />
       )}
-
-      {loading && <SkeletonList rows={5} cols={4} />}
-
-      {!loading && despesas.length === 0 && !showForm && (
-        <EmptyState
-          icon={EmptyIcon.activity}
-          title="Sem despesas neste mês"
-          description="Registre fornecedores, contas e gastos da oficina pra ver o saldo real do caixa."
-          action={
-            <Button variant="primary" size="sm" onClick={() => setShowForm(true)}>
-              {Icon.plus(12)} Nova despesa
-            </Button>
-          }
-        />
-      )}
-
-      {!loading && despesas.length > 0 && (
-        <DataTable<Despesa>
-          columns={columns}
-          rows={despesas}
-          getRowKey={(d) => d.id}
-          renderCard={(d) => (
-            <div className="card p-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-body font-medium text-ink-12">{d.descricao}</div>
-                  <div className="mt-1">{categoriaTag(d)}</div>
-                  <div className="text-micro text-ink-7 mt-1">{fmtDate(d.criado_em)}</div>
-                </div>
-                <div className="flex flex-col items-end gap-2 shrink-0">
-                  <span className="num text-body font-semibold text-orange">
-                    − {fmtBRshort(Number(d.valor))}
-                  </span>
-                  {deleteBtn(d, true)}
-                </div>
-              </div>
-            </div>
-          )}
-        />
-      )}
-    </PageShell>
+    </CollectionShell>
   )
 }
 
@@ -221,14 +224,16 @@ function NewDespesaForm({
   const [categoria, setCategoria] = useState<DespesaCategoria | ''>('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [fieldError, setFieldError] = useState<{ descricao?: string; valor?: string }>({})
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     const n = parseBRMoney(valor)
-    if (!descricao.trim() || !Number.isFinite(n) || n <= 0) {
-      setError('Informe descrição e valor válidos.')
-      return
-    }
+    const fe: { descricao?: string; valor?: string } = {}
+    if (!descricao.trim()) fe.descricao = 'Informe a descrição.'
+    if (!Number.isFinite(n) || n <= 0) fe.valor = 'Informe um valor válido.'
+    if (fe.descricao || fe.valor) { setFieldError(fe); return }
+    setFieldError({})
     setSaving(true)
     setError(null)
     try {
@@ -246,48 +251,44 @@ function NewDespesaForm({
   }
 
   return (
-    <form onSubmit={submit} className="card p-4 mb-4 space-y-3">
-      <p className="text-micro font-semibold text-ink-7 uppercase">Nova despesa</p>
-      <FieldGrid cols={3}>
-        <FormField label="Descrição">
-          <input
-            autoFocus
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            placeholder="Ex: Pastilha de freio (Bosch)"
-            className="input"
-            required
-          />
-        </FormField>
-        <FormField label="Valor (R$)">
-          <MoneyInput
-            value={valor}
-            onChange={setValor}
-            required
-          />
-        </FormField>
-        <FormField label="Categoria" optional>
-          <select
-            value={categoria}
-            onChange={(e) => setCategoria(e.target.value as DespesaCategoria | '')}
-            className="select"
-          >
-            <option value="">Sem categoria</option>
-            {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
-              <option key={k} value={k}>{l}</option>
-            ))}
-          </select>
-        </FormField>
-      </FieldGrid>
-      {error && <FormAlert tone="danger">{error}</FormAlert>}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancelar
-        </Button>
-        <Button type="submit" variant="primary" loading={saving}>
-          {saving ? 'Salvando…' : 'Salvar'}
-        </Button>
-      </div>
-    </form>
+    <Modal open onClose={onCancel} title="Nova despesa" size="lg">
+      <form onSubmit={submit} className="space-y-3">
+        <FieldGrid cols={3}>
+          <FormField label="Descrição" error={fieldError.descricao}>
+            <input
+              autoFocus
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              placeholder="Ex: Pastilha de freio (Bosch)"
+              className="input"
+            />
+          </FormField>
+          <FormField label="Valor (R$)" error={fieldError.valor}>
+            <MoneyInput value={valor} onChange={setValor} />
+          </FormField>
+          <FormField label="Categoria" optional>
+            <select
+              value={categoria}
+              onChange={(e) => setCategoria(e.target.value as DespesaCategoria | '')}
+              className="select"
+            >
+              <option value="">Sem categoria</option>
+              {Object.entries(CATEGORIA_LABELS).map(([k, l]) => (
+                <option key={k} value={k}>{l}</option>
+              ))}
+            </select>
+          </FormField>
+        </FieldGrid>
+        {error && <FormAlert tone="danger">{error}</FormAlert>}
+        <div className="flex justify-end gap-2 pt-1">
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" loading={saving}>
+            {saving ? 'Salvando…' : 'Salvar'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   )
 }
