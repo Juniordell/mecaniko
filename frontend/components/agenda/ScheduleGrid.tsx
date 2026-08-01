@@ -1,6 +1,7 @@
 'use client'
 
 import { fmtDateBR } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
 import type { Agendamento, AgendamentoStatus } from '@/lib/types'
 
 export const AGENDAMENTO_STATUS_LABEL: Record<AgendamentoStatus, string> = {
@@ -147,7 +148,7 @@ export function ScheduleGrid({
             className="icon-btn"
             aria-label="Dia anterior"
           >
-            ‹
+            <Icon name="chevron-left" size={16} />
           </button>
           <div className="text-center">
             <div className="text-micro text-ink-7 font-semibold uppercase">
@@ -163,7 +164,7 @@ export function ScheduleGrid({
             className="icon-btn"
             aria-label="Próximo dia"
           >
-            ›
+            <Icon name="chevron-right" size={16} />
           </button>
         </div>
 

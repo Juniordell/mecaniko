@@ -7,16 +7,16 @@ import {
   deletarAgendamento,
 } from '@/lib/api'
 import { useAgenda, mutateAgenda, useMecanicos } from '@/lib/cache'
-import { Icon, fmtPhone, fmtDateBR } from '@/components/primitives/Design'
+import { fmtPhone, fmtDateBR } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
 import { Modal } from '@/components/primitives/Modal'
 import { Button } from '@/components/primitives/Button'
 import { useConfirm } from '@/components/primitives/Confirm'
 import { FormAlert } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
 import { PageShell } from '@/components/primitives/Layout'
-import { PlateInput } from '@/components/primitives/MaskedInputs'
+import { PlateInput, PhoneInput } from '@/components/primitives/MaskedInputs'
 import { LoadingDots } from '@/components/primitives/Spinner'
-import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { ScheduleGrid, AGENDAMENTO_STATUS_LABEL } from '@/components/agenda/ScheduleGrid'
 import type { Agendamento, AgendamentoStatus } from '@/lib/types'
 
@@ -144,24 +144,28 @@ export default function AgendaPage() {
       actions={
         <>
           <div className="seg hidden md:inline-flex">
-            <button type="button" onClick={prevWeek} aria-label="Semana anterior">‹</button>
+            <button type="button" onClick={prevWeek} aria-label="Semana anterior">
+              <Icon name="chevron-left" size={14} />
+            </button>
             <button type="button" onClick={goToday}>Hoje</button>
-            <button type="button" onClick={nextWeek} aria-label="Próxima semana">›</button>
+            <button type="button" onClick={nextWeek} aria-label="Próxima semana">
+              <Icon name="chevron-right" size={14} />
+            </button>
           </div>
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={() => { setDefaultStart(null); setEditing('new') }}
-            className="btn btn--primary btn--sm"
+            iconLeft={<Icon name="plus" size={12} />}
           >
-            {Icon.plus(12)} Novo
-          </button>
+            Novo
+          </Button>
         </>
       }
     >
 
       {error && (
         <FormAlert tone="danger" className="mb-4">
-          Erro: {error}
+          {error}
         </FormAlert>
       )}
 
@@ -183,21 +187,12 @@ export default function AgendaPage() {
       )}
 
       {!isLoading && agendamentos.length === 0 && (
-        <div className="mt-4">
-          <EmptyState
-            icon={EmptyIcon.calendar}
-            title="Sem agendamentos esta semana"
-            description="Clique em qualquer horário do calendário pra criar um agendamento — ou use o botão Novo no topo."
-            action={
-              <button
-                onClick={() => { setDefaultStart(null); setEditing('new') }}
-                className="btn btn--primary btn--sm"
-              >
-                {Icon.plus(12)} Novo agendamento
-              </button>
-            }
-          />
-        </div>
+        // Compact hint under the (empty) grid — the calendar itself is the
+        // create surface (click any slot), so a full EmptyState card here
+        // would just duplicate that affordance and waste vertical space.
+        <p className="mt-3 text-center text-caption text-ink-7">
+          Nada agendado esta semana. Clique em um horário no calendário para criar.
+        </p>
       )}
 
       {editing && (
@@ -374,14 +369,9 @@ function AgendamentoModal({
             optional
             hint={clienteTelefone ? fmtPhone(clienteTelefone) : undefined}
           >
-            <input
-              className="input"
+            <PhoneInput
               value={clienteTelefone}
-              onChange={(e) => setClienteTelefone(e.target.value)}
-              placeholder="+5551999999999"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
+              onChange={setClienteTelefone}
             />
           </FormField>
           <FormField label="Mecânico" optional>

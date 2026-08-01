@@ -10,6 +10,8 @@ import { Avatar, fmtPhone, fmtBRshort, fmtDateBR, osStatusLabel } from '@/compon
 import { SettingsCard, FieldGrid, FormAlert } from '@/components/primitives/Form'
 import { FormField } from '@/components/primitives/FormField'
 import { PageShell } from '@/components/primitives/Layout'
+import { Modal } from '@/components/primitives/Modal'
+import { PlateInput } from '@/components/primitives/MaskedInputs'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
 import { Button } from '@/components/primitives/Button'
 import { useToast } from '@/components/primitives/Toast'
@@ -329,72 +331,67 @@ function NewVeiculoForm({
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="bg-surface-2 border border-line rounded-mk-md p-4 space-y-3"
-    >
-      <p className="text-micro font-semibold text-ink-7 uppercase tracking-widest">Novo veículo</p>
-      <FieldGrid cols={2}>
-        <FormField label="Placa">
+    <Modal open onClose={onCancel} title="Novo veículo">
+      <form onSubmit={submit} className="space-y-3">
+        <FieldGrid cols={2}>
+          <FormField label="Placa">
+            <PlateInput
+              value={placa}
+              onChange={setPlaca}
+              className="font-mono tracking-wider"
+              aria-label="Placa do veículo"
+            />
+          </FormField>
+          <FormField label="Ano">
+            <input
+              value={ano}
+              onChange={(e) => setAno(Number(e.target.value) || ano)}
+              type="number"
+              min="1950"
+              max="2030"
+              inputMode="numeric"
+              placeholder="Ano"
+              className="input"
+              required
+            />
+          </FormField>
+          <FormField label="Marca">
+            <input
+              value={marca}
+              onChange={(e) => setMarca(e.target.value)}
+              placeholder="Marca"
+              className="input"
+              required
+            />
+          </FormField>
+          <FormField label="Modelo">
+            <input
+              value={modelo}
+              onChange={(e) => setModelo(e.target.value)}
+              placeholder="Modelo"
+              className="input"
+              required
+            />
+          </FormField>
+        </FieldGrid>
+        <FormField label="Cor" optional>
           <input
-            value={placa}
-            onChange={(e) => setPlaca(e.target.value)}
-            placeholder="ABC-1234"
-            className="input font-mono uppercase tracking-wider"
-            required
-            autoComplete="off"
-            autoCapitalize="characters"
-            aria-label="Placa do veículo"
-          />
-        </FormField>
-        <FormField label="Ano">
-          <input
-            value={ano}
-            onChange={(e) => setAno(Number(e.target.value) || ano)}
-            type="number"
-            min="1950"
-            max="2030"
-            placeholder="Ano"
+            value={cor}
+            onChange={(e) => setCor(e.target.value)}
+            placeholder="Cor (opcional)"
             className="input"
-            required
           />
         </FormField>
-        <FormField label="Marca">
-          <input
-            value={marca}
-            onChange={(e) => setMarca(e.target.value)}
-            placeholder="Marca"
-            className="input"
-            required
-          />
-        </FormField>
-        <FormField label="Modelo">
-          <input
-            value={modelo}
-            onChange={(e) => setModelo(e.target.value)}
-            placeholder="Modelo"
-            className="input"
-            required
-          />
-        </FormField>
-      </FieldGrid>
-      <FormField label="Cor" optional>
-        <input
-          value={cor}
-          onChange={(e) => setCor(e.target.value)}
-          placeholder="Cor (opcional)"
-          className="input"
-        />
-      </FormField>
-      {error && <FormAlert tone="danger">{error}</FormAlert>}
-      <div className="flex gap-2 justify-end">
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancelar
-        </Button>
-        <Button type="submit" variant="primary" loading={saving}>
-          {saving ? 'Salvando…' : 'Salvar'}
-        </Button>
-      </div>
-    </form>
+        {error && <FormAlert tone="danger">{error}</FormAlert>}
+        <div className="flex gap-2 justify-end pt-1">
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" loading={saving}>
+            {saving ? 'Salvando…' : 'Salvar'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   )
 }
