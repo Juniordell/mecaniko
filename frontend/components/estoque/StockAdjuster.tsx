@@ -1,5 +1,7 @@
 'use client'
 
+import { Icon } from '@/components/primitives/Icon'
+
 /**
  * Stock +/- control (design rewrite Phase 3, 2026-05-16). Two sizes:
  * - 'sm'    : dense desktop table-action pair (no qty shown inline)
@@ -38,10 +40,10 @@ export function StockAdjuster({
           aria-label="Diminuir 1"
           className={btn}
         >
-          −
+          <Icon name="minus" size={12} />
         </button>
         <button onClick={onInc} disabled={busy} aria-label="Adicionar 1" className={btn}>
-          +
+          <Icon name="plus" size={12} />
         </button>
       </>
     )
@@ -54,10 +56,10 @@ export function StockAdjuster({
       <button
         onClick={onDec}
         disabled={busy || quantidade === 0}
-        className={btn}
+        className={btn + ' inline-flex items-center justify-center'}
         aria-label="Diminuir 1"
       >
-        −
+        <Icon name="minus" size={16} />
       </button>
       <div className="text-center min-w-[44px]">
         <div className={'num text-h3 font-bold ' + (baixo ? 'text-orange' : 'text-ink-12')}>
@@ -70,10 +72,10 @@ export function StockAdjuster({
       <button
         onClick={onInc}
         disabled={busy}
-        className={btn}
+        className={btn + ' inline-flex items-center justify-center'}
         aria-label="Adicionar 1"
       >
-        +
+        <Icon name="plus" size={16} />
       </button>
     </div>
   )
