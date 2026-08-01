@@ -590,3 +590,24 @@
 - **What happened:** migrating PedirModal (CotacaoPanel) from a hand-rolled `<h2>Pedir peça</h2>` modal to the `<Modal>` primitive broke `CotacaoPanel.test` — it asserted `getByRole('heading', { name: /pedir peça/i })`, but `<Modal>` renders its title as `<div className="modal__title" id=…>` wired to the dialog via `aria-labelledby`, so there is no heading node.
 - **Why:** `<Modal>` deliberately exposes the title as the dialog's *accessible name* (aria-labelledby), which is the correct a11y contract for a dialog — the title need not be an `<hN>`.
 - **How to apply:** when a component uses `<Modal>`/`<Drawer>`, assert the overlay by its accessible name — `getByRole('dialog', { name: /…/i })` — not by a heading role. Same for `<Drawer>`. This also verifies the labelling wiring, which a heading query would not.
+
+## 2026-08-01 — Internal redesign (Phases 0–7)
+
+**Why:** The May design system had good tokens but no component substrate;
+the app read as a side project (fake interactivity, sibling divergence,
+mobile gaps). Full rewrite of everything but the landing page.
+
+**How to apply:**
+- Pages compose primitives; the design-lint ratchet is now **fully closed**
+  (no per-file allow-list) — rounded-xl, page-local input forks, and raw
+  status hex are forbidden repo-wide. Add a primitive, don't fork a page.
+- One `Tone` union (`neutral|info|success|warn|danger`) for every stateful
+  primitive; one `<Icon>` (lucide) for every non-brand glyph; one formatter
+  set in `Design` (fmtBR/fmtDateBR/parseBRMoney/osStatusLabel).
+- New deps are load-bearing: lucide-react, @radix-ui/*, cmdk, tailwind-variants,
+  @dnd-kit/*.
+- **Verify forks yourself**: re-run tsc + full vitest (`--no-file-parallelism`)
+  + lint on real HEAD before trusting any subagent's "done" — they twice
+  reported green while red.
+- Backend has 39 pre-existing test failures (dependency drift) unrelated to
+  this work — separate task; see temp/design-redesign-2026-07-30-COMPLETE.md.
