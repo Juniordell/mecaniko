@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { uploadVoz } from '@/lib/api'
+import { Icon } from '@/components/primitives/Icon'
+import { Spinner } from '@/components/primitives/Spinner'
 
 type Status = 'idle' | 'recording' | 'recorded' | 'uploading' | 'processando'
 
@@ -10,26 +12,10 @@ interface VozUploadProps {
   onProcessing?: () => void
 }
 
-const MicIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-    <line x1="12" y1="19" x2="12" y2="23" />
-    <line x1="8" y1="23" x2="16" y2="23" />
-  </svg>
-)
-
+// Geometric stop glyph — lucide has no stop in the curated Icon registry.
 const StopIcon = () => (
-  <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor">
+  <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
     <rect x="2" y="2" width="8" height="8" rx="1" />
-  </svg>
-)
-
-const UploadIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-    <polyline points="17 8 12 3 7 8" />
-    <line x1="12" y1="3" x2="12" y2="15" />
   </svg>
 )
 
@@ -203,9 +189,9 @@ export function VozUpload({ osId, onProcessing }: VozUploadProps) {
       />
 
       {status === 'idle' && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="flex gap-2 flex-wrap">
           <button type="button" onClick={startRecording} className="btn btn--primary btn--sm">
-            <MicIcon />
+            <Icon name="mic" size={14} />
             Gravar áudio
           </button>
           <button
@@ -213,43 +199,20 @@ export function VozUpload({ osId, onProcessing }: VozUploadProps) {
             onClick={() => fileInputRef.current?.click()}
             className="btn btn--ghost btn--sm"
           >
-            <UploadIcon />
+            <Icon name="upload" size={14} />
             Enviar arquivo
           </button>
         </div>
       )}
 
       {status === 'recording' && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            padding: '10px 14px',
-            background: 'var(--red-soft)',
-            border: '1px solid rgba(220,38,38,0.2)',
-            borderRadius: 7,
-            flexWrap: 'wrap',
-          }}
-        >
-          <span
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: 'var(--red)',
-              animation: 'pulse 1s ease-in-out infinite',
-              flexShrink: 0,
-            }}
-          />
-          <span
-            className="num"
-            style={{ fontSize: 14, fontWeight: 700, color: 'var(--red-deep)', minWidth: 56 }}
-          >
+        <div className="flex items-center gap-3 px-3.5 py-2.5 bg-red-soft border border-red/20 rounded-mk-md flex-wrap">
+          <span className="w-2 h-2 rounded-full bg-red animate-pulse shrink-0" />
+          <span className="num text-section font-bold text-red-deep min-w-[56px]">
             {fmtTime(duration)}
           </span>
-          <span style={{ fontSize: 12.5, color: 'var(--ink-8)' }}>Gravando…</span>
-          <div style={{ flex: 1 }} />
+          <span className="text-caption text-ink-8">Gravando…</span>
+          <div className="flex-1" />
           <button type="button" onClick={stopRecording} className="btn btn--primary btn--sm">
             <StopIcon />
             Parar
@@ -258,12 +221,8 @@ export function VozUpload({ osId, onProcessing }: VozUploadProps) {
       )}
 
       {status === 'recorded' && previewUrl && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <audio
-            src={previewUrl}
-            controls
-            style={{ maxWidth: 280, height: 32, flex: 1, minWidth: 200 }}
-          />
+        <div className="flex items-center gap-2 flex-wrap">
+          <audio src={previewUrl} controls className="h-8 flex-1 max-w-[280px] min-w-[200px]" />
           <button type="button" onClick={sendRecorded} className="btn btn--primary btn--sm">
             Enviar
           </button>
@@ -274,61 +233,20 @@ export function VozUpload({ osId, onProcessing }: VozUploadProps) {
       )}
 
       {status === 'uploading' && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            fontSize: 13,
-            color: 'var(--ink-7)',
-            padding: '8px 0',
-          }}
-        >
-          <span
-            style={{
-              display: 'inline-block',
-              width: 12,
-              height: 12,
-              border: '2px solid rgba(0,0,0,0.1)',
-              borderTopColor: 'var(--ink-7)',
-              borderRadius: '50%',
-              animation: 'spin 0.6s linear infinite',
-            }}
-          />
+        <div className="flex items-center gap-2 text-body text-ink-7 py-2">
+          <Spinner size="sm" />
           Enviando áudio…
         </div>
       )}
 
       {status === 'processando' && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            fontSize: 13,
-            color: 'var(--green-deep)',
-            background: 'var(--green-soft)',
-            padding: '8px 12px',
-            borderRadius: 6,
-            fontWeight: 500,
-          }}
-        >
-          <svg width="13" height="13" viewBox="0 0 12 12" fill="none">
-            <path
-              d="M2.5 6.2L5 8.7L9.5 4"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+        <div className="flex items-center gap-2 text-body text-green-deep bg-green-soft px-3 py-2 rounded-mk-md font-medium">
+          <Icon name="check" size={14} />
           Áudio enviado · transcrevendo com IA…
         </div>
       )}
 
-      {error && (
-        <p style={{ fontSize: 12, color: 'var(--red)', marginTop: 8 }}>{error}</p>
-      )}
+      {error && <p className="text-caption text-red mt-2" role="alert" aria-live="polite">{error}</p>}
     </div>
   )
 }
