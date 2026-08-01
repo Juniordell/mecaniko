@@ -96,8 +96,8 @@ export default function NovaOSPage() {
       const os = await criarOS(body as Parameters<typeof criarOS>[0])
       toast.success('OS criada', `Nº ${os.numero}`)
       router.push(`/os/${os.id}`)
-    } catch (err) {
-      setError(String(err))
+    } catch {
+      setError('Não deu pra criar a OS. Confira os dados e tente de novo.')
       setLoading(false)
     }
   }
@@ -209,11 +209,15 @@ export default function NovaOSPage() {
 
             <FieldGrid cols={3}>
               <FormField label="Ano">
-                <select className="select" value={form.ano} onChange={set('ano')}>
-                  {Array.from({ length: 8 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </select>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1900}
+                  max={new Date().getFullYear() + 1}
+                  className="input"
+                  value={form.ano}
+                  onChange={set('ano')}
+                />
               </FormField>
               <FormField label="Cor" optional>
                 <input
