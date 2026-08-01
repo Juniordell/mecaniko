@@ -44,6 +44,11 @@ describe('ConfiguracoesPage', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), replace: vi.fn() } as any)
+    // The page now writes the active tab to ?tab= (back/forward + deep
+    // links). jsdom persists window.location across tests in a file, so a
+    // prior test's goToFiscal would leak ?tab=fiscal into the next test's
+    // initial section. Reset to a clean URL so each test starts on Oficina.
+    window.history.replaceState(null, '', '/configuracoes')
   })
 
   it('prefills_form_with_getMe_data', async () => {
