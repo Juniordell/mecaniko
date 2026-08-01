@@ -764,7 +764,11 @@ export async function loginOficina(
   return resp.json()
 }
 
-export async function signupOficina(nome: string, email: string, senha: string): Promise<{ api_key: string }> {
+export async function signupOficina(
+  nome: string,
+  email: string,
+  senha: string,
+): Promise<{ api_key: string; oficina_id: string; nome: string }> {
   const resp = await fetch(`${API_URL}/api/auth/signup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
