@@ -1,7 +1,10 @@
 'use client'
 
+import type { CSSProperties } from 'react'
 import type { OrdemServico } from '@/lib/types'
-import { Avatar, Icon, fmtBRshort } from '@/components/primitives/Design'
+import { Avatar, fmtBRshort } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
+import { Tag } from '@/components/primitives/Tag'
 import { WhatsAppStatusIcon } from './WhatsAppStatusIcon'
 import {
   formatPlaca,
@@ -16,9 +19,22 @@ interface Props {
   os: OrdemServico
   onOpen?: (os: OrdemServico) => void
   isActive?: boolean
+  /** Drag state/plumbing from the board's useDraggable (optional). */
+  isDragging?: boolean
+  dragRef?: (el: HTMLElement | null) => void
+  dragHandleProps?: Record<string, unknown>
+  style?: CSSProperties
 }
 
-export function OSKanbanCard({ os, onOpen, isActive }: Props) {
+export function OSKanbanCard({
+  os,
+  onOpen,
+  isActive,
+  isDragging,
+  dragRef,
+  dragHandleProps,
+  style,
+}: Props) {
   const vehicleParts = [
     [os.veiculo_marca, os.veiculo_modelo].filter(Boolean).join(' '),
     os.veiculo_ano ? String(os.veiculo_ano) : null,
@@ -42,19 +58,28 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
 
   const priority = priorityFor(os.status)
 
-  let alert: { text: string; tone: 'amber' | 'red' } | null = null
-  if (os.status === 'rascunho') alert = { text: 'Aguardando aprovação', tone: 'amber' }
-  else if (os.status === 'aguardando_aprovacao')
-    alert = { text: 'Aguardando aprovação', tone: 'amber' }
+  // Alert only where it's true: an OS out for client approval. rascunho is
+  // still a draft (nothing sent yet) — labelling it "Aguardando aprovação"
+  // was the old contradiction the audit flagged.
+  const awaitingApproval = os.status === 'aguardando_aprovacao'
 
   const serviceTag = os.tipo_servico ? tipoServicoColor(os.tipo_servico) : null
 
   return (
     <div
-      className={'wf-card' + (isActive ? ' is-active' : '')}
+      ref={dragRef}
+      style={style}
+      className={
+        'wf-card' +
+        (isActive ? ' is-active' : '') +
+        (isDragging ? ' is-dragging' : '')
+      }
       onClick={() => onOpen?.(os)}
+      {...dragHandleProps}
     >
-      <div className={'wf-card__priority wf-card__priority--' + priority} />
+      {/* Left bar is decorative reinforcement; the "Urgente" tag below
+          carries the meaning so priority is never color-only. */}
+      <div className={'wf-card__priority wf-card__priority--' + priority} aria-hidden="true" />
       {os.fotos?.[0] && (
         <img
           src={os.fotos[0]}
@@ -72,17 +97,7 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
           {os.numero}
           <WhatsAppStatusIcon status={os.whatsapp_status} at={os.whatsapp_status_at} size={12} />
         </span>
-        <div className="wf-card__head-actions">
-          <button
-            type="button"
-            onClick={(e) => e.stopPropagation()}
-            className="wf-card__head-btn"
-            aria-label={`Ações da OS ${os.numero}`}
-            title="Ações"
-          >
-            {Icon.more(13)}
-          </button>
-        </div>
+        {priority === 'hi' && <Tag tone="danger">Urgente</Tag>}
       </div>
       <div className="wf-card__title">
         {os.descricao_estruturada || 'Sem descrição'}
@@ -122,10 +137,10 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
         </div>
       )}
 
-      {alert && (
-        <div className={'wf-card__alert' + (alert.tone === 'red' ? ' wf-card__alert--red' : '')}>
-          {Icon.flag(11)}
-          <span>{alert.text}</span>
+      {awaitingApproval && (
+        <div className="wf-card__alert">
+          <Icon name="clock" size={12} />
+          <span>Aguardando o cliente aprovar</span>
         </div>
       )}
 
@@ -137,12 +152,12 @@ export function OSKanbanCard({ os, onOpen, isActive }: Props) {
             </div>
           )}
           <span className="wf-card__foot-item">
-            {Icon.clock(11)}
+            <Icon name="clock" size={12} />
             <span className="num">{timeSince(os.criado_em)}</span>
           </span>
           {photoCount > 0 && (
             <span className="wf-card__foot-item">
-              {Icon.clip(11)}
+              <Icon name="paperclip" size={12} />
               <span className="num">{photoCount}</span>
             </span>
           )}
