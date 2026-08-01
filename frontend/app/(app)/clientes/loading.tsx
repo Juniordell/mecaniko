@@ -1,10 +1,5 @@
-import { SkeletonList } from '@/components/primitives/Skeleton'
-import { PageShell } from '@/components/primitives/Layout'
+import { CollectionSkeleton } from '@/components/primitives/Collection'
 
 export default function Loading() {
-  return (
-    <PageShell title="Clientes" subtitle="Carregando...">
-      <SkeletonList rows={6} cols={5} />
-    </PageShell>
-  )
+  return <CollectionSkeleton hasTabs cols={7} />
 }

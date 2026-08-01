@@ -1,20 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
-import { getAllPedidos, patchPedido, imprimirPedido } from '@/lib/api'
-import { SkeletonList } from '@/components/primitives/Skeleton'
-import { LoadingDots } from '@/components/primitives/Spinner'
+import { patchPedido, imprimirPedido } from '@/lib/api'
+import { usePedidos, mutatePedidos } from '@/lib/cache'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
-import { PageShell } from '@/components/primitives/Layout'
+import { CollectionShell } from '@/components/primitives/Collection'
+import { DataTable, type Column } from '@/components/primitives/DataTable'
+import { Tabs, TabPanel } from '@/components/primitives/Tabs'
+import { Button } from '@/components/primitives/Button'
 import { StatusDot, type DotTone } from '@/components/primitives/StatusDot'
-import { FormAlert } from '@/components/primitives/Form'
 import { useToast } from '@/components/primitives/Toast'
 import type { PedidoPeca } from '@/lib/types'
 import { fmtBR, fmtDateBR } from '@/components/primitives/Design'
 
-// Pedido status → StatusDot tone + label. Replaces the old raw-hex
-// `dot:'#…'` + page-local badge classes (design rewrite Phase 3).
 const PEDIDO_STATUS: Record<PedidoPeca['status'], { tone: DotTone; label: string }> = {
   aguardando_envio_manual: { tone: 'warn', label: 'Aguardando envio' },
   enviado_whatsapp: { tone: 'info', label: 'Enviado' },
@@ -27,46 +26,26 @@ type Tab = 'abertos' | 'historico'
 export default function PedidosPage() {
   const toast = useToast()
   const [tab, setTab] = useState<Tab>('abertos')
-  const [pedidos, setPedidos] = useState<PedidoPeca[]>([])
-  const [loading, setLoading] = useState(true)
-  const [initialized, setInitialized] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
 
-  const fetchData = (which: Tab) => {
-    setLoading(true)
-    setError(null)
-    getAllPedidos(which === 'abertos')
-      .then(setPedidos)
-      .catch((e) => setError(String(e)))
-      .finally(() => {
-        setLoading(false)
-        setInitialized(true)
-      })
-  }
-
-  useEffect(() => {
-    fetchData(tab)
-  }, [tab])
+  // Both buckets so the tab counts are real (not the active-tab-only
+  // number the audit flagged on /clientes). SWR dedupes + caches.
+  const abertos = usePedidos(true)
+  const historico = usePedidos(false)
 
   const handlePatch = async (id: string, status: PedidoPeca['status']) => {
     setBusyId(id)
     try {
-      const updated = await patchPedido(id, status)
-      // If we're on "abertos" and the new status removes it from that view, drop it
-      if (tab === 'abertos' && (updated.status === 'concluido' || updated.status === 'cancelado')) {
-        setPedidos((prev) => prev.filter((p) => p.id !== id))
-      } else {
-        setPedidos((prev) => prev.map((p) => (p.id === id ? updated : p)))
-      }
-      const label =
+      await patchPedido(id, status)
+      await Promise.all([mutatePedidos(true), mutatePedidos(false)])
+      toast.success(
         status === 'enviado_whatsapp' ? 'Marcado como enviado'
         : status === 'concluido' ? 'Pedido concluído'
         : status === 'cancelado' ? 'Pedido cancelado'
-        : 'Pedido atualizado'
-      toast.success(label)
-    } catch (e) {
-      setError(String(e))
+        : 'Pedido atualizado',
+      )
+    } catch {
+      toast.error('Não foi possível atualizar o pedido. Tente de novo.')
     } finally {
       setBusyId(null)
     }
@@ -75,174 +54,152 @@ export default function PedidosPage() {
   const handleImprimir = async (id: string) => {
     try {
       await imprimirPedido(id)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+    } catch {
+      toast.error('Não foi possível abrir a impressão.')
     }
   }
 
-  const totalAberto = pedidos
+  const totalAberto = (abertos.data ?? [])
     .filter((p) => p.status !== 'cancelado')
     .reduce((s, p) => s + Number(p.valor) * p.quantidade, 0)
 
+  const Actions = ({ p }: { p: PedidoPeca }) => {
+    const busy = busyId === p.id
+    return (
+      <div className="flex items-center gap-2 flex-wrap justify-end">
+        {p.status === 'aguardando_envio_manual' && p.wa_link && (
+          <Button variant="ghost" size="sm" onClick={() => window.open(p.wa_link!, '_blank', 'noopener')}>
+            Abrir WhatsApp
+          </Button>
+        )}
+        {p.status === 'aguardando_envio_manual' && (
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => handlePatch(p.id, 'enviado_whatsapp')}>
+            Marcar enviado
+          </Button>
+        )}
+        {(p.status === 'aguardando_envio_manual' || p.status === 'enviado_whatsapp') && (
+          <Button size="sm" disabled={busy} onClick={() => handlePatch(p.id, 'concluido')}>
+            Marcar recebido
+          </Button>
+        )}
+        {(p.status === 'aguardando_envio_manual' || p.status === 'enviado_whatsapp') && (
+          <Button variant="danger-quiet" size="sm" disabled={busy} onClick={() => handlePatch(p.id, 'cancelado')}>
+            Cancelar
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" onClick={() => handleImprimir(p.id)}>
+          Imprimir
+        </Button>
+      </div>
+    )
+  }
+
+  const columns: Column<PedidoPeca>[] = [
+    {
+      key: 'peca',
+      header: 'Peça',
+      width: 'minmax(0,2fr)',
+      render: (p) => (
+        <div className="min-w-0">
+          <p className="text-body font-medium text-ink-12 truncate">{p.peca_descricao}</p>
+          <p className="text-micro text-ink-7 truncate">
+            {p.fornecedor_nome}
+            {p.part_number && <span className="font-mono"> · {p.part_number}</span>}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'os',
+      header: 'OS',
+      width: '90px',
+      render: (p) =>
+        p.os_numero ? (
+          <Link href={`/os/${p.os_id}`} className="font-mono text-caption text-ink-9 hover:text-ink-12 hover:underline underline-offset-2">
+            {p.os_numero}
+          </Link>
+        ) : <span className="text-ink-6">—</span>,
+    },
+    { key: 'qtd', header: 'Qtd', width: '70px', align: 'right', render: (p) => <span className="num text-caption">{p.quantidade}×</span> },
+    { key: 'total', header: 'Total', width: '110px', align: 'right', render: (p) => <span className="num font-semibold text-ink-12">{fmtBR(Number(p.valor) * p.quantidade)}</span> },
+    { key: 'status', header: 'Status', width: '150px', render: (p) => <StatusDot tone={PEDIDO_STATUS[p.status].tone}>{PEDIDO_STATUS[p.status].label}</StatusDot> },
+    { key: 'acoes', header: '', width: 'minmax(0,1.4fr)', align: 'right', render: (p) => <Actions p={p} /> },
+  ]
+
+  const renderCard = (p: PedidoPeca) => (
+    <div className="card p-4 space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-section font-semibold text-ink-12 leading-tight truncate">{p.peca_descricao}</p>
+          <p className="text-caption text-ink-7 mt-0.5 truncate">{p.fornecedor_nome}</p>
+        </div>
+        <StatusDot tone={PEDIDO_STATUS[p.status].tone} className="shrink-0 mt-0.5">
+          {PEDIDO_STATUS[p.status].label}
+        </StatusDot>
+      </div>
+      <div className="flex items-center gap-3 text-caption text-ink-7 flex-wrap">
+        {p.os_numero && (
+          <Link href={`/os/${p.os_id}`} className="font-mono hover:text-ink-12 hover:underline underline-offset-2">{p.os_numero}</Link>
+        )}
+        <span>{p.quantidade}× {fmtBR(p.valor)}</span>
+        <span className="ml-auto num font-semibold text-ink-12">{fmtBR(Number(p.valor) * p.quantidade)}</span>
+      </div>
+      <div className="flex items-center gap-2 pt-2 border-t border-line-soft">
+        <span className="text-micro text-ink-7 mr-auto">{fmtDateBR(p.criado_em, 'relative')}</span>
+        <Actions p={p} />
+      </div>
+    </div>
+  )
+
+  const renderBucket = (which: Tab) => {
+    const bucket = which === 'abertos' ? abertos : historico
+    return (
+      <DataTable
+        columns={columns}
+        rows={bucket.data ?? []}
+        getRowKey={(p) => p.id}
+        renderCard={renderCard}
+        loading={bucket.isLoading}
+        error={bucket.error ? 'Não foi possível carregar os pedidos.' : undefined}
+        onRetry={() => bucket.mutate()}
+        empty={
+          <EmptyState
+            icon={EmptyIcon.inbox}
+            title={which === 'abertos' ? 'Nenhum pedido em aberto' : 'Histórico vazio'}
+            description={
+              which === 'abertos'
+                ? 'Pedidos de peças aparecem aqui quando você usar "Pedir" em uma OS.'
+                : 'Pedidos concluídos ou cancelados ficam guardados aqui.'
+            }
+          />
+        }
+      />
+    )
+  }
+
   return (
-    <PageShell
+    <CollectionShell
       title="Pedidos de peças"
       subtitle={
-        <>
-            {pedidos.length} {pedidos.length === 1 ? 'pedido' : 'pedidos'}
-            {tab === 'abertos' && totalAberto > 0 && ` · ${fmtBR(totalAberto)} em aberto`}
-            {loading && initialized && (
-              <span className="ml-2 inline-flex items-center text-ink-7">
-                <LoadingDots />
-              </span>
-            )}
-        </>
+        totalAberto > 0
+          ? `${(abertos.data ?? []).length} em aberto · ${fmtBR(totalAberto)}`
+          : undefined
       }
       maxWidth="max-w-6xl"
     >
-
-      {/* Tabs */}
-      <div className="tabs">
-        {(
-          [
-            ['abertos', 'Abertos'],
-            ['historico', 'Histórico'],
-          ] as [Tab, string][]
-        ).map(([t, l]) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={'tab ' + (tab === t ? 'tab--active' : '')}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-
-      {error && (
-        <FormAlert tone="danger" className="mb-4">
-          {error}
-        </FormAlert>
-      )}
-
-      {!initialized && loading && <SkeletonList rows={5} cols={3} />}
-
-      {initialized && pedidos.length === 0 && (
-        <EmptyState
-          icon={EmptyIcon.inbox}
-          title={tab === 'abertos' ? 'Nenhum pedido em aberto' : 'Histórico vazio'}
-          description={
-            tab === 'abertos'
-              ? 'Pedidos de peças aparecem aqui quando você usar “Pedir” em uma OS.'
-              : 'Pedidos concluídos ou cancelados ficam guardados aqui.'
-          }
-        />
-      )}
-
-      <div
-        className={`space-y-2.5 transition-opacity duration-150 ${
-          loading && initialized ? 'opacity-50' : 'opacity-100'
-        }`}
+      <Tabs
+        aria-label="Filtrar pedidos"
+        value={tab}
+        onChange={setTab}
+        className="mb-4"
+        items={[
+          { value: 'abertos', label: 'Abertos', count: abertos.data?.length },
+          { value: 'historico', label: 'Histórico', count: historico.data?.length },
+        ]}
       >
-        {pedidos.map((p) => {
-          const s = PEDIDO_STATUS[p.status]
-          const total = Number(p.valor) * p.quantidade
-          const busy = busyId === p.id
-          return (
-            <div
-              key={p.id}
-              className="card p-4 hover:border-ink-12/30 transition-colors"
-            >
-              <div className="flex items-start justify-between gap-3 mb-1">
-                <div className="min-w-0">
-                  <p className="text-section font-semibold text-ink-12 leading-tight truncate">
-                    {p.peca_descricao}
-                  </p>
-                  <p className="text-caption text-ink-7 mt-0.5">
-                    {p.fornecedor_nome}
-                    {p.fornecedor_whatsapp && (
-                      <span className="font-mono"> · {p.fornecedor_whatsapp}</span>
-                    )}
-                  </p>
-                </div>
-                <StatusDot tone={s.tone} className="shrink-0 mt-0.5">
-                  {s.label}
-                </StatusDot>
-              </div>
-
-              <div className="flex items-center gap-3 mt-2 text-caption text-ink-7 flex-wrap">
-                {p.os_numero && (
-                  <Link
-                    href={`/os/${p.os_id}`}
-                    className="font-mono hover:text-ink-12 underline-offset-2 hover:underline"
-                  >
-                    {p.os_numero}
-                  </Link>
-                )}
-                {p.part_number && (
-                  <span className="font-mono text-ink-7">{p.part_number}</span>
-                )}
-                <span>{p.quantidade}× {fmtBR(p.valor)}</span>
-                <span className="ml-auto font-mono font-semibold text-ink-12">
-                  {fmtBR(total)}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 mt-3 pt-3 border-t border-line-soft flex-wrap">
-                <span className="text-micro text-ink-7 mr-auto">{fmtDateBR(p.criado_em, 'relative')}</span>
-
-                {p.status === 'aguardando_envio_manual' && p.wa_link && (
-                  <a
-                    href={p.wa_link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors inline-flex items-center"
-                  >
-                    Abrir WhatsApp
-                  </a>
-                )}
-
-                {p.status === 'aguardando_envio_manual' && (
-                  <button
-                    onClick={() => handlePatch(p.id, 'enviado_whatsapp')}
-                    disabled={busy}
-                    className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors disabled:opacity-50 inline-flex items-center"
-                  >
-                    Marcar enviado
-                  </button>
-                )}
-
-                {(p.status === 'aguardando_envio_manual' || p.status === 'enviado_whatsapp') && (
-                  <button
-                    onClick={() => handlePatch(p.id, 'concluido')}
-                    disabled={busy}
-                    className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md bg-ink-11 text-white hover:bg-ink-12 transition-colors disabled:opacity-50 inline-flex items-center"
-                  >
-                    Marcar recebido
-                  </button>
-                )}
-
-                {(p.status === 'aguardando_envio_manual' || p.status === 'enviado_whatsapp') && (
-                  <button
-                    onClick={() => handlePatch(p.id, 'cancelado')}
-                    disabled={busy}
-                    className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro text-ink-7 rounded-md hover:bg-red-soft hover:text-red border border-transparent hover:border-red-deep/20 transition-colors disabled:opacity-50 inline-flex items-center"
-                  >
-                    Cancelar
-                  </button>
-                )}
-
-                <button
-                  onClick={() => handleImprimir(p.id)}
-                  className="min-h-control-touch md:min-h-control-sm md:h-control-sm px-2.5 text-micro font-medium rounded-md border border-line bg-surface text-ink-12 hover:border-ink-12 transition-colors inline-flex items-center"
-                >
-                  Imprimir
-                </button>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </PageShell>
+        <TabPanel value="abertos">{renderBucket('abertos')}</TabPanel>
+        <TabPanel value="historico">{renderBucket('historico')}</TabPanel>
+      </Tabs>
+    </CollectionShell>
   )
 }
