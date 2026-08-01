@@ -21,7 +21,7 @@ describe('LoginPage', () => {
     render(<LoginPage />)
 
     expect(screen.getByRole('textbox', { name: /email/i })).toBeInTheDocument()
-    expect(screen.getByLabelText(/senha/i)).toBeInTheDocument()
+    expect(screen.getByLabelText('Senha')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /entrar/i })).toBeInTheDocument()
   })
 
@@ -35,7 +35,7 @@ describe('LoginPage', () => {
     render(<LoginPage />)
 
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'test@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /entrar/i }))
 
     await waitFor(() => {
@@ -55,7 +55,7 @@ describe('LoginPage', () => {
     render(<LoginPage />)
 
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'test@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /entrar/i }))
 
     await waitFor(() => {
@@ -73,7 +73,7 @@ describe('LoginPage', () => {
     render(<LoginPage />)
 
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'test@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /entrar/i }))
 
     await waitFor(() => {
@@ -87,7 +87,7 @@ describe('LoginPage', () => {
     render(<LoginPage />)
 
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'test@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /entrar/i }))
 
     await waitFor(() => {
@@ -107,7 +107,7 @@ describe('LoginPage', () => {
     render(<LoginPage />)
 
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'test@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /entrar/i }))
 
     // Button must show loading text before promise resolves

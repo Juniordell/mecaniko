@@ -22,7 +22,7 @@ describe('CadastroPage', () => {
 
     expect(screen.getByLabelText(/nome/i)).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: /email/i })).toBeInTheDocument()
-    expect(screen.getByLabelText(/senha/i)).toBeInTheDocument()
+    expect(screen.getByLabelText('Senha')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /criar conta/i })).toBeInTheDocument()
   })
 
@@ -37,7 +37,7 @@ describe('CadastroPage', () => {
 
     await userEvent.type(screen.getByLabelText(/nome/i), 'Tork Auto')
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'tork@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /criar conta/i }))
 
     await waitFor(() => {
@@ -58,7 +58,7 @@ describe('CadastroPage', () => {
 
     await userEvent.type(screen.getByLabelText(/nome/i), 'Tork Auto')
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'tork@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /criar conta/i }))
 
     await waitFor(() => {
@@ -77,7 +77,7 @@ describe('CadastroPage', () => {
 
     await userEvent.type(screen.getByLabelText(/nome/i), 'Tork Auto')
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'tork@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /criar conta/i }))
 
     await waitFor(() => {
@@ -92,7 +92,7 @@ describe('CadastroPage', () => {
 
     await userEvent.type(screen.getByLabelText(/nome/i), 'Tork Auto')
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'tork@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /criar conta/i }))
 
     await waitFor(() => {
@@ -113,7 +113,7 @@ describe('CadastroPage', () => {
 
     await userEvent.type(screen.getByLabelText(/nome/i), 'Tork Auto')
     await userEvent.type(screen.getByRole('textbox', { name: /email/i }), 'tork@test.com')
-    await userEvent.type(screen.getByLabelText(/senha/i), 'senha123')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123')
     await userEvent.click(screen.getByRole('button', { name: /criar conta/i }))
 
     // Button must show loading text before promise resolves
