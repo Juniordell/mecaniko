@@ -81,7 +81,10 @@ app = FastAPI(
 )
 
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+# slowapi's handler is typed (Request, RateLimitExceeded) -> Response, narrower
+# than Starlette's (Request, Exception) handler type; safe since Starlette only
+# dispatches it for the registered exception. type: ignore keeps mypy green.
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
 app.add_middleware(SlowAPIMiddleware)
 app.add_middleware(SecurityHeadersMiddleware, is_production=_settings.is_production)
 

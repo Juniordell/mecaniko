@@ -1,9 +1,10 @@
 """Read-side queries for audit log."""
 
 from datetime import datetime
+from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import CursorResult, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.audit.db import AuditLogTable
@@ -25,7 +26,9 @@ class AuditRepository:
             delete(AuditLogTable).where(AuditLogTable.criado_em < cutoff)
         )
         await session.commit()
-        return result.rowcount or 0
+        # session.execute() is typed Result; DML returns CursorResult at
+        # runtime, which is where .rowcount lives.
+        return cast(CursorResult[Any], result).rowcount or 0
 
     async def list_by_oficina(
         self,

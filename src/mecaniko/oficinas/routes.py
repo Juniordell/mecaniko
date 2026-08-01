@@ -1,6 +1,7 @@
 """FastAPI router for Oficina auth endpoints."""
 
 from decimal import Decimal
+from typing import cast
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from mecaniko.auth import CurrentUser, Oficina, get_current_oficina, get_current_user
 from mecaniko.config import get_settings
 from mecaniko.nfse import make_nfse_client
+from mecaniko.oficinas.db import OficinasTable
 from mecaniko.oficinas.models import (
     AuthResponse,
     ChangePasswordRequest,
@@ -25,6 +27,7 @@ from mecaniko.oficinas.repository import OficinasRepository
 from mecaniko.os.routes import get_session
 from mecaniko.rate_limit import limiter
 from mecaniko.storage import make_storage
+from mecaniko.usuarios.db import UsuariosTable
 from mecaniko.usuarios.membership_repository import MembershipRepository
 from mecaniko.usuarios.repository import UsuariosRepository
 from mecaniko.whatsapp import make_whatsapp_client
@@ -151,13 +154,19 @@ async def login(
     if password_ok and candidate is not None:
         kind, obj = candidate
         if kind == "user":
+            # candidate's second element is typed `object` (constant-time
+            # login keeps the two row shapes in one tuple); the tag narrows it.
+            usuario = cast(UsuariosTable, obj)
             of_repo = OficinasRepository()
-            of_row = await of_repo.find_by_id(session, obj.oficina_id)
-            nome = of_row.nome if of_row is not None else obj.nome
+            of_row = await of_repo.find_by_id(session, usuario.oficina_id)
+            nome = of_row.nome if of_row is not None else usuario.nome
             return AuthResponse(
-                api_key=obj.api_key, oficina_id=obj.oficina_id, nome=nome
+                api_key=usuario.api_key, oficina_id=usuario.oficina_id, nome=nome
             )
-        return AuthResponse(api_key=obj.api_key, oficina_id=obj.id, nome=obj.nome)
+        oficina = cast(OficinasTable, obj)
+        return AuthResponse(
+            api_key=oficina.api_key, oficina_id=oficina.id, nome=oficina.nome
+        )
 
     raise HTTPException(status_code=401, detail="Invalid credentials")
 
