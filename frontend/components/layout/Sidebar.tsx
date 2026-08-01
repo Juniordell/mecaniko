@@ -164,7 +164,7 @@ function UserMenu({
           onClick={onLogout}
           className="w-full text-left px-2 h-control flex items-center gap-2 text-caption text-ink-10 rounded-mk-sm hover:bg-red-soft hover:text-red-deep transition-colors"
         >
-          <Icon name="logout" size={13} />
+          <Icon name="logout" size={14} />
           <span>Sair</span>
         </button>
       </Popover>

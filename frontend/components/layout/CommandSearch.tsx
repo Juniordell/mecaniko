@@ -80,7 +80,7 @@ export function CommandTrigger() {
   return (
     <div className="relative flex-1 flex justify-center max-w-[440px] mx-auto">
       <button type="button" className="topbar__cmd w-full" onClick={openCommandPalette}>
-        <Icon name="search" size={13} className="shrink-0" />
+        <Icon name="search" size={14} className="shrink-0" />
         <span className="flex-1 text-left text-ink-7 truncate">
           Buscar OS, cliente, placa, peça…
         </span>

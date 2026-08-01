@@ -191,7 +191,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             aria-label="Buscar"
             onClick={openCommandPalette}
           >
-            <Icon name="search" size={18} />
+            <Icon name="search" size={16} />
           </button>
           <NotificationBell />
         </header>

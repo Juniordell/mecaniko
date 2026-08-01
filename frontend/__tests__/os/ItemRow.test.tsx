@@ -12,6 +12,7 @@ const itemBase: ItemOS = {
   valor_unitario: '120.00',
   valor_total: '120.00',
   aprovado: null,
+  garantia_meses: null,
 }
 
 describe('ItemRow', () => {
