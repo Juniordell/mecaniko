@@ -1,4 +1,5 @@
-import { Avatar, fmtDateBR, fmtPhone } from '@/components/primitives/Design'
+import { Avatar, fmtDateBR } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
 import type { ChatInboxEntry } from '@/lib/api'
 
 function timeSince(iso: string): string {
@@ -13,25 +14,31 @@ function timeSince(iso: string): string {
 export function ConversationRow({
   entry,
   active,
+  kbFocused,
+  id,
   onClick,
 }: {
   entry: ChatInboxEntry
   active: boolean
+  /** Virtual keyboard focus (aria-activedescendant target) — draws a ring. */
+  kbFocused?: boolean
+  id?: string
   onClick: () => void
 }) {
-  const preview =
-    entry.last_message_direction === 'outbound' ? `Você: ${entry.last_message_body}` : entry.last_message_body
+  const outbound = entry.last_message_direction === 'outbound'
   const hasUnread = entry.unread_count > 0
 
   return (
     <button
+      id={id}
+      role="option"
+      aria-selected={active}
+      tabIndex={-1}
       onClick={onClick}
       className={
-        'w-full text-left px-3 py-2.5 flex items-center gap-3 transition-colors ' +
-        'border-l-2 ' +
-        (active
-          ? 'bg-surface-2 border-l-ink-12'
-          : 'border-l-transparent hover:bg-surface-2')
+        'w-full text-left px-3 py-2.5 flex items-center gap-3 transition-colors border-l-2 ' +
+        (active ? 'bg-surface-2 border-l-ink-12' : 'border-l-transparent hover:bg-surface-2') +
+        (kbFocused ? ' ring-2 ring-accent ring-inset' : '')
       }
     >
       <Avatar name={entry.cliente_nome} size="md" />
@@ -45,21 +52,24 @@ export function ConversationRow({
           >
             {entry.cliente_nome}
           </span>
-          <span className="text-meta text-ink-7 shrink-0">
-            {timeSince(entry.last_message_at)}
-          </span>
+          <span className="text-meta text-ink-7 shrink-0">{timeSince(entry.last_message_at)}</span>
         </div>
         <div className="flex items-center justify-between gap-2 mt-0.5">
           <span
             className={
-              'text-caption truncate ' +
+              'flex items-center gap-1 text-caption truncate ' +
               (hasUnread ? 'text-ink-9 font-medium' : 'text-ink-7')
             }
           >
-            {preview}
+            {outbound && (
+              <span className="shrink-0 text-ink-6" aria-label="Você:">
+                <Icon name="check" size={12} aria-hidden />
+              </span>
+            )}
+            <span className="truncate">{entry.last_message_body}</span>
           </span>
           {hasUnread && (
-            <span className="bg-accent text-ink-12 text-meta font-bold rounded-mk-pill px-1.5 min-w-[18px] text-center shrink-0">
+            <span className="bg-green text-white text-meta font-bold rounded-mk-pill px-1.5 min-w-[18px] text-center shrink-0">
               {entry.unread_count}
             </span>
           )}
