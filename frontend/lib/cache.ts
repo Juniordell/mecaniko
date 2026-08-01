@@ -18,6 +18,7 @@ import {
   getMe,
   getOSList,
   getClientes,
+  getClientesRetorno,
   getDashboard,
   getAllPedidos,
   getCliente,
@@ -102,6 +103,10 @@ export function useClientes() {
 }
 export function mutateClientes() {
   return globalMutate(KEYS.clientes)
+}
+
+export function useClientesRetorno() {
+  return useSWR<ClienteListItem[]>(KEYS.clientesRetorno, getClientesRetorno, config)
 }
 
 export function useCliente(id: string | null | undefined) {

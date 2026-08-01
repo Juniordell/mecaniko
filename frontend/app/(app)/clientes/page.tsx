@@ -1,17 +1,20 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { getClientes, getClientesRetorno, criarCliente, downloadClientesCSV } from '@/lib/api'
-import { SkeletonList } from '@/components/primitives/Skeleton'
-import { LoadingDots } from '@/components/primitives/Spinner'
-import { Avatar, Icon, fmtBRshort, fmtPhone } from '@/components/primitives/Design'
+import { useState } from 'react'
+import { criarCliente, downloadClientesCSV } from '@/lib/api'
+import { useClientes, useClientesRetorno, mutateClientes } from '@/lib/cache'
+import { Avatar, fmtBRshort, fmtPhone } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
 import { DataTable, type Column } from '@/components/primitives/DataTable'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
-import { PageShell } from '@/components/primitives/Layout'
+import { CollectionShell } from '@/components/primitives/Collection'
+import { Tabs, TabPanel } from '@/components/primitives/Tabs'
 import { Modal } from '@/components/primitives/Modal'
 import { FormField } from '@/components/primitives/FormField'
 import { FormAlert } from '@/components/primitives/Form'
 import { Button } from '@/components/primitives/Button'
+import { PhoneInput } from '@/components/primitives/MaskedInputs'
+import { Tag } from '@/components/primitives/Tag'
 import { useToast } from '@/components/primitives/Toast'
 import type { ClienteListItem } from '@/lib/types'
 
@@ -20,35 +23,18 @@ type Tab = 'todos' | 'novos' | 'retorno'
 export default function ClientesPage() {
   const toast = useToast()
   const [tab, setTab] = useState<Tab>('todos')
-  const [clientes, setClientes] = useState<ClienteListItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [initialized, setInitialized] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
 
-  useEffect(() => {
-    setLoading(true)
-    setError(null)
-    const fn = tab === 'retorno' ? getClientesRetorno : getClientes
-    fn()
-      .then((all) => {
-        if (tab === 'novos') {
-          // "Cliente novo" = total_os <= 1 (cadastrado mas com pouca interação)
-          setClientes(all.filter((c) => (c.total_os ?? 0) <= 1))
-        } else {
-          setClientes(all)
-        }
-      })
-      .catch((e) => setError(String(e)))
-      .finally(() => {
-        setLoading(false)
-        setInitialized(true)
-      })
-  }, [tab])
+  const all = useClientes()
+  const retorno = useClientesRetorno()
 
-  const ltvTotal = clientes.reduce((s, c) => s + Number(c.total_gasto), 0)
+  const todos = all.data ?? []
+  const novos = todos.filter((c) => (c.total_os ?? 0) <= 1)
+  const retornoRows = retorno.data ?? []
 
-  const columns: Column<ClienteListItem>[] = [
+  const ltvTotal = todos.reduce((s, c) => s + Number(c.total_gasto), 0)
+
+  const columns = (t: Tab): Column<ClienteListItem>[] => [
     { key: 'avatar', header: '', width: '40px', render: (c) => <Avatar name={c.nome} size="sm" /> },
     {
       key: 'nome',
@@ -57,8 +43,8 @@ export default function ClientesPage() {
       render: (c) => (
         <span>
           <div className="text-body font-semibold text-ink-12">{c.nome}</div>
-          {tab === 'retorno' && <span className="tag tag--amber mt-1">Retorno em atraso</span>}
-          {tab === 'novos' && <span className="tag tag--green mt-1">Cliente novo</span>}
+          {t === 'retorno' && <Tag tone="warn" className="mt-1">Retorno em atraso</Tag>}
+          {t === 'novos' && <Tag tone="success" className="mt-1">Cliente novo</Tag>}
         </span>
       ),
     },
@@ -73,9 +59,7 @@ export default function ClientesPage() {
       header: 'Veículos',
       width: '70px',
       align: 'center',
-      render: (c) => (
-        <span className="num text-caption text-ink-9">{c.total_veiculos ?? '—'}</span>
-      ),
+      render: (c) => <span className="num text-caption text-ink-9">{c.total_veiculos ?? '—'}</span>,
     },
     {
       key: 'os',
@@ -89,7 +73,7 @@ export default function ClientesPage() {
       header: 'Última visita',
       width: '1fr',
       render: (c) => (
-        <span className={`text-caption ${tab === 'retorno' ? 'text-orange' : 'text-ink-7'}`}>
+        <span className={`text-caption ${t === 'retorno' ? 'text-orange' : 'text-ink-7'}`}>
           {c.ultima_visita ?? '—'}
         </span>
       ),
@@ -100,160 +84,112 @@ export default function ClientesPage() {
       width: '110px',
       align: 'right',
       render: (c) => (
-        <span className="num text-body font-semibold text-ink-12">
-          {fmtBRshort(Number(c.total_gasto))}
-        </span>
+        <span className="num text-body font-semibold text-ink-12">{fmtBRshort(Number(c.total_gasto))}</span>
       ),
     },
   ]
 
+  const renderBucket = (t: Tab) => {
+    const rows = t === 'retorno' ? retornoRows : t === 'novos' ? novos : todos
+    const src = t === 'retorno' ? retorno : all
+    return (
+      <DataTable<ClienteListItem>
+        columns={columns(t)}
+        rows={rows}
+        getRowKey={(c) => c.id}
+        getRowHref={(c) => `/clientes/${c.id}`}
+        loading={src.isLoading}
+        error={src.error ? 'Não foi possível carregar os clientes.' : undefined}
+        onRetry={() => src.mutate()}
+        renderCard={(c) => (
+          <div className="card p-3.5 flex items-center gap-3">
+            <Avatar name={c.nome} size="md" />
+            <div className="flex-1 min-w-0">
+              <div className="text-body font-semibold text-ink-12">{c.nome}</div>
+              <div className="num text-caption text-ink-7 mt-0.5">{fmtPhone(c.telefone)}</div>
+              <div className="text-micro text-ink-7 mt-1">
+                {c.total_os} OS · LTV {fmtBRshort(Number(c.total_gasto))}
+              </div>
+            </div>
+            <Icon name="chevron-right" size={12} />
+          </div>
+        )}
+        empty={
+          <EmptyState
+            icon={EmptyIcon.users}
+            title="Nenhum cliente"
+            description={
+              t === 'todos'
+                ? 'Cadastre um cliente ou crie uma OS pra começar a base.'
+                : 'Nenhum cliente neste filtro.'
+            }
+            action={
+              t === 'todos' ? (
+                <Button variant="primary" size="sm" onClick={() => setShowNew(true)} iconLeft={<Icon name="plus" size={12} />}>
+                  Novo cliente
+                </Button>
+              ) : undefined
+            }
+          />
+        }
+      />
+    )
+  }
+
   return (
-    <PageShell
+    <CollectionShell
       title="Clientes"
       subtitle={
-        <>
-            {clientes.length} {clientes.length === 1 ? 'cliente' : 'clientes'}
-            {tab === 'todos' && ltvTotal > 0 && ` · LTV total ${fmtBRshort(ltvTotal)}`}
-            {loading && initialized && (
-              <span className="ml-2 inline-flex items-center text-ink-7">
-                <LoadingDots />
-              </span>
-            )}
-        </>
+        ltvTotal > 0
+          ? `${todos.length} ${todos.length === 1 ? 'cliente' : 'clientes'} · LTV total ${fmtBRshort(ltvTotal)}`
+          : `${todos.length} ${todos.length === 1 ? 'cliente' : 'clientes'}`
       }
       actions={
         <>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconLeft={<Icon name="download" size={12} />}
             onClick={() =>
               downloadClientesCSV().catch(() =>
                 toast.error('Falha ao exportar CSV', 'Tente novamente em alguns segundos.'),
               )
             }
-            className="btn btn--ghost btn--sm"
-            title="Baixar CSV com todos os clientes"
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
             Exportar
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowNew(true)}
-            className="btn btn--primary btn--sm"
-          >
-            {Icon.plus(12)} Novo cliente
-          </button>
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => setShowNew(true)} iconLeft={<Icon name="plus" size={12} />}>
+            Novo cliente
+          </Button>
         </>
       }
     >
-
-      <div className="tabs">
-        <button
-          className={'tab ' + (tab === 'todos' ? 'tab--active' : '')}
-          onClick={() => setTab('todos')}
-        >
-          Todos
-          {tab === 'todos' && <span className="tab__count">{clientes.length}</span>}
-        </button>
-        <button
-          className={'tab ' + (tab === 'novos' ? 'tab--active' : '')}
-          onClick={() => setTab('novos')}
-        >
-          Novos
-          {tab === 'novos' && <span className="tab__count">{clientes.length}</span>}
-        </button>
-        <button
-          className={'tab ' + (tab === 'retorno' ? 'tab--active' : '')}
-          onClick={() => setTab('retorno')}
-        >
-          Para retorno
-          {tab === 'retorno' && <span className="tab__count">{clientes.length}</span>}
-        </button>
-      </div>
-
-      {!initialized && loading && (
-        <div className="hidden md:block">
-          <SkeletonList rows={6} cols={5} />
-        </div>
-      )}
-      {!initialized && loading && (
-        <div className="md:hidden flex flex-col gap-2">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="card p-3.5 flex items-center gap-3">
-              <div className="mk-skel w-8 h-8 rounded-full" />
-              <div className="flex-1">
-                <div className="mk-skel" style={{ height: 14, width: '70%' }} />
-                <div className="h-1" />
-                <div className="mk-skel" style={{ height: 11, width: '40%' }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {error && (
-        <FormAlert tone="danger" className="mt-4">
-          Erro: {error}
-        </FormAlert>
-      )}
-
-      {initialized && !loading && !error && (
-        <div
-          className={`transition-opacity duration-150 ${loading ? 'opacity-50' : 'opacity-100'}`}
-        >
-          <DataTable<ClienteListItem>
-            columns={columns}
-            rows={clientes}
-            getRowKey={(c) => c.id}
-            getRowHref={(c) => `/clientes/${c.id}`}
-            renderCard={(c) => (
-              <div className="card p-3.5 flex items-center gap-3">
-                <Avatar name={c.nome} size="md" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-body font-semibold text-ink-12">{c.nome}</div>
-                  <div className="num text-caption text-ink-7 mt-0.5">{c.telefone}</div>
-                  <div className="text-micro text-ink-7 mt-1">
-                    {c.total_os} OS · LTV {fmtBRshort(Number(c.total_gasto))}
-                  </div>
-                </div>
-                {Icon.chev(12, 'right')}
-              </div>
-            )}
-            empty={
-              <EmptyState
-                icon={EmptyIcon.users}
-                title="Nenhum cliente"
-                description={
-                  tab === 'todos'
-                    ? 'Cadastre um cliente ou crie uma OS pra começar a base.'
-                    : 'Nenhum cliente neste filtro.'
-                }
-                action={
-                  tab === 'todos' ? (
-                    <Button variant="primary" size="sm" onClick={() => setShowNew(true)}>
-                      {Icon.plus(12)} Novo cliente
-                    </Button>
-                  ) : undefined
-                }
-              />
-            }
-          />
-        </div>
-      )}
+      <Tabs
+        aria-label="Filtrar clientes"
+        value={tab}
+        onChange={setTab}
+        className="mb-4"
+        items={[
+          { value: 'todos', label: 'Todos', count: todos.length },
+          { value: 'novos', label: 'Novos', count: novos.length },
+          { value: 'retorno', label: 'Para retorno', count: retornoRows.length },
+        ]}
+      >
+        <TabPanel value="todos">{renderBucket('todos')}</TabPanel>
+        <TabPanel value="novos">{renderBucket('novos')}</TabPanel>
+        <TabPanel value="retorno">{renderBucket('retorno')}</TabPanel>
+      </Tabs>
 
       {showNew && (
         <NewClienteModal
           onClose={() => setShowNew(false)}
-          onCreated={(c) => {
+          onCreated={() => {
             setShowNew(false)
-            setClientes((prev) => [c, ...prev])
+            void mutateClientes()
           }}
         />
       )}
-    </PageShell>
+    </CollectionShell>
   )
 }
 
@@ -269,9 +205,15 @@ function NewClienteModal({
   const [email, setEmail] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [fieldErr, setFieldErr] = useState<{ nome?: string; telefone?: string }>({})
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const errs: typeof fieldErr = {}
+    if (!nome.trim()) errs.nome = 'Informe o nome do cliente.'
+    if (!telefone.trim()) errs.telefone = 'Informe o WhatsApp.'
+    setFieldErr(errs)
+    if (Object.keys(errs).length > 0) return
     setSaving(true)
     setError(null)
     try {
@@ -289,34 +231,19 @@ function NewClienteModal({
   }
 
   return (
-    <Modal
-      open
-      onClose={onClose}
-      title="Novo cliente"
-      subtitle="Cadastre um cliente sem precisar criar uma OS."
-    >
+    <Modal open onClose={onClose} title="Novo cliente" subtitle="Cadastre um cliente sem precisar criar uma OS.">
       <form onSubmit={submit} className="space-y-3">
-        <FormField label="Nome">
+        <FormField label="Nome" error={fieldErr.nome}>
           <input
             value={nome}
             onChange={(e) => setNome(e.target.value)}
             placeholder="João da Silva"
             className="input"
             autoFocus
-            required
           />
         </FormField>
-        <FormField label="WhatsApp">
-          <input
-            value={telefone}
-            onChange={(e) => setTelefone(e.target.value)}
-            placeholder="+5551999999999"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            className="input"
-            required
-          />
+        <FormField label="WhatsApp" error={fieldErr.telefone}>
+          <PhoneInput value={telefone} onChange={setTelefone} />
         </FormField>
         <FormField label="Email" optional>
           <input
