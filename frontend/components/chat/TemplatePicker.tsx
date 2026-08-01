@@ -3,6 +3,16 @@
 import { useEffect, useState } from 'react'
 import { Modal } from '@/components/primitives/Modal'
 import { Button } from '@/components/primitives/Button'
+import { FormField } from '@/components/primitives/FormField'
+
+/** Substitute {N} placeholders with the filled values; unfilled ones fall
+ *  back to a bracketed hint so the preview reads naturally. */
+function renderPreview(tpl: string, vars: Record<string, string>): string {
+  return tpl.replace(/\{(\d+)\}/g, (_, n: string) => {
+    const v = (vars[n] ?? '').trim()
+    return v.length ? v : '…'
+  })
+}
 
 interface TemplateVar {
   key: string  // matches placeholder index in _MESSAGES: '1', '2', '3'…
@@ -180,17 +190,27 @@ export function TemplatePicker({ open, onClose, onSend }: Props) {
             Preencha os valores antes de enviar:
           </p>
           {requiredVars.map((v) => (
-            <div key={v.key} className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-ink-12">{v.label}</label>
+            <FormField key={v.key} label={v.label}>
               <input
+                className="input"
                 value={vars[v.key] ?? ''}
                 onChange={(e) => setVars((prev) => ({ ...prev, [v.key]: e.target.value }))}
                 placeholder={v.placeholder}
-                className="h-control-lg px-3 bg-surface border border-line rounded-md text-sm text-ink-12 placeholder:text-ink-7 focus:outline-none focus:border-ink-12 focus:ring-2 focus:ring-ink-12/10 transition-all w-full"
                 required
               />
-            </div>
+            </FormField>
           ))}
+        </div>
+      )}
+
+      {selectedTemplate && (
+        <div className="mt-4 pt-4 border-t border-line-soft">
+          <p className="text-meta font-semibold text-ink-7 uppercase mb-2">Prévia da mensagem</p>
+          <div className="flex justify-end">
+            <div className="max-w-[85%] rounded-mk-md rounded-tr-sm bg-ink-12 text-white px-3 py-2 text-body whitespace-pre-wrap break-words shadow-mk-xs">
+              {renderPreview(selectedTemplate.preview, vars)}
+            </div>
+          </div>
         </div>
       )}
     </Modal>
