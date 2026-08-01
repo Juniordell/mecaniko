@@ -9,7 +9,8 @@ import { SkeletonBoard, SkeletonList } from '@/components/primitives/Skeleton'
 import { KanbanBoard } from '@/components/os/KanbanBoard'
 import { OSDrawer } from '@/components/os/OSDrawer'
 import { OnboardingChecklist } from '@/components/onboarding/OnboardingChecklist'
-import { Icon, StatusBadge, Avatar, fmtBR, fmtBRshort } from '@/components/primitives/Design'
+import { StatusBadge, Avatar, fmtBR, fmtBRshort } from '@/components/primitives/Design'
+import { Icon } from '@/components/primitives/Icon'
 import { Segmented, SearchInput } from '@/components/primitives/Layout'
 import { DataTable, type Column } from '@/components/primitives/DataTable'
 import { EmptyState, EmptyIcon } from '@/components/primitives/EmptyState'
@@ -69,8 +70,10 @@ export default function OSListPage() {
   const concluidos = filtered.filter((o) => o.status === 'concluida' || o.status === 'pago')
 
   const totalAberto = ativos.reduce((s, o) => s + Number(o.total), 0)
-  const totalSemana = concluidos.reduce((s, o) => s + Number(o.total), 0)
-  const ticketMedio = ativos.length > 0 ? totalAberto / ativos.length : 0
+  const totalConcluido = concluidos.reduce((s, o) => s + Number(o.total), 0)
+  // Ticket médio = average value of a CLOSED OS (the real meaning), not the
+  // average open value the old code showed.
+  const ticketMedio = concluidos.length > 0 ? totalConcluido / concluidos.length : 0
 
   const columns: Column<OrdemServico>[] = [
     {
@@ -165,10 +168,7 @@ export default function OSListPage() {
       <div className="board-hero">
         <div className="flex-1 min-w-0">
           <div className="board-hero__title-row">
-            <h1>Workflow</h1>
-            <span className="board-hero__pill">
-              {Icon.flag(11)} Pipeline padrão
-            </span>
+            <h1>Ordens de Serviço</h1>
             <span className="board-hero__pill bg-green-soft text-green-deep">
               <span className="w-1.5 h-1.5 rounded-full bg-green" aria-hidden />
               {ativos.length} ativas
@@ -178,14 +178,14 @@ export default function OSListPage() {
             <div className="metric">
               <div className="metric__label">Em aberto</div>
               <div className="metric__value">{fmtBRshort(totalAberto)}</div>
-              <div className="metric__sub">
-                {ativos.length} OS · ticket {fmtBRshort(Math.round(ticketMedio))}
-              </div>
+              <div className="metric__sub">{ativos.length} OS em andamento</div>
             </div>
             <div className="metric">
-              <div className="metric__label">Concluído · semana</div>
-              <div className="metric__value">{fmtBRshort(totalSemana)}</div>
-              <div className="metric__sub">{concluidos.length} OS finalizadas</div>
+              <div className="metric__label">Concluído</div>
+              <div className="metric__value">{fmtBRshort(totalConcluido)}</div>
+              <div className="metric__sub">
+                {concluidos.length} OS · ticket médio {fmtBRshort(Math.round(ticketMedio))}
+              </div>
             </div>
           </div>
         </div>
@@ -195,12 +195,12 @@ export default function OSListPage() {
             value={view}
             onChange={setView}
             options={[
-              { value: 'board', label: <>{Icon.board(12)} Board</>, ariaLabel: 'Ver como board' },
-              { value: 'list', label: <>{Icon.list(12)} Lista</>, ariaLabel: 'Ver como lista' },
+              { value: 'board', label: <><Icon name="kanban" size={14} /> Board</>, ariaLabel: 'Ver como board' },
+              { value: 'list', label: <><Icon name="list" size={14} /> Lista</>, ariaLabel: 'Ver como lista' },
             ]}
           />
           <Link href="/os/novo" className="btn btn--primary btn--sm">
-            {Icon.plus(12)} Nova OS
+            <Icon name="plus" size={14} /> Nova OS
           </Link>
         </div>
       </div>
@@ -216,10 +216,6 @@ export default function OSListPage() {
           />
         </div>
         <div className="flex-1" />
-        <span className="hidden md:inline-flex items-center gap-1.5 text-micro text-ink-6">
-          <span className="w-1.5 h-1.5 rounded-full bg-green shadow-[0_0_0_3px_rgba(22,163,74,0.15)]" aria-hidden />
-          Sincronizado
-        </span>
       </div>
 
       {/* CONTENT */}
@@ -235,7 +231,28 @@ export default function OSListPage() {
         </div>
       )}
 
-      {!loading && !error && view === 'board' && (
+      {!loading && !error && view === 'board' && filtered.length === 0 && (
+        <div className="p-6">
+          <EmptyState
+            icon={EmptyIcon.wrench}
+            title="Nenhuma OS encontrada"
+            description={
+              search.trim()
+                ? 'Nenhum resultado para esse filtro. Tente outro termo.'
+                : 'Crie a primeira ordem de serviço pra começar o fluxo.'
+            }
+            action={
+              search.trim() ? undefined : (
+                <Link href="/os/novo" className="btn btn--primary btn--sm">
+                  <Icon name="plus" size={14} /> Nova OS
+                </Link>
+              )
+            }
+          />
+        </div>
+      )}
+
+      {!loading && !error && view === 'board' && filtered.length > 0 && (
         <KanbanBoard
           orders={filtered}
           onOpen={(os) => setDrawerOS(os)}
@@ -269,7 +286,7 @@ export default function OSListPage() {
                 action={
                   search.trim() ? undefined : (
                     <Link href="/os/novo" className="btn btn--primary btn--sm">
-                      {Icon.plus(12)} Nova OS
+                      <Icon name="plus" size={14} /> Nova OS
                     </Link>
                   )
                 }
