@@ -748,7 +748,10 @@ export async function atribuirMecanico(osId: string, mecanicoId: string | null):
   }
 }
 
-export async function loginOficina(email: string, senha: string): Promise<{ api_key: string }> {
+export async function loginOficina(
+  email: string,
+  senha: string,
+): Promise<{ api_key: string; oficina_id: string; nome: string }> {
   const resp = await fetch(`${API_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
