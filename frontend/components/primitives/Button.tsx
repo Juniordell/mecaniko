@@ -2,7 +2,7 @@
 
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
-type Variant = 'primary' | 'accent' | 'ghost' | 'quiet' | 'danger' | 'danger-quiet'
+type Variant = 'primary' | 'accent' | 'success' | 'ghost' | 'quiet' | 'danger' | 'danger-quiet'
 type Size = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
