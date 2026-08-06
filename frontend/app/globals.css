@@ -7,46 +7,47 @@
 @tailwind utilities;
 
 :root {
-  /* Operations-grade design system, 2026-05-17.
-     Research notes: Linear/Stripe/Vercel restraint, Primer data density,
-     Atlassian sidebar mental model, Slack focus controls. */
-  --ink-12: #101417;
-  --ink-11: #171C20;
-  --ink-10: #242B31;
-  --ink-9:  #35414A;
-  --ink-8:  #4A5661;
-  --ink-7:  #5F6C76;
-  --ink-6:  #89949E;
-  --ink-5:  #B4BBC3;
-  --ink-4:  #D2D7DE;
-  --ink-3:  #E1E6EC;
-  --ink-2:  #EBEFF4;
-  --ink-1:  #F5F7FA;
-  --ink-0:  #FBFCFD;
+  /* "Pit Wall" — precision ops console, 2026-08. Steel-biased neutrals,
+     one gold accent (reserved for active/primary/money), one cohesive
+     semantic set at matched saturation. Light theme is the default;
+     the dark "instrument" theme overrides these tokens below. */
+  --ink-12: #0F171B;
+  --ink-11: #17222B;
+  --ink-10: #212D36;
+  --ink-9:  #3B4750;
+  --ink-8:  #4C5862;
+  --ink-7:  #63707A;
+  --ink-6:  #8A96A0;
+  --ink-5:  #A9B3BB;
+  --ink-4:  #C6CDD3;
+  --ink-3:  #DCE2E7;
+  --ink-2:  #E9EDF0;
+  --ink-1:  #F4F7F9;
+  --ink-0:  #FAFCFD;
 
-  --accent: #E8B735;
-  --accent-bright: #F6C84B;
-  --accent-soft: #FFF4D3;
-  --accent-deep: #73551A;
+  --accent: #D9A521;
+  --accent-bright: #ECBE43;
+  --accent-soft: #FBF2D6;
+  --accent-deep: #7A5A10;
 
-  --green: #0F9F6E;
-  --green-soft: #DDF8EC;
-  --green-deep: #075B3F;
-  --blue: #2563EB;
-  --blue-soft: #E2EBFF;
-  --blue-deep: #1E3A8A;
-  --red: #D92D20;
-  --red-soft: #FEE4E2;
-  --red-deep: #912018;
-  --violet: #7C3AED;
-  --violet-soft: #F0E7FF;
-  --violet-deep: #5B21B6;
-  --orange: #E66A21;
-  --orange-soft: #FFF0E6;
-  --orange-deep: #9A3412;
-  --petrol: #0F766E;
-  --petrol-soft: #DDF7F3;
-  --petrol-deep: #115E59;
+  --green: #15975A;
+  --green-soft: #E2F3EA;
+  --green-deep: #0C6B3F;
+  --blue: #3068D6;
+  --blue-soft: #E4ECFB;
+  --blue-deep: #1E4796;
+  --red: #D24048;
+  --red-soft: #FBE7E8;
+  --red-deep: #8E2A30;
+  --violet: #6D46D9;
+  --violet-soft: #ECE6FB;
+  --violet-deep: #4B2F9E;
+  --orange: #C7761A;
+  --orange-soft: #F7ECDD;
+  --orange-deep: #8A5210;
+  --petrol: #0E8F82;
+  --petrol-soft: #DEF3F0;
+  --petrol-deep: #0B6A61;
 
   --integration-whatsapp: #25D366;
   --integration-nfse: #1E40AF;
@@ -57,25 +58,25 @@
   --chat-status-read: #7BB3FF;
   --chat-status-failed: #FCA5A5;
 
-  --bg: #F7F8FA;
+  --bg: #EBEEF1;
   --surface: #FFFFFF;
-  --surface-2: #F2F4F7;
-  --surface-3: #E7EBF0;
-  --line: #DDE3EA;
-  --line-soft: #EEF2F6;
+  --surface-2: #F5F7F9;
+  --surface-3: #EAEEF1;
+  --line: #DCE2E7;
+  --line-soft: #E9EDF0;
 
-  --sidebar-bg: #141615;
-  --sidebar-bg-2: #1D211F;
-  --sidebar-line: #2D332F;
-  --sidebar-text: #D8DED8;
-  --sidebar-mute: #8F9A92;
-  --sidebar-faint: #69736C;
+  --sidebar-bg: #141A1D;
+  --sidebar-bg-2: #1E262B;
+  --sidebar-line: #2B353C;
+  --sidebar-text: #C2CCD3;
+  --sidebar-mute: #7E8C94;
+  --sidebar-faint: #556069;
 
-  --shadow-xs: 0 1px 1px rgba(16,20,23,0.04);
-  --shadow-sm: 0 1px 2px rgba(16,20,23,0.07);
-  --shadow-md: 0 8px 18px -12px rgba(16,20,23,0.26);
-  --shadow-lg: 0 18px 38px -24px rgba(16,20,23,0.35);
-  --shadow-xl: 0 24px 52px -26px rgba(16,20,23,0.45);
+  --shadow-xs: 0 1px 2px rgba(15,23,27,0.05);
+  --shadow-sm: 0 1px 3px rgba(15,23,27,0.10);
+  --shadow-md: 0 6px 20px -12px rgba(15,23,27,0.28);
+  --shadow-lg: 0 16px 38px -20px rgba(15,23,27,0.32);
+  --shadow-xl: 0 26px 56px -26px rgba(15,23,27,0.40);
 
   --r-sm: 4px;
   --r-md: 6px;
@@ -283,7 +284,7 @@ body {
 /* CARD */
 .card {
   background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--r-lg); box-shadow: var(--shadow-xs);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-sm);
   position: relative;
 }
 .card::before {

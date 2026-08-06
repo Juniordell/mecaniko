@@ -89,31 +89,31 @@ All visual properties live in `app/globals.css :root` and are mirrored in `tailw
 ### Colors
 
 ```css
-/* Ink scale (warm, paper-tinted) */
---ink-12 #0B0C0E → primary text (near-black)
---ink-9  #33373D → body text
---ink-7  #5B616B → secondary text (AA-compliant ≈5.6:1 on #F6F7F8)
---ink-6  #8B919B → borders, dots only (FAILS AA for text)
---ink-3  #E1E3E7 → strong dividers
---ink-1  #F4F5F7 → subtle bg
+/* Ink scale — "Pit Wall" steel-biased neutrals (2026-08) */
+--ink-12 #0F171B → primary text
+--ink-9  #3B4750 → body text
+--ink-7  #63707A → secondary text (AA on surfaces)
+--ink-6  #8A96A0 → borders, dots only (FAILS AA for text)
+--ink-3  #DCE2E7 → strong dividers
+--ink-1  #F4F7F9 → subtle bg
 
 <!-- Token source of truth: app/globals.css :root. tailwind.config.ts
-     mirrors it. This table mirrors it. All three must agree — the
-     2026-05-16 audit found ink-6/ink-7 drift across all three. -->
+     mirrors it byte-for-byte (token-parity lint). Dark "instrument"
+     theme overrides these tokens; see the dark block in globals.css. -->
 
 
-/* Surfaces — "Clean Operational" (crisp cool light, redesign 2026-05-17) */
---bg         #F6F7F8 → app body
+/* Surfaces — steel-cool light (Pit Wall, 2026-08) */
+--bg         #EBEEF1 → app body
 --surface    #FFFFFF → cards
---surface-2  #F1F3F5 → secondary surface
---line       #E3E5E9 → borders
---line-soft  #ECEEF1 → subtle dividers
+--surface-2  #F5F7F9 → secondary surface
+--line       #DCE2E7 → borders
+--line-soft  #E9EDF0 → subtle dividers
 
-/* Brand */
---accent       #E5B935 → reserved: active state, current location
---accent-bright #F2C94C → hover
---accent-soft  #FBF1D6 → tag/alert bg
---accent-deep  #8A6F1A → tag/alert text on accent-soft
+/* Brand — one gold accent, reserved for active/primary/money */
+--accent       #D9A521 → active state, current location, primary CTA
+--accent-bright #ECBE43 → hover / bright
+--accent-soft  #FBF2D6 → tag/alert bg
+--accent-deep  #7A5A10 → tag/alert text on accent-soft
 
 /* Semantic */
 --green / --green-soft / --green-deep

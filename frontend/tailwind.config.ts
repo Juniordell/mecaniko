@@ -9,67 +9,64 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Ink scale — warm/paper hue (matches landing's gunmetal #1C1F23).
-        // Migrated 2026-05-07 (Sprint 2.1) from the cool palette so app
-        // shares temperature with the landing.
-        // "Clean Operational" redesign 2026-05-17. MIRROR of
-        // globals.css :root (source of truth) — token-parity lint
-        // enforces these stay byte-equal. See primitives/README.md.
-        'ink-12': '#101417',
-        'ink-11': '#171C20',
-        'ink-10': '#242B31',
-        'ink-9':  '#35414A',
-        'ink-8':  '#4A5661',
-        'ink-7':  '#5F6C76',
-        'ink-6':  '#89949E',
-        'ink-5':  '#B4BBC3',
-        'ink-4':  '#D2D7DE',
-        'ink-3':  '#E1E6EC',
-        'ink-2':  '#EBEFF4',
-        'ink-1':  '#F5F7FA',
-        'ink-0':  '#FBFCFD',
+        // "Pit Wall" palette, 2026-08. Steel-biased neutrals + one gold
+        // accent. MIRROR of globals.css :root (source of truth) —
+        // token-parity lint enforces these stay byte-equal. See README.
+        'ink-12': '#0F171B',
+        'ink-11': '#17222B',
+        'ink-10': '#212D36',
+        'ink-9':  '#3B4750',
+        'ink-8':  '#4C5862',
+        'ink-7':  '#63707A',
+        'ink-6':  '#8A96A0',
+        'ink-5':  '#A9B3BB',
+        'ink-4':  '#C6CDD3',
+        'ink-3':  '#DCE2E7',
+        'ink-2':  '#E9EDF0',
+        'ink-1':  '#F4F7F9',
+        'ink-0':  '#FAFCFD',
 
         // Brand
-        accent: '#E8B735',
-        'accent-bright': '#F6C84B',
-        'accent-soft': '#FFF4D3',
-        'accent-deep': '#73551A',
+        accent: '#D9A521',
+        'accent-bright': '#ECBE43',
+        'accent-soft': '#FBF2D6',
+        'accent-deep': '#7A5A10',
 
-        // Sidebar — same warm gunmetal as landing's --dark-bg
-        'sidebar-bg':    '#141615',
-        'sidebar-bg-2':  '#1D211F',
-        'sidebar-line':  '#2D332F',
-        'sidebar-text':  '#D8DED8',
-        'sidebar-mute':  '#8F9A92',
-        'sidebar-faint': '#69736C',
+        // Sidebar — cool gunmetal (theme-independent for now)
+        'sidebar-bg':    '#141A1D',
+        'sidebar-bg-2':  '#1E262B',
+        'sidebar-line':  '#2B353C',
+        'sidebar-text':  '#C2CCD3',
+        'sidebar-mute':  '#7E8C94',
+        'sidebar-faint': '#556069',
 
-        // Surfaces — crisp cool light (mirror of globals.css :root)
-        bg:           '#F7F8FA',
+        // Surfaces — steel-cool light (mirror of globals.css :root)
+        bg:           '#EBEEF1',
         surface:      '#FFFFFF',
-        'surface-2':  '#F2F4F7',
-        'surface-3':  '#E7EBF0',
-        line:         '#DDE3EA',
-        'line-soft':  '#EEF2F6',
+        'surface-2':  '#F5F7F9',
+        'surface-3':  '#EAEEF1',
+        line:         '#DCE2E7',
+        'line-soft':  '#E9EDF0',
 
-        // Semantic
-        green: '#0F9F6E',
-        'green-soft': '#DDF8EC',
-        'green-deep': '#075B3F',
-        blue:  '#2563EB',
-        'blue-soft':  '#E2EBFF',
-        'blue-deep':  '#1E3A8A',
-        red:   '#D92D20',
-        'red-soft':   '#FEE4E2',
-        'red-deep':   '#912018',
-        violet: '#7C3AED',
-        'violet-soft': '#F0E7FF',
-        'violet-deep': '#5B21B6',
-        orange: '#E66A21',
-        'orange-soft': '#FFF0E6',
-        'orange-deep': '#9A3412',
-        petrol: '#0F766E',
-        'petrol-soft': '#DDF7F3',
-        'petrol-deep': '#115E59',
+        // Semantic — cohesive, matched saturation
+        green: '#15975A',
+        'green-soft': '#E2F3EA',
+        'green-deep': '#0C6B3F',
+        blue:  '#3068D6',
+        'blue-soft':  '#E4ECFB',
+        'blue-deep':  '#1E4796',
+        red:   '#D24048',
+        'red-soft':   '#FBE7E8',
+        'red-deep':   '#8E2A30',
+        violet: '#6D46D9',
+        'violet-soft': '#ECE6FB',
+        'violet-deep': '#4B2F9E',
+        orange: '#C7761A',
+        'orange-soft': '#F7ECDD',
+        'orange-deep': '#8A5210',
+        petrol: '#0E8F82',
+        'petrol-soft': '#DEF3F0',
+        'petrol-deep': '#0B6A61',
       },
       fontFamily: {
         // Mirror of globals.css --sans / --mono. Fonts are loaded via
@@ -80,11 +77,11 @@ const config: Config = {
       boxShadow: {
         // Mirror of globals.css --shadow-* (redesign 2026-05-17):
         // flatter + crisper, near-black ink.
-        'mk-xs': '0 1px 1px rgba(16,20,23,0.04)',
-        'mk-sm': '0 1px 2px rgba(16,20,23,0.07)',
-        'mk-md': '0 8px 18px -12px rgba(16,20,23,0.26)',
-        'mk-lg': '0 18px 38px -24px rgba(16,20,23,0.35)',
-        'mk-xl': '0 24px 52px -26px rgba(16,20,23,0.45)',
+        'mk-xs': '0 1px 2px rgba(15,23,27,0.05)',
+        'mk-sm': '0 1px 3px rgba(15,23,27,0.10)',
+        'mk-md': '0 6px 20px -12px rgba(15,23,27,0.28)',
+        'mk-lg': '0 16px 38px -20px rgba(15,23,27,0.32)',
+        'mk-xl': '0 26px 56px -26px rgba(15,23,27,0.40)',
       },
       borderRadius: {
         // Tightened in the redesign (8/6/4 → 6/5/3): chip < control < card
