@@ -106,6 +106,67 @@
   --mono: var(--font-mono), ui-monospace, 'JetBrains Mono', monospace;
 }
 
+/* ===========================================================================
+   DARK "instrument" theme — 2026-08. Opt-in, SCOPED to .app-shell so it can
+   never leak into the commercial/landing page (which shares these token
+   names but stays light). Only theme-able tokens are overridden; the
+   token-parity lint scans the :root block only, so these need no tailwind
+   mirror. The ink scale inverts (ink-12 = brightest text); -soft become dark
+   tints and -deep become light text so tags/badges read on dark.
+   =========================================================================== */
+.app-shell[data-theme="dark"] {
+  --ink-12:#EEF2F4; --ink-11:#D6DEE3; --ink-10:#C0CAD1; --ink-9:#B4C0C7; --ink-8:#98A5AD;
+  --ink-7:#7E8C94; --ink-6:#647079; --ink-5:#515D66; --ink-4:#3E4A52; --ink-3:#2B353C;
+  --ink-2:#212A30; --ink-1:#1A2126; --ink-0:#141A1E;
+  --accent:#ECBE43; --accent-bright:#F5CE5E; --accent-soft:#2E2712; --accent-deep:#ECBE43;
+  --green:#3DB981; --green-soft:#14271E; --green-deep:#6FD3A0;
+  --blue:#5A8DE0; --blue-soft:#15202F; --blue-deep:#9DBFF1;
+  --red:#E5646C; --red-soft:#2C191B; --red-deep:#F2A1A6;
+  --violet:#9A78EC; --violet-soft:#201A30; --violet-deep:#C6B3F4;
+  --orange:#E0913A; --orange-soft:#2A2012; --orange-deep:#EFBD82;
+  --petrol:#2DC3B0; --petrol-soft:#0F231F; --petrol-deep:#79DACE;
+  --bg:#0F1416; --surface:#171D21; --surface-2:#1E262B; --surface-3:#262F35;
+  --line:#2B353C; --line-soft:#212A30;
+  --sidebar-bg:#161C20; --sidebar-bg-2:#1F272C; --sidebar-line:#2B353C;
+  --sidebar-text:#C2CCD3; --sidebar-mute:#7E8C94; --sidebar-faint:#556069;
+  --shadow-xs:0 1px 2px rgba(0,0,0,0.4); --shadow-sm:0 1px 3px rgba(0,0,0,0.5);
+  --shadow-md:0 8px 24px -14px rgba(0,0,0,0.7); --shadow-lg:0 18px 40px -20px rgba(0,0,0,0.75);
+  --shadow-xl:0 26px 56px -26px rgba(0,0,0,0.8);
+  --focus-shadow:0 0 0 3px rgba(236,190,67,0.22);
+
+  /* the shell paints the dark ground (covers the light body texture) */
+  background: var(--bg);
+}
+
+/* Surfaces that were hardcoded glassy-white → dark glass */
+.app-shell[data-theme="dark"] .app-topbar { background: color-mix(in srgb, var(--surface) 82%, transparent); }
+.app-shell[data-theme="dark"] .app-main { background: transparent; }
+.app-shell[data-theme="dark"] .mobile-topbar { background: color-mix(in srgb, var(--surface) 88%, transparent); }
+.app-shell[data-theme="dark"] .board-hero { background: color-mix(in srgb, var(--surface) 86%, transparent); }
+.app-shell[data-theme="dark"] .board-toolbar { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.app-shell[data-theme="dark"] .column { background: var(--surface-2); }
+.app-shell[data-theme="dark"] .column__head { background: rgba(255,255,255,0.03); }
+
+/* Components that used the ink scale as a DARK fill (which inverts to light
+   in dark mode). Primary CTAs become gold; inverse chrome stays dark. */
+.app-shell[data-theme="dark"] .btn--primary { background: var(--accent); color: #1A1503; }
+.app-shell[data-theme="dark"] .btn--primary:hover { background: var(--accent-bright); }
+.app-shell[data-theme="dark"] .chip--filter { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.app-shell[data-theme="dark"] .chip--filter .chip__x { color: var(--accent); }
+.app-shell[data-theme="dark"] .tab--active .tab__count { background: var(--accent-soft); color: var(--accent); }
+.app-shell[data-theme="dark"] .timeline__dot--active { background: var(--accent); border-color: var(--accent); color: #1A1503; }
+.app-shell[data-theme="dark"] .dash-brief {
+  background: linear-gradient(135deg, rgba(255,255,255,0.05), transparent 36%), var(--surface-2);
+  border-color: var(--line);
+}
+
+/* Hand-rolled tsx surfaces: `bg-ink-11/12 text-white`. Precise compound
+   selectors (only when paired with text-white) so data bars / nav markers
+   using bg-ink-12 WITHOUT white text still invert to a light highlight. */
+.app-shell[data-theme="dark"] .bg-ink-11.text-white { background-color: var(--accent); color: #1A1503; }
+.app-shell[data-theme="dark"] .bg-ink-11.text-white:hover { background-color: var(--accent-bright); }
+.app-shell[data-theme="dark"] .bg-ink-12.text-white { background-color: var(--surface-3); }
+
 html, body { margin: 0; padding: 0; }
 body {
   background:
