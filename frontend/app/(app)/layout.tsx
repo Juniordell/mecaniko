@@ -11,6 +11,7 @@ import {
   openCommandPalette,
 } from '@/components/layout/CommandSearch'
 import { NotificationBell } from '@/components/layout/NotificationBell'
+import { useAppTheme } from '@/components/layout/useAppTheme'
 import { ToastProvider } from '@/components/primitives/Toast'
 import { ConfirmProvider } from '@/components/primitives/Confirm'
 import { TooltipProvider } from '@/components/primitives/Tooltip'
@@ -97,6 +98,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { state: healthState } = useHealth()
 
+  // Theme — opt-in dark, scoped to the app shell via data-theme (see
+  // useAppTheme + the dark block in globals.css).
+  const { theme, toggleTheme } = useAppTheme()
+
   // Auth gate before any hook does its first fetch
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -138,7 +143,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <TooltipProvider>
     <KeyboardHelp />
     <CommandSearch />
-    <div className="app-shell">
+    <div className="app-shell" data-theme={theme}>
       {/* Desktop layout */}
       <div className="app-shell--desktop">
         <Sidebar
@@ -159,6 +164,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <Link href="/agenda" className="icon-btn" aria-label="Abrir agenda">
                 <Icon name="calendar" size={16} />
               </Link>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
+                onClick={toggleTheme}
+              >
+                <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
+              </button>
               <NotificationBell />
               <div className="app-actions__divider" />
               <Link href="/os/novo" className="btn btn--primary btn--sm">
@@ -192,6 +205,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             onClick={openCommandPalette}
           >
             <Icon name="search" size={16} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
+            onClick={toggleTheme}
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
           </button>
           <NotificationBell />
         </header>
