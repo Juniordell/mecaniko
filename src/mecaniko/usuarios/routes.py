@@ -7,7 +7,7 @@ from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mecaniko.audit.service import log_audit
-from mecaniko.auth import CurrentUser, get_current_user, require_admin
+from mecaniko.auth import CurrentUser, get_current_user, hash_api_key, require_admin
 from mecaniko.database import get_session
 from mecaniko.usuarios.membership_repository import MembershipRepository
 from mecaniko.usuarios.models import (
@@ -35,7 +35,9 @@ def _public(row) -> UsuarioResponse:
     )
 
 
-def _public_with_key(row) -> UsuarioComChaveResponse:
+def _public_with_key(row, api_key: str) -> UsuarioComChaveResponse:
+    # api_key is the PLAINTEXT key, passed explicitly — row.api_key holds only
+    # the SHA-256 digest and must never be returned to the client.
     return UsuarioComChaveResponse(
         id=row.id,
         nome=row.nome,
@@ -43,7 +45,7 @@ def _public_with_key(row) -> UsuarioComChaveResponse:
         role=row.role,
         ativo=row.ativo,
         criado_em=row.criado_em,
-        api_key=row.api_key,
+        api_key=api_key,
     )
 
 
@@ -67,13 +69,14 @@ async def create_user(
     existing = await repo.find_by_email(session, body.email.lower())
     if existing is not None:
         raise HTTPException(status_code=409, detail="Email já cadastrado")
+    api_key = str(uuid4())
     row = await repo.create(
         session,
         oficina_id=admin.oficina_id,
         nome=body.nome,
         email=body.email.lower(),
         senha_hash=_pwd_ctx.hash(body.senha),
-        api_key=str(uuid4()),
+        api_key=hash_api_key(api_key),
         role=body.role,
     )
     # Membership row mirrors the create so this new user can immediately be
@@ -96,7 +99,7 @@ async def create_user(
         meta={"email": row.email, "role": row.role},
     )
     await session.commit()
-    return _public_with_key(row)
+    return _public_with_key(row, api_key)
 
 
 @router.patch("/{user_id}", response_model=UsuarioResponse)
@@ -156,8 +159,9 @@ async def regenerate_user_key(
     session: AsyncSession = Depends(get_session),
 ):
     repo = UsuariosRepository()
+    api_key = str(uuid4())
     row = await repo.update(
-        session, user_id, admin.oficina_id, api_key=str(uuid4())
+        session, user_id, admin.oficina_id, api_key=hash_api_key(api_key)
     )
     if row is None:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
@@ -173,7 +177,7 @@ async def regenerate_user_key(
         meta={"email": row.email},
     )
     await session.commit()
-    return _public_with_key(row)
+    return _public_with_key(row, api_key)
 
 
 @router.delete("/{user_id}", status_code=204)

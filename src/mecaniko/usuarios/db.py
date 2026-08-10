@@ -14,7 +14,8 @@ class UsuariosTable(Base):
     nome: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
     senha_hash: Mapped[str] = mapped_column(String(200))
-    api_key: Mapped[str] = mapped_column(String(36), unique=True, index=True)
+    # Holds a SHA-256 hex digest (64 chars), not the raw key. See auth.hash_api_key.
+    api_key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     role: Mapped[str] = mapped_column(String(20), default="admin")
     ativo: Mapped[bool] = mapped_column(Boolean, default=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))

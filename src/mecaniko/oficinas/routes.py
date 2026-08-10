@@ -1,5 +1,6 @@
 """FastAPI router for Oficina auth endpoints."""
 
+import asyncio
 from decimal import Decimal
 from typing import cast
 from uuid import uuid4
@@ -8,7 +9,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from mecaniko.auth import CurrentUser, Oficina, get_current_oficina, get_current_user
+from mecaniko.auth import (
+    CurrentUser,
+    Oficina,
+    get_current_oficina,
+    get_current_user,
+    hash_api_key,
+)
 from mecaniko.config import get_settings
 from mecaniko.nfse import make_nfse_client
 from mecaniko.oficinas.db import OficinasTable
@@ -90,14 +97,16 @@ async def signup(
     if existing is not None:
         raise HTTPException(status_code=409, detail="Email already registered")
     senha_hash = _pwd_ctx.hash(body.senha)
+    # Issue the plaintext key to the client once; persist only its digest.
     api_key = str(uuid4())
+    api_key_hash = hash_api_key(api_key)
     row = await repo.create(
         session,
         id=uuid4(),
         nome=body.nome,
         email=body.email.lower(),
         senha_hash=senha_hash,
-        api_key=api_key,
+        api_key=api_key_hash,
     )
     # Mirror the oficina credentials into usuarios so the new account can
     # invite teammates without an extra step.
@@ -108,7 +117,7 @@ async def signup(
         nome=body.nome,
         email=body.email.lower(),
         senha_hash=senha_hash,
-        api_key=api_key,
+        api_key=api_key_hash,
         role="admin",
     )
     # Create the membership too so X-Oficina-Id resolution works from day 1.
@@ -118,7 +127,7 @@ async def signup(
         oficina_id=row.id,
         role="admin",
     )
-    return AuthResponse(api_key=row.api_key, oficina_id=row.id, nome=row.nome)
+    return AuthResponse(api_key=api_key, oficina_id=row.id, nome=row.nome)
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -153,19 +162,35 @@ async def login(
 
     if password_ok and candidate is not None:
         kind, obj = candidate
+        # Keys are stored hashed, so login can't hand back an existing key —
+        # it mints a fresh one, persists the digest, and returns the plaintext.
+        # This rotates the credential on every login (single active session
+        # per user: a login elsewhere invalidates the previous device).
+        new_key = str(uuid4())
+        new_hash = hash_api_key(new_key)
         if kind == "user":
             # candidate's second element is typed `object` (constant-time
             # login keeps the two row shapes in one tuple); the tag narrows it.
             usuario = cast(UsuariosTable, obj)
+            old_hash = usuario.api_key
+            usuario.api_key = new_hash
             of_repo = OficinasRepository()
             of_row = await of_repo.find_by_id(session, usuario.oficina_id)
+            # Signup mirrors the key onto the oficina row (a legacy fallback
+            # credential accepted by auth). Rotate it in lockstep — otherwise
+            # the pre-rotation key would still authenticate via that path.
+            if of_row is not None and of_row.api_key == old_hash:
+                of_row.api_key = new_hash
             nome = of_row.nome if of_row is not None else usuario.nome
+            await session.commit()
             return AuthResponse(
-                api_key=usuario.api_key, oficina_id=usuario.oficina_id, nome=nome
+                api_key=new_key, oficina_id=usuario.oficina_id, nome=nome
             )
         oficina = cast(OficinasTable, obj)
+        oficina.api_key = new_hash
+        await session.commit()
         return AuthResponse(
-            api_key=oficina.api_key, oficina_id=oficina.id, nome=oficina.nome
+            api_key=new_key, oficina_id=oficina.id, nome=oficina.nome
         )
 
     raise HTTPException(status_code=401, detail="Invalid credentials")
@@ -207,16 +232,35 @@ async def patch_me(
 @router.post("/me/password", status_code=204)
 async def change_password(
     body: ChangePasswordRequest,
-    oficina: Oficina = Depends(get_current_oficina),
+    user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
+    # login() authenticates against usuarios.senha_hash first (post-015), so a
+    # password change MUST land on that same row — otherwise the new password
+    # silently never applies and the old one keeps working. The password is a
+    # per-user credential (not per-oficina), so resolve the usuarios row
+    # globally. Only genuinely legacy, oficina-only accounts (no usuarios row)
+    # fall back to the oficinas table.
+    users_repo = UsuariosRepository()
+    user_row = await users_repo.find_by_id_global(session, user.user_id)
+    if user_row is not None:
+        if not _pwd_ctx.verify(body.senha_atual, user_row.senha_hash):
+            raise HTTPException(status_code=400, detail="Senha atual incorreta")
+        await users_repo.update(
+            session,
+            user_row.id,
+            user_row.oficina_id,
+            senha_hash=_pwd_ctx.hash(body.nova_senha),
+        )
+        return
+
     repo = OficinasRepository()
-    row = await repo.find_by_id(session, oficina.id)
+    row = await repo.find_by_id(session, user.oficina_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Oficina not found")
     if not _pwd_ctx.verify(body.senha_atual, row.senha_hash):
         raise HTTPException(status_code=400, detail="Senha atual incorreta")
-    await repo.update(session, oficina.id, senha_hash=_pwd_ctx.hash(body.nova_senha))
+    await repo.update(session, user.oficina_id, senha_hash=_pwd_ctx.hash(body.nova_senha))
 
 
 _LOGO_MAX_BYTES = 1_000_000  # 1 MB
@@ -407,8 +451,11 @@ async def test_nfse(
         )
 
     client = make_nfse_client(settings)
+    # emitir() is synchronous and polls with time.sleep — run it off the event
+    # loop so this admin test doesn't block the worker for other requests.
     try:
-        result = client.emitir(  # type: ignore[call-arg]
+        result = await asyncio.to_thread(
+            client.emitir,  # type: ignore[call-arg]
             os_numero="TEST-001",
             cnpj_prestador=row.cnpj,
             valor=Decimal("1.00"),
@@ -419,7 +466,8 @@ async def test_nfse(
             municipio_codigo_ibge=row.municipio_codigo_ibge,
         )
     except TypeError:
-        result = client.emitir(
+        result = await asyncio.to_thread(
+            client.emitir,
             os_numero="TEST-001",
             cnpj_prestador=row.cnpj,
             valor=Decimal("1.00"),

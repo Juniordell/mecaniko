@@ -325,10 +325,18 @@ class TestLogin:
         """
         row = _oficina_row(senha_hash=_pwd.hash(_VALID_SENHA))
 
-        with patch("mecaniko.oficinas.routes.OficinasRepository") as mock_repo_cls:
+        with (
+            patch("mecaniko.oficinas.routes.OficinasRepository") as mock_repo_cls,
+            patch("mecaniko.oficinas.routes.UsuariosRepository") as mock_users_cls,
+        ):
             mock_repo = AsyncMock()
             mock_repo.find_by_email.return_value = row
+            mock_repo.find_by_id.return_value = None
             mock_repo_cls.return_value = mock_repo
+            # No usuarios row for this email → login uses the legacy oficina path.
+            mock_users = AsyncMock()
+            mock_users.find_by_email.return_value = None
+            mock_users_cls.return_value = mock_users
 
             resp = await client.post(
                 "/api/auth/login",
@@ -357,10 +365,16 @@ class TestLogin:
 
         RED: route does not exist yet — will return 404/405 instead of 401.
         """
-        with patch("mecaniko.oficinas.routes.OficinasRepository") as mock_repo_cls:
+        with (
+            patch("mecaniko.oficinas.routes.OficinasRepository") as mock_repo_cls,
+            patch("mecaniko.oficinas.routes.UsuariosRepository") as mock_users_cls,
+        ):
             mock_repo = AsyncMock()
             mock_repo.find_by_email.return_value = None
             mock_repo_cls.return_value = mock_repo
+            mock_users = AsyncMock()
+            mock_users.find_by_email.return_value = None
+            mock_users_cls.return_value = mock_users
 
             resp = await client.post(
                 "/api/auth/login",
@@ -381,10 +395,16 @@ class TestLogin:
         """
         row = _oficina_row(senha_hash=_pwd.hash(_VALID_SENHA))
 
-        with patch("mecaniko.oficinas.routes.OficinasRepository") as mock_repo_cls:
+        with (
+            patch("mecaniko.oficinas.routes.OficinasRepository") as mock_repo_cls,
+            patch("mecaniko.oficinas.routes.UsuariosRepository") as mock_users_cls,
+        ):
             mock_repo = AsyncMock()
             mock_repo.find_by_email.return_value = row
             mock_repo_cls.return_value = mock_repo
+            mock_users = AsyncMock()
+            mock_users.find_by_email.return_value = None
+            mock_users_cls.return_value = mock_users
 
             resp = await client.post(
                 "/api/auth/login",

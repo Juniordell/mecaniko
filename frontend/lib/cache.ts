@@ -78,6 +78,24 @@ const config: SWRConfiguration = {
   revalidateOnFocus: false,
   dedupingInterval: 2000,
   errorRetryCount: 1,
+  onError: handleAuthError,
+}
+
+/**
+ * A 401 from any shared fetch means the stored key is no longer valid — most
+ * commonly because logging in on another device rotated it (single active
+ * session per user). Clear the stale credential and send the user to re-login
+ * instead of leaving them on error/empty states. api.ts formats fetch errors
+ * as `"<status>: <detail>"`, so a 401 shows up as a message starting "401".
+ */
+function handleAuthError(err: unknown): void {
+  if (typeof window === 'undefined') return
+  if (!(err instanceof Error) || !err.message.startsWith('401')) return
+  localStorage.removeItem('mecaniko_api_key')
+  localStorage.removeItem('mecaniko_active_oficina')
+  if (window.location.pathname !== '/login') {
+    window.location.href = '/login'
+  }
 }
 
 export function useMe() {

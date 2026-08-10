@@ -8,10 +8,15 @@ export function photoUrl(path: string | null | undefined): string {
 }
 
 const _auth = () => {
+  // Auth is per-user and browser-only: the key lives in localStorage after
+  // login. There is no server-side authenticated context, so SSR sends an
+  // empty credential (the backend answers 401, which is correct). Never bake
+  // a shared key into the bundle via NEXT_PUBLIC_* — it would be readable by
+  // anyone who opens the JS.
   const key =
     typeof window !== 'undefined'
       ? localStorage.getItem('mecaniko_api_key') ?? ''
-      : (process.env.NEXT_PUBLIC_API_KEY ?? 'pilot-secret-key')
+      : ''
   const headers: Record<string, string> = { Authorization: `Bearer ${key}` }
   if (typeof window !== 'undefined') {
     const active = localStorage.getItem('mecaniko_active_oficina')

@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
@@ -337,12 +338,19 @@ class OSService:
                     emitir_kwargs["inscricao_municipal"] = oficina_inscricao_municipal
                 if oficina_municipio_codigo_ibge:
                     emitir_kwargs["municipio_codigo_ibge"] = oficina_municipio_codigo_ibge
+                # emitir() is synchronous (httpx.Client + up to ~10s of
+                # time.sleep polling). Run it off the event loop so a single
+                # /pagar call doesn't freeze every other request on this worker.
                 try:
-                    result = self.nfse_client.emitir(**emitir_kwargs)
+                    result = await asyncio.to_thread(
+                        self.nfse_client.emitir, **emitir_kwargs
+                    )
                 except TypeError:
                     emitir_kwargs.pop("inscricao_municipal", None)
                     emitir_kwargs.pop("municipio_codigo_ibge", None)
-                    result = self.nfse_client.emitir(**emitir_kwargs)
+                    result = await asyncio.to_thread(
+                        self.nfse_client.emitir, **emitir_kwargs
+                    )
                 await self.os_repo.store_nfse(
                     session,
                     os_id,
