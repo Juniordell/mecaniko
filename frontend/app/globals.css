@@ -1115,7 +1115,8 @@ body {
 }
 .field__hint { font-size: 11px; color: var(--ink-7); margin-top: -1px; }
 .field__error { font-size: 11px; color: var(--red); margin-top: -1px; font-weight: 550; }
-.field__optional { color: var(--ink-6); font-weight: 500; font-size: 11px; }
+/* --ink-7 (not --ink-6) so this real label text clears WCAG AA 4.5:1. */
+.field__optional { color: var(--ink-7); font-weight: 500; font-size: 11px; }
 .field--inline { flex-direction: row; align-items: center; gap: 12px; margin-bottom: 10px; }
 .field--inline .field__label { min-width: 100px; }
 .input, .select, .textarea {
@@ -1135,6 +1136,15 @@ body {
   border-color: var(--ink-11); box-shadow: var(--focus-shadow);
 }
 .textarea { height: auto; padding: 9px 11px; resize: vertical; min-height: 80px; }
+/* Mobile ergonomics — the ICP is 45–60yo mechanics on phones.
+   16px font stops iOS Safari's focus auto-zoom (fires below 16px); 44px
+   controls meet the WCAG 2.5.5 / Apple HIG touch-target guidance. */
+@media (max-width: 767px) {
+  .input, .select { height: 44px; font-size: 16px; }
+  .textarea { font-size: 16px; }
+  .btn { height: 44px; }
+  .icon-btn { width: 44px; height: 44px; }
+}
 .field-row {
   display: grid; grid-template-columns: 1fr; gap: 12px;
 }

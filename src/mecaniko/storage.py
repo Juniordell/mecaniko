@@ -174,13 +174,18 @@ class S3Storage(StorageBackend):
         return ct or "application/octet-stream"
 
     def save(self, content: bytes, prefix: str, filename: str) -> str:
-        prefix = prefix.strip().strip("/")
-        filename = filename.strip().strip("/")
-        if not prefix:
+        # Sanitize the user-controlled filename the same way LocalStorage does
+        # — the untrusted `UploadFile.filename` shouldn't put control chars or
+        # traversal segments into the object key.
+        clean_prefix = "/".join(
+            p for p in prefix.strip().split("/") if p and p not in (".", "..")
+        )
+        filename = _sanitize_filename(filename)
+        if not clean_prefix:
             raise ValueError("prefix must not be empty")
         if not filename:
             raise ValueError("filename must not be empty")
-        key = f"{prefix}/{filename}"
+        key = f"{clean_prefix}/{filename}"
 
         self._client.put_object(
             Bucket=self.bucket,

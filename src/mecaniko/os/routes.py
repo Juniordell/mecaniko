@@ -1,5 +1,6 @@
 """FastAPI router for OS Digital endpoints."""
 
+import asyncio
 import logging
 from uuid import UUID
 
@@ -39,6 +40,7 @@ from mecaniko.os.models import (
 )
 from mecaniko.os.pdf import build_orcamento_pdf, build_recibo_pdf
 from mecaniko.os.repository import LembreteRepository, OSRepository
+from mecaniko.rate_limit import limiter
 from mecaniko.os.service import CotacaoService, OSService
 from mecaniko.pix import build_pix_payload, build_pix_qr
 from mecaniko.storage import make_storage
@@ -124,7 +126,10 @@ async def listar_os(
     mecanico_names: dict = {}
     if mecanico_ids:
         result = await session.execute(
-            _select(MecanicoTable).where(MecanicoTable.id.in_(mecanico_ids))
+            _select(MecanicoTable).where(
+                MecanicoTable.id.in_(mecanico_ids),
+                MecanicoTable.oficina_id == oficina.id,
+            )
         )
         for m in result.scalars():
             mecanico_names[m.id] = m.nome
@@ -329,6 +334,24 @@ _VOZ_MIMES = {
 }
 
 
+def _looks_like_image(content: bytes) -> bool:
+    """Verify the bytes actually start with a known image signature.
+
+    Content-Type is client-declared and the storage backend serves user files
+    from a public domain, so an attacker could otherwise upload an HTML/SVG
+    polyglot under an image name and get it rendered in a victim's browser on
+    the CDN origin. Magic-byte sniffing closes that.
+    """
+    if len(content) < 12:
+        return False
+    return (
+        content[:3] == b"\xff\xd8\xff"  # JPEG
+        or content[:8] == b"\x89PNG\r\n\x1a\n"  # PNG
+        or (content[:4] == b"RIFF" and content[8:12] == b"WEBP")  # WebP
+        or content[4:8] == b"ftyp"  # HEIC/HEIF (and other ISO-BMFF)
+    )
+
+
 @router.post("/os/{os_id}/fotos")
 async def upload_foto(
     os_id: UUID,
@@ -342,7 +365,9 @@ async def upload_foto(
     if await repo.find_by_id(session, os_id, oficina.id) is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 
-    if file.content_type and file.content_type not in _FOTO_MIMES:
+    # Require a declared image content-type — the `and` guard used to skip
+    # validation entirely when the client sent a blank/missing type.
+    if file.content_type not in _FOTO_MIMES:
         raise HTTPException(
             status_code=400,
             detail="Formato não suportado. Use JPG, PNG, WebP ou HEIC.",
@@ -355,6 +380,10 @@ async def upload_foto(
             status_code=413,
             detail=f"Foto grande demais. Máx {_FOTO_MAX_BYTES // 1_000_000} MB.",
         )
+    # Content-Type is client-declared; confirm the bytes are actually an image
+    # so a polyglot can't be stored and served inline from the CDN.
+    if not _looks_like_image(content):
+        raise HTTPException(status_code=400, detail="Arquivo não é uma imagem válida.")
     url = storage.save(content, f"os/{os_id}/fotos", file.filename or "foto.jpg")
     row = await repo.add_foto(session, os_id, url)
     return {"foto_url": _photo_url(url), "total_fotos": len(row.fotos)}
@@ -377,9 +406,10 @@ async def delete_foto(
     if updated is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 
-    # Best-effort: also delete from the underlying storage backend.
+    # Best-effort: also delete from the underlying storage backend. The S3
+    # delete is a sync boto3 call — run it off the event loop like the upload.
     storage = make_storage(get_settings())
-    storage.delete(foto_url)
+    await asyncio.to_thread(storage.delete, foto_url)
 
     return {"total_fotos": len(updated.fotos or [])}
 
@@ -390,6 +420,7 @@ async def delete_foto(
 
 
 @router.post("/os/{os_id}/voz", status_code=202)
+@limiter.limit("20/minute")
 async def upload_voz(
     os_id: UUID,
     file: UploadFile,
@@ -419,7 +450,9 @@ async def upload_voz(
     if await repo.find_by_id(session, os_id, oficina.id) is None:
         raise HTTPException(status_code=404, detail="OS não encontrada")
 
-    if file.content_type and file.content_type not in _VOZ_MIMES:
+    # Require a declared audio content-type (the `and` guard used to skip the
+    # check on a blank/missing type).
+    if file.content_type not in _VOZ_MIMES:
         raise HTTPException(
             status_code=400,
             detail="Formato de áudio não suportado. Use OGG, WebM, MP3 ou WAV.",
@@ -895,7 +928,8 @@ async def atualizar_desconto(
     if row.status not in {s.value for s in EDITABLE_STATUSES}:
         raise HTTPException(status_code=409, detail="OS não pode ser editada neste status")
     updated = await repo.set_desconto(session, os_id, body.desconto)
-    assert updated is not None
+    if updated is None:
+        raise HTTPException(status_code=404, detail="OS não encontrada")
     return {
         "desconto": str(updated.desconto),
         "total": str(updated.total),
@@ -1100,9 +1134,11 @@ async def cancelar_lembrete(
 
 
 @router.get("/os/{os_id}/cotacao")
+@limiter.limit("20/minute")
 async def get_cotacao(
     os_id: UUID,
     q: str,
+    request: Request,
     oficina: Oficina = Depends(get_current_oficina),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1224,7 +1260,10 @@ async def atribuir_mecanico(
     if req.mecanico_id is not None:
         mec_repo = MecanicoRepository()
         mec_row = await mec_repo.find_by_id(session, req.mecanico_id)
-        if mec_row is None:
+        # Scope to this oficina — find_by_id is tenant-agnostic, so without
+        # this check a user could reference (and confirm the existence of) a
+        # mechanic belonging to another oficina.
+        if mec_row is None or str(mec_row.oficina_id) != str(oficina.id):
             raise HTTPException(status_code=422, detail="Mecânico não encontrado nesta oficina")
 
     os_row.mecanico_id = req.mecanico_id

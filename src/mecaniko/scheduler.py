@@ -125,21 +125,33 @@ async def send_pending_lembretes(settings, engine: AsyncEngine) -> None:
                     oficina_nome="",
                     dias=lembrete.dias,
                 )
-                whatsapp.send_template(
+                sid = whatsapp.send_template(
                     to=lembrete.cliente_telefone,
                     template=TEMPLATE_LEMBRETE,
                     variables=variables,
                 )
-                await repo.mark_sent(session, lembrete.id)
-                await notify_safe(
-                    session,
-                    oficina_id,
-                    tipo="lembrete_enviado",
-                    titulo="Lembrete de retorno enviado",
-                    corpo=f"Cliente {lembrete.cliente_telefone}",
-                    href=f"/os/{lembrete.os_id}",
-                )
-                await session.commit()
+                # send_template returns a message SID on success and None when
+                # it exhausted its retries (Twilio failure). Only mark the
+                # reminder sent — and notify — when it actually went out;
+                # otherwise leave it pending so the next tick retries, instead
+                # of silently dropping the customer's reminder.
+                if sid:
+                    await repo.mark_sent(session, lembrete.id)
+                    await notify_safe(
+                        session,
+                        oficina_id,
+                        tipo="lembrete_enviado",
+                        titulo="Lembrete de retorno enviado",
+                        corpo=f"Cliente {lembrete.cliente_telefone}",
+                        href=f"/os/{lembrete.os_id}",
+                    )
+                    await session.commit()
+                else:
+                    logger.warning(
+                        "scheduler.send_pending_lembretes not sent (left pending) "
+                        "lembrete_id=%s",
+                        lembrete.id,
+                    )
             except Exception as exc:
                 logger.error(
                     "scheduler.send_pending_lembretes failed lembrete_id=%s reason=%s",

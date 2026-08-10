@@ -39,7 +39,7 @@ class ForgotRequest(BaseModel):
 
 class ResetRequest(BaseModel):
     token: str = Field(..., min_length=8, max_length=72)
-    nova_senha: str = Field(..., min_length=6, max_length=72)
+    nova_senha: str = Field(..., min_length=8, max_length=72)
 
 
 def _email_html(reset_link: str) -> str:

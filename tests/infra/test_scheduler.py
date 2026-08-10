@@ -21,6 +21,9 @@ def _make_settings():
     s.twilio_account_sid = None
     s.twilio_auth_token = None
     s.twilio_whatsapp_from = "whatsapp:+14155238886"
+    # Real int — make_scheduler compares this against 0 to decide whether to
+    # register the audit-purge job. A bare MagicMock raises on `> 0`.
+    s.audit_log_retention_days = 540
     return s
 
 
@@ -98,6 +101,9 @@ class TestSendPendingLembretes:
             patch("mecaniko.scheduler.LembreteRepository", return_value=mock_lembrete_repo),
             patch("mecaniko.scheduler.make_whatsapp_client", return_value=mock_whatsapp),
             patch("mecaniko.scheduler.get_session_factory") as mock_factory,
+            # Business-hours gating uses wall-clock time + DB lookups; stub it
+            # so these tests deterministically exercise the send/mark path.
+            patch("mecaniko.scheduler._within_business_hours_for", return_value=True),
         ):
             mock_session = AsyncMock()
             mock_factory.return_value.return_value = mock_session
@@ -136,8 +142,8 @@ class TestSendPendingLembretes:
         ]
 
         mock_whatsapp = MagicMock()
-        # First call raises, second succeeds
-        mock_whatsapp.send_template.side_effect = [Exception("Twilio error"), None]
+        # First call raises, second succeeds (returns a real message SID).
+        mock_whatsapp.send_template.side_effect = [Exception("Twilio error"), "SM_ok_sid"]
 
         mock_lembrete_repo = AsyncMock()
         mock_lembrete_repo.list_pending.return_value = lembretes
@@ -150,6 +156,7 @@ class TestSendPendingLembretes:
             patch("mecaniko.scheduler.LembreteRepository", return_value=mock_lembrete_repo),
             patch("mecaniko.scheduler.make_whatsapp_client", return_value=mock_whatsapp),
             patch("mecaniko.scheduler.get_session_factory") as mock_factory,
+            patch("mecaniko.scheduler._within_business_hours_for", return_value=True),
             caplog.at_level(logging.ERROR, logger="mecaniko.scheduler"),
         ):
             mock_session = AsyncMock()
@@ -165,6 +172,38 @@ class TestSendPendingLembretes:
         # Error must be logged
         error_records = [r for r in caplog.records if r.levelno >= logging.ERROR]
         assert len(error_records) >= 1
+
+    async def test_failed_send_is_not_marked_sent(self, caplog):
+        """When send_template returns None (Twilio failure, not an exception),
+        the reminder must be LEFT PENDING — not marked sent — so the next tick
+        retries it. Regression guard for the H-5 silent-data-loss bug."""
+        lembretes = [_make_lembrete("id-1", "+5511111111111", "Gol 2018", 30)]
+
+        mock_whatsapp = MagicMock()
+        # Twilio client returns None after exhausting its retries.
+        mock_whatsapp.send_template.return_value = None
+
+        mock_lembrete_repo = AsyncMock()
+        mock_lembrete_repo.list_pending.return_value = lembretes
+        mock_lembrete_repo.mark_sent = AsyncMock()
+
+        settings = _make_settings()
+
+        mock_engine = MagicMock()
+        with (
+            patch("mecaniko.scheduler.LembreteRepository", return_value=mock_lembrete_repo),
+            patch("mecaniko.scheduler.make_whatsapp_client", return_value=mock_whatsapp),
+            patch("mecaniko.scheduler.get_session_factory") as mock_factory,
+            patch("mecaniko.scheduler._within_business_hours_for", return_value=True),
+        ):
+            mock_session = AsyncMock()
+            mock_factory.return_value.return_value = mock_session
+
+            await send_pending_lembretes(settings, mock_engine)
+
+        mock_whatsapp.send_template.assert_called_once()
+        # The failed send must NOT be marked sent.
+        mock_lembrete_repo.mark_sent.assert_not_called()
 
 
 # ---------------------------------------------------------------------------

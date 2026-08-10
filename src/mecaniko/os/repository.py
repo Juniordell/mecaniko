@@ -71,12 +71,32 @@ class OSRepository:
         return row
 
     async def find_by_token(self, session: AsyncSession, token: UUID) -> OSTable | None:
+        """Resolve an OS by its public approval token, rejecting expired ones.
+
+        The token is emailed/WhatsApp'd to the customer and grants access to
+        the full OS (line items, totals, customer name) on the public
+        /aprovacao pages. Without the expiry check here, a leaked or forwarded
+        link would expose that data forever — the intended 7-day window was
+        effectively infinite. The write path (registrar_aprovacao) checks
+        expiry too; this closes the read paths.
+        """
         result = await session.execute(
             select(OSTable)
             .options(selectinload(OSTable.itens))
             .where(OSTable.token_aprovacao == token)
         )
-        return result.scalar_one_or_none()
+        row = result.scalar_one_or_none()
+        if row is None:
+            return None
+        expira = row.token_expira_em
+        if expira is not None:
+            # Postgres returns tz-aware datetimes; SQLite (dev/tests) returns
+            # naive. Normalize to UTC so the comparison never raises TypeError.
+            if expira.tzinfo is None:
+                expira = expira.replace(tzinfo=timezone.utc)
+            if expira < datetime.now(timezone.utc):
+                return None
+        return row
 
     async def list_by_oficina(self, session: AsyncSession, oficina_id: UUID) -> list[OSTable]:
         result = await session.execute(

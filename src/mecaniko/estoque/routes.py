@@ -93,7 +93,8 @@ async def atualizar_peca(
         raise HTTPException(status_code=404, detail="Peça não encontrada")
     fields = {k: v for k, v in body.model_dump(exclude_unset=True).items()}
     row = await repo.update(session, peca_id, **fields)
-    assert row is not None
+    if row is None:
+        raise HTTPException(status_code=404, detail="Peça não encontrada")
     return _to_response(row)
 
 
@@ -109,7 +110,8 @@ async def movimento_estoque(
     if existing is None:
         raise HTTPException(status_code=404, detail="Peça não encontrada")
     row = await repo.adjust_quantidade(session, peca_id, body.delta)
-    assert row is not None
+    if row is None:
+        raise HTTPException(status_code=404, detail="Peça não encontrada")
     return _to_response(row)
 
 

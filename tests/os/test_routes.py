@@ -129,11 +129,13 @@ class TestUploadFoto:
             patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
         ):
             mock_storage_factory.return_value.save.return_value = "/uploads/os/abc/fotos/foto.jpg"
+            # Tenant gate (find_by_id) must return the OS so the handler proceeds.
+            mock_repo_cls.return_value.find_by_id = AsyncMock(return_value=row)
             mock_repo_cls.return_value.add_foto = AsyncMock(return_value=row)
 
             resp = await client.post(
                 f"/api/os/{_OS_ID}/fotos",
-                files={"file": ("foto.jpg", b"fake-image-data", "image/jpeg")},
+                files={"file": ("foto.jpg", b"\xff\xd8\xff\xe0" + b"\x00" * 16, "image/jpeg")},
                 headers={"Authorization": f"Bearer {_PILOT_KEY}"},
             )
         assert resp.status_code == 200
@@ -141,6 +143,27 @@ class TestUploadFoto:
         assert "foto_url" in data
         assert "total_fotos" in data
         assert data["total_fotos"] == 1
+
+    @pytest.mark.fast
+    async def test_upload_foto_rejects_non_image_bytes(self, client):
+        """A valid image content-type but non-image bytes (e.g. an HTML/SVG
+        polyglot) must be rejected — magic-byte check, L-1."""
+        row = _os_row()
+        with (
+            patch("mecaniko.os.routes.make_storage") as mock_storage_factory,
+            patch("mecaniko.os.routes.OSRepository") as mock_repo_cls,
+        ):
+            mock_storage_factory.return_value.save.return_value = "/uploads/x"
+            mock_repo_cls.return_value.find_by_id = AsyncMock(return_value=row)
+            mock_repo_cls.return_value.add_foto = AsyncMock(return_value=row)
+
+            resp = await client.post(
+                f"/api/os/{_OS_ID}/fotos",
+                files={"file": ("x.jpg", b"<svg onload=alert(1)>", "image/jpeg")},
+                headers={"Authorization": f"Bearer {_PILOT_KEY}"},
+            )
+        assert resp.status_code == 400
+        mock_storage_factory.return_value.save.assert_not_called()
 
 
 # ---------------------------------------------------------------------------
