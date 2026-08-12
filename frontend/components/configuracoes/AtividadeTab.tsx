@@ -89,6 +89,7 @@ export function AtividadeTab({ me }: { me: OficinaMeResponse }) {
           <button
             key={k}
             type="button"
+            aria-pressed={filter === k}
             onClick={() => setFilter(k)}
             className={
               'h-control-sm px-3 text-caption rounded-full border transition-colors ' +

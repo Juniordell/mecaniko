@@ -166,6 +166,16 @@
 .app-shell[data-theme="dark"] .bg-ink-11.text-white { background-color: var(--accent); color: #1A1503; }
 .app-shell[data-theme="dark"] .bg-ink-11.text-white:hover { background-color: var(--accent-bright); }
 .app-shell[data-theme="dark"] .bg-ink-12.text-white { background-color: var(--surface-3); }
+/* A *selected* control (aria-pressed / aria-current) must read as selected
+   in dark — the generic grey above makes it look inert. Use the gold accent.
+   Higher specificity + later source order so it wins over the rule above;
+   chat bubbles carry no such aria, so they keep the neutral surface. */
+.app-shell[data-theme="dark"] [aria-pressed="true"].bg-ink-12.text-white,
+.app-shell[data-theme="dark"] [aria-current="page"].bg-ink-12.text-white {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #1A1503;
+}
 
 html, body { margin: 0; padding: 0; }
 body {
