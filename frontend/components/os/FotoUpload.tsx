@@ -99,7 +99,7 @@ export function FotoUpload({ osId, fotos, onUploaded }: FotoUploadProps) {
                 onClick={() => handleDelete(url)}
                 disabled={removing === url}
                 aria-label="Remover foto"
-                className="absolute top-1 right-1 w-6 h-6 rounded-full bg-ink-12/65 hover:bg-red text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all disabled:opacity-50"
+                className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 hover:bg-red text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all disabled:opacity-50"
               >
                 {removing === url ? <Spinner size="sm" /> : <Icon name="x" size={12} />}
               </button>

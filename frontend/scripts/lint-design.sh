@@ -128,7 +128,11 @@ check '(bg|text|border)-([a-z0-9-]+)(?![a-z0-9-])[^\x22\x27]*hover:\1-\2(?![A-Za
 # is the source of truth; this guards the mirror from re-drifting.
 # Portable (no gawk-only match(,,arr)); uppercases only the hex, not names.
 norm_globals() {
-  grep -oE -- '--[A-Za-z0-9_-]+:[[:space:]]*#[0-9A-Fa-f]{6}' app/globals.css \
+  # Only the :root {…} block defines the light defaults that tailwind mirrors.
+  # The dark theme (.app-shell[data-theme="dark"]) redefines the same token
+  # names with different hex and must be excluded, or parity would always fail.
+  awk '/^:root \{/{f=1} f{print} f&&/^\}/{exit}' app/globals.css \
+    | grep -oE -- '--[A-Za-z0-9_-]+:[[:space:]]*#[0-9A-Fa-f]{6}' \
     | sed -E 's/^--//; s/:[[:space:]]*/ /' \
     | awk '{print $1, toupper($2)}' | sort -u
 }
